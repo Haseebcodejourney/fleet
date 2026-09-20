@@ -57,6 +57,45 @@
   }
 }
 
+/* Platform card edge tab — Terminal-style inlay; bob vertically on hover */
+@keyframes platform-edge-tab-bob {
+  0%,
+  100% {
+    transform: translateY(-50%) translateY(-10px);
+  }
+  50% {
+    transform: translateY(-50%) translateY(10px);
+  }
+}
+
+.platform-edge-tab {
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  z-index: 20;
+  width: 20px;
+  height: 72px;
+  transform: translateY(-50%);
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.platform-edge-tab svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.platform-card-item:hover .platform-edge-tab {
+  animation: platform-edge-tab-bob 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platform-card-item:hover .platform-edge-tab {
+    animation: none;
+  }
+}
+
 @theme {
   --font-head: "Jost", ui-sans-serif, system-ui, sans-serif;
   --font-body: "Outfit", ui-sans-serif, system-ui, sans-serif;
@@ -209,3 +248,28 @@
     opacity: 0;
   }
 }
+
+/* Cross-browser compatibility helpers (Safari / Firefox / older Chromium)
+   NOTE: Do NOT force overflow:hidden on .overflow-x-clip — that breaks sticky hero. */
+.backdrop-blur-xl,
+.backdrop-blur-\[18px\],
+.backdrop-blur-sm {
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@supports not (text-wrap: balance) {
+  .text-balance {
+    text-wrap: normal;
+  }
+}
+
+/* iOS safe area for fixed WhatsApp FAB */
+.whatsapp-fab {
+  bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+  right: max(1.5rem, env(safe-area-inset-right, 0px));
+}
+

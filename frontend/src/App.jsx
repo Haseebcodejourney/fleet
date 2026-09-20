@@ -662,9 +662,9 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
     return undefined
   }, [])
 
-  // overflow-x is clip rather than hidden: hidden would make this a scroll container and break the hero's sticky stage.
+  // Only overflow-x-clip — overflow-x-hidden creates a containing block and breaks hero sticky.
   return (
-    <div ref={landingRef} className="relative isolate min-h-screen overflow-x-clip text-body font-body">
+    <div ref={landingRef} className="relative isolate min-h-screen min-h-[100svh] overflow-x-clip text-body font-body">
       <div className="pointer-events-none fixed inset-0 -z-20 overflow-hidden" aria-hidden="true">
         <video
           ref={videoRef}
@@ -687,7 +687,7 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
         }}
       />
 
-      <a className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-full border border-border bg-card/95 py-2 pl-2 pr-4 shadow-float backdrop-blur-sm transition hover:border-accent" href={WHATSAPP_CONTACT_URL} target="_blank" rel="noreferrer" aria-label="Contact our team on WhatsApp">
+      <a className="whatsapp-fab fixed z-50 flex items-center gap-3 rounded-full border border-border bg-card/95 py-2 pl-2 pr-4 shadow-float backdrop-blur-sm transition hover:border-accent [-webkit-backdrop-filter:blur(8px)]" href={WHATSAPP_CONTACT_URL} target="_blank" rel="noreferrer" aria-label="Contact our team on WhatsApp">
         <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full animate-[agent-pulse_2.2s_ease-out_infinite]" aria-hidden="true">
           <svg viewBox="0 0 56 56" width="28" height="28" fill="none">
             <defs>
@@ -715,7 +715,7 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
         </span>
       </a>
 
-      <TerminalStyleHeader />
+      <TerminalStyleHeader onRequestDemo={startDemo} />
 
       <TerminalStyleHero />
       <TerminalStyleLogoGrid />
@@ -3367,10 +3367,10 @@ function App() {
   }, [fetchResource, fetchSpendingSummary, token])
 
   const startDemo = useCallback(() => {
-    if (token) { navigate('/portal'); return }
+    if (token) { navigate('/demo'); return }
     sessionStorage.setItem('truckAppDemoSession', 'true')
     setIsDemoSession(true)
-    navigate('/portal')
+    navigate('/demo')
   }, [navigate, token])
 
   async function handleRegister(e) {
@@ -3482,6 +3482,7 @@ function App() {
         }
       />
 
+      <Route path="/demo" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/portal" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/fleet-manager" element={token ? <Portal {...portalProps} managerMode /> : <Navigate to="/login" replace />} />
       <Route path="/routes" element={token ? <RoutesPage handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />

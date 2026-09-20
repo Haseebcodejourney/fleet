@@ -16,7 +16,7 @@ function num(v) {
   return Number(v)
 }
 
-/** Terminal Industries yard ROI model (from their calculator bundle). */
+/** Fleet ROI model (adapted from Terminal yard calculator structure). */
 function computeSavings(inputs) {
   const gates = num(inputs.gates)
   const shifts = num(inputs.shifts)
@@ -144,13 +144,13 @@ export default function TerminalStyleCalculator() {
       <section id="calculator" className="relative z-20 overflow-x-clip bg-white text-[#052424]">
       <div className="mx-auto max-w-[1280px] px-5 pb-4 pt-16 sm:px-6 sm:pt-20 lg:px-10 lg:pt-24">
         <p data-animate="up" className="text-center text-[15px] tracking-[-0.01em] text-[#7F7F7F] sm:text-[17px]">
-          Yard Efficiency Calculator
+          Fleet Cost Calculator
         </p>
         <h2
           data-animate="up"
           className="mx-auto mt-4 max-w-[18ch] text-center font-head text-[clamp(32px,5.2vw,56px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#052424]"
         >
-          What&apos;s your yard costing you?
+          What&apos;s your fleet costing you?
         </h2>
       </div>
 
@@ -160,7 +160,7 @@ export default function TerminalStyleCalculator() {
           <div>
             <p className="mb-2 text-[11px] tracking-[-0.01em] text-[#7F7F7F] sm:text-[12px]">Calculator</p>
             <h3 className="font-head text-[26px] font-normal leading-tight tracking-[-0.02em] text-[#052424] sm:text-[30px] md:text-[34px]">
-              Tell us about your yard:
+              Tell us about your fleet:
             </h3>
           </div>
 
@@ -168,7 +168,7 @@ export default function TerminalStyleCalculator() {
             <div className="flex flex-col gap-5 md:flex-row md:gap-6">
               <Field
                 id="roi-gates"
-                label="Number of gates"
+                label="Number of terminals / depots"
                 value={gates}
                 placeholder="e.g. 2"
                 maxLength={3}
@@ -195,7 +195,7 @@ export default function TerminalStyleCalculator() {
               />
               <Field
                 id="roi-spotters"
-                label="Spotters per shift"
+                label="Drivers per shift"
                 value={spotters}
                 placeholder="e.g. 3"
                 maxLength={3}
@@ -205,7 +205,7 @@ export default function TerminalStyleCalculator() {
 
             <Field
               id="roi-checkins"
-              label="Check-ins per day"
+              label="Loads / trips per day"
               value={checkins}
               placeholder="e.g. 45"
               maxLength={5}
@@ -225,7 +225,7 @@ export default function TerminalStyleCalculator() {
 
             <div className="flex flex-col gap-2 pt-1">
               <label className={FIELD_LABEL} htmlFor="roi-demurrage">
-                How significant are your annual detention and demurrage costs?
+                How significant are your annual idle-time and late-delivery costs?
               </label>
               <div className="flex flex-col gap-2.5 py-3">
                 <input
@@ -281,7 +281,7 @@ export default function TerminalStyleCalculator() {
               aria-hidden="true"
               style={{
                 background:
-                  'radial-gradient(ellipse 80% 40% at 72% 8%, rgba(171,255,2,0.18) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 10% 90%, rgba(171,255,2,0.06) 0%, transparent 60%)',
+                  'radial-gradient(ellipse 80% 40% at 72% 8%, rgba(255,75,43,0.18) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 10% 90%, rgba(255,75,43,0.06) 0%, transparent 60%)',
               }}
             />
             <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 866 736" preserveAspectRatio="none" aria-hidden="true">
@@ -294,12 +294,12 @@ export default function TerminalStyleCalculator() {
                 fillOpacity="0.35"
                 filter={`url(#${glowId})`}
                 d="M55.1257 34C40.6277 34 34 36.52 34 44.5C34 54.16 38.9708 55 55.1257 55C78.4606 55 121.817 45.34 120.988 44.5C119.817 43.312 78.4606 34 55.1257 34Z"
-                fill="#ABFF02"
+                fill="#FF4B2B"
                 transform="translate(752 145)"
               />
               <path
                 d="M 0,221.4 L 22.5,205.4 A 86.47,86.47 0 0 1 72.61,189.4 L 866,189.4"
-                stroke="#ABFF02"
+                stroke="#FF4B2B"
                 fill="none"
                 strokeOpacity="0.22"
                 strokeWidth="1"
@@ -311,7 +311,7 @@ export default function TerminalStyleCalculator() {
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6 md:gap-8">
                 <div className="font-head text-[22px] leading-[1.15] tracking-[-0.02em] sm:text-[28px] lg:text-[36px] xl:text-[40px]">
                   <span className="block text-white">With AtondaFleet</span>
-                  <span className="mt-1 block text-white/55">your yard saves</span>
+                  <span className="mt-1 block text-white/55">your fleet saves</span>
                 </div>
                 <div className="shrink-0 sm:text-right">
                   <p className="m-0 font-head text-[32px] leading-none tracking-[-0.02em] text-white sm:text-[40px] lg:text-[46px] xl:text-[50px]">
@@ -330,21 +330,17 @@ export default function TerminalStyleCalculator() {
                   Estimated annual savings by category:
                 </p>
                 <div className="flex flex-col gap-1 sm:gap-1.5">
-                  <SavingsRow
-                    label="Labor Savings"
-                    detail="(Gate, Traffic, Dispatch, Yard Check)"
-                    value={results.labor}
-                  />
-                  <SavingsRow label="Spotter Savings" detail="(Drivers and Unit Leases)" value={results.spotter} />
-                  <SavingsRow label="Detention & Demurrage Savings" value={results.detention} />
+                  <SavingsRow label="Labor Savings" detail="(Dispatch, Ops, Compliance)" value={results.labor} />
+                  <SavingsRow label="Driver & Asset Savings" detail="(Wages and Unit Leases)" value={results.spotter} />
+                  <SavingsRow label="Idle & Late-Delivery Savings" value={results.detention} />
                 </div>
               </div>
 
               {/* Lead form — title left / copy right, then email + button */}
               <div className="rounded-[10px] bg-[#0a3232] p-5 sm:p-6 lg:p-7">
                 {submitted ? (
-                  <p className="m-0 text-center text-[14px] text-[#ABFF02] sm:text-[15px]">
-                    Thanks — a yard expert will follow up shortly.
+                  <p className="m-0 text-center text-[14px] text-[#FF4B2B] sm:text-[15px]">
+                    Thanks — a fleet expert will follow up shortly.
                   </p>
                 ) : (
                   <>
@@ -353,8 +349,8 @@ export default function TerminalStyleCalculator() {
                         Want to know more?
                       </p>
                       <p className="m-0 max-w-[42ch] text-[12px] leading-[1.55] text-white/55 sm:text-[13px] lg:text-[14px]">
-                        Enter your work email below if you would like to run a custom ROI analysis with one of our team
-                        of yard experts.
+                        Enter your work email below if you would like to run a custom ROI analysis with one of our
+                        fleet experts.
                       </p>
                     </div>
 

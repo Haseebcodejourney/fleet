@@ -9,29 +9,28 @@ const TABS = [
         q: 'What does AtondaFleet actually do?',
         a: (
           <>
-            AtondaFleet is an AI-native Yard Operating System<sup>TM</sup> (YOS<sup>TM</sup>) that uses computer vision to
-            automate yard execution from gate to dock. It replaces manual logs with a system that proactively decides and
-            executes the next best move in real-time.
+            AtondaFleet is an AI-native Fleet Operating System that connects trucks, drivers, and cargo in real time. It
+            replaces scattered radio calls and spreadsheets with a system that tracks assets, supports dispatch, and
+            flags the next best action across your network.
           </>
         ),
       },
       {
-        q: 'How is this different from a traditional Yard Management System (YMS)?',
+        q: 'How is this different from a traditional TMS?',
         a: (
           <>
-            Traditional YMS are &quot;digital clipboards&quot; that record what already happened; AtondaFleet is an{' '}
-            <em>operating</em> system that sees what is happening now and orchestrates what needs to happen next in the
-            yard.
+            A traditional TMS records orders and plans; AtondaFleet is an <em>operating</em> system that sees what is
+            happening on the road now and helps you orchestrate what needs to happen next — live tracking, exceptions,
+            and compliance in one place.
           </>
         ),
       },
       {
-        q: 'What is "Agentic AI" in the context of the yard?',
+        q: 'What is "Agentic AI" for fleet operations?',
         a: (
           <>
-            It acts as a 24/7 autonomous supervisor that handles exceptions and reprioritizes tasks based on real-time
-            conditions, ensuring the most critical moves happen first (e.g. how to prepare and reallocate resources for a
-            late appointment)
+            It acts as a 24/7 assistant that surfaces exceptions and reprioritizes work based on live conditions — for
+            example reassigning a load when a driver calls out or a truck goes down mid-route.
           </>
         ),
       },
@@ -39,17 +38,17 @@ const TABS = [
         q: 'How accurate is the data captured by your system?',
         a: (
           <>
-            Our proprietary computer vision stack delivers 50% or more improvement in data accuracy vs. manual
-            operations, virtually eliminating the human error and &quot;lost assets&quot; common with manual entry.
+            Telemetry and structured workflows reduce the human error common with manual status updates — so ops teams
+            trust locations, ETAs, and compliance status instead of chasing radio confirmations.
           </>
         ),
       },
       {
-        q: 'Can we manage multiple sites from a single login?',
+        q: 'Can we manage multiple regions from a single login?',
         a: (
           <>
-            Yes; AtondaFleet provides a &quot;Global Control Tower&quot; view, allowing you to compare KPIs, dwell times, and
-            performance across all facilities in your network in one place.
+            Yes. AtondaFleet provides a control-tower view so you can compare KPIs, exceptions, and performance across
+            terminals and lanes from one workspace.
           </>
         ),
       },
@@ -63,8 +62,8 @@ const TABS = [
         q: 'What ROI can we expect?',
         a: (
           <>
-            Customers typically see measurable payback in months — often under 5 months — through higher throughput, lower
-            detention, and less labor spent searching for assets or running the gate.
+            Customers typically see measurable payback in months through fewer idle hours, tighter delivery windows,
+            lower overtime, and less time spent on manual status chasing.
           </>
         ),
       },
@@ -72,8 +71,8 @@ const TABS = [
         q: 'Where do the savings come from?',
         a: (
           <>
-            Primary levers include spotter and labor efficiency, detention & demurrage reduction, faster gate cycles, and
-            fewer lost or misplaced trailers across the yard.
+            Primary levers include dispatch efficiency, driver and asset utilization, reduced late-delivery penalties,
+            and faster compliance workflows across the fleet.
           </>
         ),
       },
@@ -81,26 +80,26 @@ const TABS = [
         q: 'Do we need a large capital project to start?',
         a: (
           <>
-            No. AtondaFleet is priced as a service with modular deployment — start with the application that fixes your
+            No. AtondaFleet is priced as a service with modular deployment — start with the module that fixes your
             biggest pain, then expand without a rip-and-replace project.
           </>
         ),
       },
       {
-        q: 'How quickly can we prove value on one site?',
+        q: 'How quickly can we prove value on one lane or region?',
         a: (
           <>
-            Many teams go live in days on a single workflow (gate, yard, or dock), prove the uplift, then roll the same OS
-            to additional sites on their own timeline.
+            Many teams go live in days on a single workflow (tracking, dispatch, or compliance), prove the uplift, then
+            roll the same platform to additional regions on their own timeline.
           </>
         ),
       },
       {
-        q: 'Is this only for large enterprise networks?',
+        q: 'Is this only for large enterprise fleets?',
         a: (
           <>
-            No. The same computer vision and orchestration work for a single yard or a full network — you get the automation
-            big operators run, sized to your operation.
+            No. The same platform works for a growing regional carrier or a national cargo network — sized to your
+            operation, without enterprise-only complexity.
           </>
         ),
       },
@@ -114,17 +113,17 @@ const TABS = [
         q: 'How long does implementation take?',
         a: (
           <>
-            Core workflows can go live in as little as 5 days. AtondaFleet Vision Kits deploy without trenching
-            or heavy construction, keeping IT lift low.
+            Core workflows can go live in days. AtondaFleet is cloud-based, so you avoid heavy construction and keep IT
+            lift low while you connect vehicles and users.
           </>
         ),
       },
       {
-        q: 'Do we need to tag trailers or install RFID?',
+        q: 'Do we need special hardware on every truck?',
         a: (
           <>
-            No. AtondaFleet reads trucks and trailers with computer vision, so there is nothing to tag, scan, or maintain on
-            every asset.
+            You can start with the tracking and devices you already run. AtondaFleet layers dispatch, visibility, and
+            compliance on top — without forcing a forklift upgrade of your entire stack.
           </>
         ),
       },
@@ -133,7 +132,7 @@ const TABS = [
         a: (
           <>
             Minimal. The platform is cloud-based — no on-prem servers to buy, and no heavy infrastructure to manage after
-            cameras and connectivity are in place.
+            connectivity and user access are in place.
           </>
         ),
       },
@@ -141,13 +140,13 @@ const TABS = [
         q: 'Can we start with one module and expand later?',
         a: (
           <>
-            Yes. Begin with the application you need most (gate, yard, or dock), then add modules as value is proven —
-            without re-implementing the whole system.
+            Yes. Begin with tracking, dispatch, or compliance — then add modules as value is proven without re-implementing
+            the whole system.
           </>
         ),
       },
       {
-        q: 'Will this disrupt current yard operations?',
+        q: 'Will this disrupt current fleet operations?',
         a: (
           <>
             Deployment is designed for low disruption: phased rollout, parallel running where needed, and go-live scoped to
@@ -159,41 +158,41 @@ const TABS = [
   },
   {
     id: 'ops',
-    label: 'Site Operations',
+    label: 'Fleet Operations',
     items: [
       {
-        q: 'What happens at the gate?',
+        q: 'How does AtondaFleet help dispatch?',
         a: (
           <>
-            Computer vision automates check-in and check-out, improves data accuracy, reduces manual labor, and can connect
-            to your TMS for arrivals and digital compliance — replacing paper-heavy processes.
+            Dispatchers see live vehicle and load status, reassign routes quickly, and keep ETAs aligned with what is
+            actually happening on the road — not what was planned yesterday.
           </>
         ),
       },
       {
-        q: 'How does AtondaFleet help in the yard?',
+        q: 'How does cargo visibility work?',
         a: (
           <>
-            You get real-time location of assets and automated move workflows so spotters and supervisors always know what
-            to move next — without clipboard hunts.
+            You get a shared picture of trucks, trailers, and loads — location, status, and exceptions — so customer service
+            and ops stop relying on phone trees for updates.
           </>
         ),
       },
       {
-        q: 'What about dock operations?',
+        q: 'What about driver compliance?',
         a: (
           <>
-            Dock workflows are optimized with live visibility into appointments, door status, and yard-to-dock sequencing so
-            loading stays efficient even when plans change.
+            License, document, and readiness alerts fire before they become violations, so safety and ops share one view of
+            who can haul what today.
           </>
         ),
       },
       {
-        q: 'Can operations run overnight or in bad weather?',
+        q: 'Can operations run overnight and across regions?',
         a: (
           <>
-            Yes. The vision stack is built for real-world yards — rain, glare, night shifts, and peak season pressure —
-            so automation holds when conditions get hard.
+            Yes. The platform is built for 24/7 fleet ops — night shifts, peak season, and multi-region networks — so
+            visibility holds when volume spikes.
           </>
         ),
       },
@@ -201,8 +200,8 @@ const TABS = [
         q: 'How do multi-site teams run day-to-day?',
         a: (
           <>
-            A unified control tower rolls up KPIs, dwell, and exceptions across facilities so network leaders can compare
-            sites and act from one place.
+            A unified control tower rolls up KPIs and exceptions across terminals so network leaders can compare regions and
+            act from one place.
           </>
         ),
       },
@@ -219,10 +218,11 @@ function PlusIcon({ open }) {
       height="24"
       viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
       aria-hidden="true"
     >
-      <rect x="10.91" y="0" width="2.182" height="24" fill="currentColor" />
-      <rect x="24" y="10.91" width="2.182" height="24" transform="rotate(90 24 10.91)" fill="currentColor" />
+      <path d="M12 5v14M5 12h14" strokeLinecap="round" />
     </svg>
   )
 }
@@ -230,21 +230,14 @@ function PlusIcon({ open }) {
 export default function TerminalStyleFAQ() {
   const baseId = useId()
   const [activeTab, setActiveTab] = useState(0)
-  const [openIndex, setOpenIndex] = useState(null)
+  const [openKey, setOpenKey] = useState(null)
   const tab = TABS[activeTab]
 
   return (
-    <section
-      id="faqs"
-      className="relative z-10 isolate bg-white text-[#1f1f1f]"
-      aria-labelledby={`${baseId}-title`}
-    >
-      <div className="mx-auto grid max-w-[1280px] gap-12 px-6 pb-8 pt-20 sm:px-8 sm:pt-24 lg:grid-cols-[1fr_1.75fr] lg:gap-20 lg:px-10 lg:pb-10 lg:pt-28">
-        <div data-animate="left" className="lg:sticky lg:top-28 lg:max-w-[340px] lg:self-start">
-          <h2
-            id={`${baseId}-title`}
-            className="font-head text-[clamp(42px,5.2vw,58px)] font-semibold leading-[1.05] tracking-[-0.03em] text-black"
-          >
+    <section id="faqs" className="relative z-10 isolate bg-white text-[#1f1f1f]" aria-labelledby="faq-heading">
+      <div className="mx-auto max-w-[900px] px-5 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        <div data-animate="up" className="text-center">
+          <h2 id="faq-heading" className="font-head text-[clamp(32px,5vw,48px)] font-semibold tracking-[-0.03em] text-[#052424]">
             FAQs
           </h2>
           <p className="mt-6 text-[16px] leading-[1.65] text-[#1f1f1f] sm:text-[17px]">
@@ -252,78 +245,71 @@ export default function TerminalStyleFAQ() {
           </p>
         </div>
 
-        <div data-animate="right" className="min-w-0">
-          <div
-            className="-mx-2 flex gap-2 overflow-x-auto px-2 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
-            role="tablist"
-            aria-label="FAQ categories"
-          >
-            {TABS.map((item, index) => {
-              const active = index === activeTab
-              return (
+        <div
+          data-animate="up"
+          className="-mx-2 mt-10 flex gap-2 overflow-x-auto px-2 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden"
+          role="tablist"
+          aria-label="FAQ categories"
+        >
+          {TABS.map((item, index) => {
+            const selected = index === activeTab
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => {
+                  setActiveTab(index)
+                  setOpenKey(null)
+                }}
+                className={`shrink-0 rounded-[4px] px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] transition duration-200 ${
+                  selected
+                    ? 'border border-[#052424] bg-[#052424] text-[#FF4B2B]'
+                    : 'border border-[#d6d6d6] bg-transparent text-[#8c8c8c] hover:border-[#052424] hover:text-[#052424]'
+                }`}
+              >
+                {item.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="mt-3" role="tabpanel">
+          {tab.items.map((item, index) => {
+            const panelId = `${baseId}-panel-${tab.id}-${index}`
+            const buttonId = `${baseId}-btn-${tab.id}-${index}`
+            const open = openKey === `${tab.id}-${index}`
+            return (
+              <div key={item.q} className="border-b border-[#e8e2d4]">
                 <button
-                  key={item.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => {
-                    setActiveTab(index)
-                    setOpenIndex(null)
-                  }}
-                  className={`shrink-0 rounded-full px-[14px] py-[10px] text-[11px] font-semibold uppercase tracking-[0.07em] transition duration-200 ${
-                    active
-                      ? 'border border-[#052424] bg-[#052424] text-[#ABFF02]'
-                      : 'border border-[#d6d6d6] bg-transparent text-[#8c8c8c] hover:border-[#052424] hover:text-[#052424]'
-                  }`}
+                  id={buttonId}
+                  aria-expanded={open}
+                  aria-controls={panelId}
+                  onClick={() => setOpenKey(open ? null : `${tab.id}-${index}`)}
+                  className="flex w-full items-start justify-between gap-4 py-5 text-left transition hover:text-[#052424] sm:items-center sm:gap-8 sm:py-[22px]"
                 >
-                  {item.label}
+                  <span className={`min-w-0 text-[15px] font-medium leading-snug sm:text-[16px] md:text-[17px] ${open ? 'text-[#052424]' : 'text-black'}`}>
+                    {item.q}
+                  </span>
+                  <PlusIcon open={open} />
                 </button>
-              )
-            })}
-          </div>
-
-          <div className="mt-3" role="tabpanel">
-            {tab.items.map((item, index) => {
-              const open = openIndex === index
-              const panelId = `${baseId}-panel-${tab.id}-${index}`
-              const buttonId = `${baseId}-btn-${tab.id}-${index}`
-
-              return (
-                <div key={item.q} className="border-b border-[#e8e2d4]">
-                  <button
-                    id={buttonId}
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    onClick={() => setOpenIndex((prev) => (prev === index ? null : index))}
-                    className="flex w-full items-start justify-between gap-4 py-5 text-left transition hover:text-[#052424] sm:items-center sm:gap-8 sm:py-[22px]"
-                  >
-                    <span
-                      className={`min-w-0 text-[15px] font-medium leading-snug sm:text-[16px] md:text-[17px] ${open ? 'text-[#052424]' : 'text-black'}`}
-                    >
-                      {item.q}
-                    </span>
-                    <PlusIcon open={open} />
-                  </button>
-
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-labelledby={buttonId}
-                    className={`grid transition-[grid-template-rows] duration-300 ease-out ${
-                      open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <p className="pb-5 pr-2 text-[14px] leading-relaxed text-[#1f1f1f] sm:pb-6 sm:pr-8 sm:text-[15px] lg:pr-12 [&_em]:italic [&_sup]:text-[10px]">
-                        {item.a}
-                      </p>
-                    </div>
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="pb-5 pr-2 text-[14px] leading-relaxed text-[#1f1f1f] sm:pb-6 sm:pr-8 sm:text-[15px] lg:pr-12 [&_em]:italic [&_sup]:text-[10px]">
+                      {item.a}
+                    </p>
                   </div>
                 </div>
-              )
-            })}
-          </div>
+              </div>
+            )
+          })}
         </div>
       </div>
     </section>

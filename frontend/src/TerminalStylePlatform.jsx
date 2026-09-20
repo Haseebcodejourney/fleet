@@ -4,33 +4,33 @@ import { BRAND } from './atondaBrand'
 
 const FEATURES = [
   {
-    id: 'gate',
-    tab: 'AT THE GATE',
-    title: 'Automate and Expedite Gate Operations',
+    id: 'dispatch',
+    tab: 'ON THE ROAD',
+    title: 'Dispatch Faster and Protect Delivery Windows',
     description:
-      'Our system automates and streamlines the entire check-in and check-out process. The AI Computer Vision system accelerates gate flow, improves data accuracy, reduces manual labor, and by integrating with your TMS, manages arrivals and enables digital compliance forms, replacing paper-based inspections.',
+      'Assign loads, re-route mid-haul, and keep ETAs honest with live vehicle data. AtondaFleet helps dispatchers move freight with fewer radio loops and fewer missed appointments.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/768x432/ce73b10067/gate-entry.jpg/m/1200x0/filters:format(jpeg):quality(85)',
-    collapsedBg: '#ABFF02',
+    collapsedBg: '#FF4B2B',
     collapsedColor: '#052424',
   },
   {
-    id: 'yard',
-    tab: 'IN THE YARD',
-    title: 'Real-Time Visibility and Workflow Automation',
+    id: 'cargo',
+    tab: 'IN THE FLEET',
+    title: 'Real-Time Cargo and Asset Visibility',
     description:
-      'Track every trailer and chassis in real time with computer vision, automate move tasks for spotters, and give dispatch a live prioritized worklist — so the yard runs on facts, not radio chatter.',
+      'Track every truck, trailer, and load in one map — status, location, and exceptions — so operations run on facts, not phone trees.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/1272x1196/29dcba4210/yard.png/m/1200x0/filters:format(png):quality(85)',
     collapsedBg: '#c2c2c2',
     collapsedColor: '#052424',
   },
   {
-    id: 'dock',
-    tab: 'AT THE DOCK',
-    title: 'Optimize Loading and Improve Dock Efficiency',
+    id: 'compliance',
+    tab: 'IN THE CAB',
+    title: 'Keep Drivers Compliant and Ready',
     description:
-      'See dock door status, synchronize schedules with live yard activity, and connect to your WMS so receiving teams know what is coming — cutting dwell and unlocking the warehouse you already run.',
+      'License, HOS, and document alerts fire before they become violations. Give safety and ops one shared view of who can haul what today.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/565x336/e5f3b11568/dock-doors.png/m/1200x0/filters:format(png):quality(85)',
     collapsedBg: '#052424',
@@ -39,15 +39,30 @@ const FEATURES = [
   {
     id: 'ops',
     tab: 'ACROSS OPERATIONS',
-    title: 'A Unified, Connected Data-Driven System',
+    title: 'A Unified, Data-Driven Fleet Control Tower',
     description:
-      'One control tower across every site — compare KPIs, dwell, and exceptions network-wide from a single pane of glass, then grow module by module as your operation expands.',
+      'One pane of glass across regions and terminals — compare KPIs, exceptions, and utilization network-wide, then grow module by module as your cargo business expands.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/2034x1150/c561abc6ba/r.webp/m/1200x0/filters:format(webp):quality(85)',
-    collapsedBg: '#ABFF02',
+    collapsedBg: '#FF4B2B',
     collapsedColor: '#052424',
   },
 ]
+
+/** White puzzle-style edge tab between platform cards (Terminal inlay). */
+function PlatformEdgeTab() {
+  return (
+    <span className="platform-edge-tab hidden lg:block" aria-hidden="true">
+      <svg viewBox="0 0 20 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Vertical inlay tab with concave top/bottom fillets — matches Terminal card edge */}
+        <path
+          fill="currentColor"
+          d="M0 10c0 0 0 8 8 14 5 4 8 7 8 12s-3 8-8 12C0 54 0 62 0 62V10z"
+        />
+      </svg>
+    </span>
+  )
+}
 
 function NavArrow({ direction, disabled, onClick }) {
   return (
@@ -56,7 +71,7 @@ function NavArrow({ direction, disabled, onClick }) {
       disabled={disabled}
       aria-label={direction === 'left' ? 'Previous feature' : 'Next feature'}
       onClick={onClick}
-      className="grid h-9 w-9 place-items-center border border-[#d0d0d0] text-[#052424] transition enabled:hover:border-[#052424] enabled:hover:bg-[#052424] enabled:hover:text-[#ABFF02] disabled:cursor-default disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#052424]"
+      className="grid h-9 w-9 place-items-center border border-[#d0d0d0] text-[#052424] transition enabled:hover:border-[#052424] enabled:hover:bg-[#052424] enabled:hover:text-[#FF4B2B] disabled:cursor-default disabled:opacity-35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#052424]"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -119,9 +134,9 @@ export default function TerminalStylePlatform() {
             data-animate="up"
             className="mx-auto mt-5 max-w-[62ch] text-[15px] leading-relaxed text-[#1f1f1f] sm:text-[16px]"
           >
-            Build your Yard Operating System one application at a time. From gate to dock, start with the application you
-            need most and then expand as your needs grow. {BRAND.name} is designed to automate workflows, optimize worker
-            productivity, and deliver maximum visibility of every asset and movement in the yard.
+            Build your Fleet Operating System one application at a time. From dispatch to compliance, start with the module you
+            need most and then expand as your cargo network grows. {BRAND.name} is designed to automate workflows, optimize
+            driver productivity, and deliver maximum visibility of every asset and load on the road.
           </p>
         </div>
 
@@ -163,16 +178,19 @@ export default function TerminalStylePlatform() {
           <ul className="m-0 flex list-none flex-col gap-3 p-0 lg:flex-row lg:items-stretch">
             {FEATURES.map((feature, index) => {
               const expanded = index === active
+              const showEdgeTab = index < FEATURES.length - 1
+
               if (expanded) {
                 return (
                   <li
                     key={feature.id}
                     id={`platform-panel-${feature.id}`}
                     role="tabpanel"
-                    className="min-h-[420px] transition-[flex] duration-500 ease-out lg:min-h-[520px] lg:min-w-0 lg:flex-[1.85]"
+                    className="platform-card-item relative min-h-[360px] transition-[flex] duration-500 ease-out sm:min-h-[420px] lg:min-h-[520px] lg:min-w-0 lg:flex-[1.85]"
                   >
+                    {showEdgeTab ? <PlatformEdgeTab /> : null}
                     <article
-                      className="relative flex h-full min-h-[420px] overflow-hidden rounded-[18px] lg:min-h-[520px]"
+                      className="relative flex h-full min-h-[360px] overflow-hidden rounded-[18px] sm:min-h-[420px] lg:min-h-[520px]"
                       aria-expanded="true"
                       aria-label={feature.tab}
                     >
@@ -201,7 +219,7 @@ export default function TerminalStylePlatform() {
                         <div className="mt-8 flex justify-end">
                           <a
                             href={feature.href}
-                            className="inline-flex items-center rounded-[4px] bg-white px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#052424] transition duration-200 hover:bg-[#ABFF02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            className="inline-flex items-center rounded-[4px] bg-white px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[#052424] transition duration-200 hover:bg-[#FF4B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                           >
                             More
                           </a>
@@ -215,12 +233,13 @@ export default function TerminalStylePlatform() {
               return (
                 <li
                   key={feature.id}
-                  className="hidden min-h-[160px] transition-[flex] duration-500 ease-out lg:block lg:min-h-[520px] lg:min-w-0 lg:flex-[0.72]"
+                  className="platform-card-item relative hidden min-h-[160px] transition-[flex] duration-500 ease-out lg:block lg:min-h-[520px] lg:min-w-0 lg:flex-[0.72]"
                 >
+                  {showEdgeTab ? <PlatformEdgeTab /> : null}
                   <button
                     type="button"
                     onClick={() => go(index)}
-                    className="flex h-full min-h-[160px] w-full flex-col rounded-[18px] p-5 text-left transition duration-300 hover:brightness-[0.97] lg:min-h-[520px] lg:justify-between lg:p-6"
+                    className="relative z-10 flex h-full min-h-[160px] w-full flex-col rounded-[18px] p-5 text-left transition duration-300 hover:brightness-[0.97] lg:min-h-[520px] lg:justify-between lg:p-6"
                     style={{ backgroundColor: feature.collapsedBg, color: feature.collapsedColor }}
                     aria-expanded="false"
                     aria-label={`Expand ${feature.tab}`}

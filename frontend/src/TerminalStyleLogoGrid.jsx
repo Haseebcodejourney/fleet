@@ -53,13 +53,13 @@ export default function TerminalStyleLogoGrid() {
             className="absolute inset-x-5 top-12 flex items-start justify-center text-center sm:inset-x-8 sm:top-20 lg:top-24"
           >
             <h2 className="mx-auto max-w-[16ch] font-head text-[clamp(26px,6.5vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#052424]">
-              Powering the yards behind the brands you trust
+              Powering the fleets behind the brands you trust
             </h2>
           </div>
         </div>
 
         <div className="pb-14 sm:pb-16 lg:pb-20">
-          <div className="grid grid-cols-2 gap-px bg-[#e8e8e8] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10">
+          <div className="grid grid-cols-2 gap-px bg-[#e8e8e8] sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {LOGOS.map((logo, index) => (
               <div
                 key={logo.name}

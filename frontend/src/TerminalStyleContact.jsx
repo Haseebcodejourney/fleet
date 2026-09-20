@@ -2,19 +2,19 @@ import { useState } from 'react'
 import TerminalStyleNotch from './TerminalStyleNotch'
 
 const HELP_OPTIONS = [
-  'Schedule a 30-minute meeting with a yard expert',
+  'Schedule a 30-minute meeting with a fleet expert',
   'Schedule an AtondaFleet demo',
   'Arrange ROI consultation',
-  'Set up a 2-day proof of value on site',
+  'Set up a proof of value on a live lane',
   'Something else',
 ]
 
-const BULLETS = ['30-minute demo', 'Needs discovery call', 'Yard ROI assessment']
+const BULLETS = ['30-minute demo', 'Needs discovery call', 'Fleet ROI assessment']
 
 const LOGO_STRIPE = 'https://a.storyblok.com/f/337048/1130x140/8e14227e2e/logo-stripe.png'
 
 const FIELD =
-  'w-full border-0 border-b border-white/35 bg-transparent pb-2.5 pt-1 text-[15px] text-white outline-none transition placeholder:text-white/35 focus:border-[#ABFF02]'
+  'w-full border-0 border-b border-white/35 bg-transparent pb-2.5 pt-1 text-[15px] text-white outline-none transition placeholder:text-white/35 focus:border-[#FF4B2B]'
 
 const LABEL = 'mb-2 block text-[12px] font-medium text-white/90'
 
@@ -52,14 +52,14 @@ export default function TerminalStyleContact() {
           <div className="mt-12 grid items-start gap-10 lg:mt-16 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
             <div data-animate="left" className="max-w-xl pt-1">
               <p className="text-[16px] leading-relaxed text-[#1f1f1f]">
-                Fill out the form, and we&apos;ll be happy to discuss how AtondaFleet can help you with your yard of the
-                future:
+                Fill out the form, and we&apos;ll be happy to discuss how AtondaFleet can help you run cargo and fleet
+                operations with confidence:
               </p>
 
               <ul className="mt-6 space-y-3">
                 {BULLETS.map((item) => (
                   <li key={item} className="flex items-start gap-3 text-[16px] text-[#1f1f1f]">
-                    <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#ABFF02]" aria-hidden="true" />
+                    <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-[#FF4B2B]" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -85,9 +85,9 @@ export default function TerminalStyleContact() {
             >
               {submitted ? (
                 <div className="flex min-h-[320px] flex-col items-center justify-center text-center">
-                  <p className="font-head text-[22px] font-semibold text-[#ABFF02]">Thank you!</p>
+                  <p className="font-head text-[22px] font-semibold text-[#FF4B2B]">Thank you!</p>
                   <p className="mt-3 max-w-[32ch] text-[15px] leading-relaxed text-white/80">
-                    A yard expert will reach out same day — your way.
+                    A fleet expert will reach out same day — your way.
                   </p>
                 </div>
               ) : (
@@ -213,7 +213,7 @@ export default function TerminalStyleContact() {
                   <button
                     type="submit"
                     disabled={!canSubmit}
-                    className="mt-9 w-full rounded-[4px] bg-[#1a3333] py-4 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition duration-200 enabled:hover:bg-[#ABFF02] enabled:hover:text-[#052424] disabled:cursor-default disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ABFF02]"
+                    className="mt-9 w-full rounded-[4px] bg-[#1a3333] py-4 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition duration-200 enabled:hover:bg-[#FF4B2B] enabled:hover:text-[#052424] disabled:cursor-default disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4B2B]"
                   >
                     Submit
                   </button>
