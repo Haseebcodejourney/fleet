@@ -5,10 +5,10 @@ import { BRAND } from './atondaBrand'
 const FEATURES = [
   {
     id: 'dispatch',
-    tab: 'ON THE ROAD',
-    title: 'Dispatch Faster and Protect Delivery Windows',
+    tab: 'FLEET INTELLIGENCE',
+    title: 'See More. Act Faster.',
     description:
-      'Assign loads, re-route mid-haul, and keep ETAs honest with live vehicle data. AtondaFleet helps dispatchers move freight with fewer radio loops and fewer missed appointments.',
+      'Live GPS, vehicle diagnostics, fuel data, and utilization signals give operators the context to act before a small exception becomes a costly delay.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/768x432/ce73b10067/gate-entry.jpg/m/1200x0/filters:format(jpeg):quality(85)',
     collapsedBg: '#FF4B2B',
@@ -16,10 +16,10 @@ const FEATURES = [
   },
   {
     id: 'cargo',
-    tab: 'IN THE FLEET',
-    title: 'Real-Time Cargo and Asset Visibility',
+    tab: 'SAFETY',
+    title: 'Build a Safer Fleet.',
     description:
-      'Track every truck, trailer, and load in one map — status, location, and exceptions — so operations run on facts, not phone trees.',
+      'Surface risky driving, coach in the moment, and turn every incident into a measurable safety improvement across the fleet.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/1272x1196/29dcba4210/yard.png/m/1200x0/filters:format(png):quality(85)',
     collapsedBg: '#c2c2c2',
@@ -27,10 +27,10 @@ const FEATURES = [
   },
   {
     id: 'compliance',
-    tab: 'IN THE CAB',
-    title: 'Keep Drivers Compliant and Ready',
+    tab: 'OPERATIONS',
+    title: 'Keep Every Route Moving.',
     description:
-      'License, HOS, and document alerts fire before they become violations. Give safety and ops one shared view of who can haul what today.',
+      'Combine GPS, routing, utilization, and live ETAs so dispatchers can resolve exceptions before they become missed deliveries.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/565x336/e5f3b11568/dock-doors.png/m/1200x0/filters:format(png):quality(85)',
     collapsedBg: '#052424',
@@ -38,10 +38,10 @@ const FEATURES = [
   },
   {
     id: 'ops',
-    tab: 'ACROSS OPERATIONS',
-    title: 'A Unified, Data-Driven Fleet Control Tower',
+    tab: 'MAINTENANCE & COMPLIANCE',
+    title: 'Turn Vehicle Data Into Uptime.',
     description:
-      'One pane of glass across regions and terminals — compare KPIs, exceptions, and utilization network-wide, then grow module by module as your cargo business expands.',
+      'Automate inspections, maintenance workflows, HOS checks, and compliance reporting from one connected operating picture.',
     href: '#contact',
     image: 'https://a.storyblok.com/f/337048/2034x1150/c561abc6ba/r.webp/m/1200x0/filters:format(webp):quality(85)',
     collapsedBg: '#FF4B2B',
@@ -127,16 +127,15 @@ export default function TerminalStylePlatform() {
             data-animate="up"
             className="mt-4 font-head text-[clamp(28px,4.2vw,44px)] font-semibold leading-[1.15] tracking-[-0.02em]"
           >
-            <span className="text-[#052424]">One Modular Platform</span>{' '}
-            <span className="text-black">Infinite Possibilities</span>
+            <span className="text-[#052424]">One Connected Platform.</span>{' '}
+            <span className="text-black">Every Operation.</span>
           </h2>
           <p
             data-animate="up"
             className="mx-auto mt-5 max-w-[62ch] text-[15px] leading-relaxed text-[#1f1f1f] sm:text-[16px]"
           >
-            Build your Fleet Operating System one application at a time. From dispatch to compliance, start with the module you
-            need most and then expand as your cargo network grows. {BRAND.name} is designed to automate workflows, optimize
-            driver productivity, and deliver maximum visibility of every asset and load on the road.
+            Connect vehicles, drivers, assets, and workflows in one operating picture. Start with the problem that matters most,
+            then expand across safety, efficiency, maintenance, and compliance as your operation grows.
           </p>
         </div>
 

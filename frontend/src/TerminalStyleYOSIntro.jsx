@@ -3,20 +3,20 @@ import { BRAND } from './atondaBrand'
 
 const BENEFITS = [
   {
-    title: 'Orchestrate Cargo Operations',
-    body: 'Live tracking and AI dispatch keep every truck, trailer, and load moving — fewer idle hours, tighter ETAs, and clearer handoffs across your network.',
+    title: 'Fleet Intelligence',
+    body: 'Live GPS, vehicle diagnostics, fuel data, and utilization signals give operators the context to act before a small exception becomes a costly delay.',
   },
   {
-    title: 'Build the System You Need',
-    body: 'Start with the modules you need most — tracking, dispatch, compliance — and expand as your fleet grows. Live fast, low IT lift, cloud-first.',
+    title: 'Safety That Scales',
+    body: 'AI-powered video, coaching workflows, and incident intelligence help reduce risky driving and make safer behavior visible across every route.',
   },
   {
-    title: 'Cut Unnecessary Labor',
-    body: 'Automated workflows reduce radio chase, paper logs, and manual status checks so dispatchers and drivers focus on moving freight.',
+    title: 'Connected Workflows',
+    body: 'Digitize inspections, dispatch, driver workflows, and maintenance so teams spend less time chasing updates and more time running the operation.',
   },
   {
-    title: 'Fast Payback',
-    body: 'All-inclusive, priced as a service. Measurable payback in months from fuel, idle time, and missed-window savings — without a capital project.',
+    title: 'One Operating Picture',
+    body: 'Bring safety, efficiency, maintenance, and compliance data together so leaders can compare performance and improve the whole operation.',
   },
 ]
 
@@ -32,9 +32,8 @@ export default function TerminalStyleYOSIntro() {
               Introducing the {BRAND.name} {BRAND.product}
             </h2>
             <p className="mx-auto mt-5 max-w-[62ch] text-[15px] leading-relaxed text-[#1f1f1f] sm:text-[16px]">
-              The {BRAND.name} {BRAND.product} ({BRAND.productShort}) uses live telemetry and autonomous decision
-              intelligence to turn chaotic, manually run fleets into connected cargo operations. Its key benefits
-              include:
+              The {BRAND.name} {BRAND.product} ({BRAND.productShort}) connects the people, vehicles, and workflows that keep
+              physical operations moving. It gives teams the visibility to act quickly and the data to improve continuously.
             </p>
           </div>
 

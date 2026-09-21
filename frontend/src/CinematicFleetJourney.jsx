@@ -7,11 +7,11 @@ import 'leaflet/dist/leaflet.css'
 gsap.registerPlugin(ScrollTrigger)
 
 const FLEET_MARKERS = [
-  ['ATD-217', 'moving', 34.05, -118.24],
-  ['ATD-1048', 'focus', 31.55, -96.35],
-  ['ATD-402', 'moving', 40.71, -74.01],
-  ['ATD-083', 'idle', 41.88, -87.63],
-  ['ATD-612', 'moving', 39.74, -104.99],
+  ['ATD-101', 'moving', 40.71, -74.01],
+  ['ATD-102', 'focus', 39.95, -75.17],
+  ['ATD-103', 'moving', 38.91, -77.04],
+  ['ATD-104', 'idle', 40.44, -79.99],
+  ['ATD-105', 'moving', 39.74, -104.99],
 ]
 
 export default function CinematicFleetJourney() {
@@ -25,9 +25,9 @@ export default function CinematicFleetJourney() {
 
     const map = L.map(mapElement, { attributionControl: true, zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, keyboard: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([39.4, -98.8], 4)
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 16 }).addTo(map)
-    const route = L.polyline([[32.7767, -96.797], [31.6, -96.4], [30.65, -96], [29.7604, -95.3698]], { color: '#ff6b32', weight: 5, opacity: 0, lineCap: 'round' }).addTo(map)
-    const truck = L.circleMarker([31.55, -96.35], { radius: 9, color: '#fff', weight: 2, fillColor: '#ff5a1f', fillOpacity: 1 }).addTo(map)
-    const geofence = L.circle([29.7604, -95.3698], { radius: 16000, color: '#f6d43a', weight: 2, fillColor: '#f6d43a', fillOpacity: 0, opacity: 0 }).addTo(map)
+    const route = L.polyline([[40.7128, -74.006], [40.05, -75.17], [39.29, -76.61], [38.9072, -77.0369]], { color: '#ff6b32', weight: 5, opacity: 0, lineCap: 'round' }).addTo(map)
+    const truck = L.circleMarker([40.05, -75.17], { radius: 9, color: '#fff', weight: 2, fillColor: '#ff5a1f', fillOpacity: 1 }).addTo(map)
+    const geofence = L.circle([38.9072, -77.0369], { radius: 16000, color: '#f6d43a', weight: 2, fillColor: '#f6d43a', fillOpacity: 0, opacity: 0 }).addTo(map)
     const fleetMarkers = FLEET_MARKERS.map(([, status, latitude, longitude]) => L.circleMarker([latitude, longitude], { radius: status === 'focus' ? 8 : 6, color: '#fff', weight: 1, fillColor: status === 'idle' ? '#9ca6b2' : '#52d087', fillOpacity: 0, opacity: 0 }).addTo(map))
       const camera = { longitude: -98.8, latitude: 39.4, zoom: 3.65 }
       const updateCamera = () => map.setView([camera.latitude, camera.longitude], camera.zoom, { animate: false })
@@ -52,13 +52,13 @@ export default function CinematicFleetJourney() {
         .to('.journey-intro', { opacity: 0, yPercent: -18, scale: 1.05, filter: 'blur(6px)', duration: 0.42 }, 0)
         .to('.journey-camera', { rotateZ: -0.35, duration: 0.72 }, 0)
         .to({ opacity: 0 }, { opacity: 1, duration: 0.5, onUpdate() { updateRoute(this.targets()[0].opacity) } }, 0.26)
-        .to(camera, { longitude: -96.3, latitude: 32.4, zoom: 6.1, duration: 0.92, ease: 'power2.inOut', onUpdate: updateCamera }, 0.36)
-        .to(truck, { longitude: -95.85, latitude: 30.9, duration: 0.7, onUpdate() { truck.setLatLng([this.targets()[0].latitude, this.targets()[0].longitude]) } }, 0.52)
+        .to(camera, { longitude: -76.3, latitude: 39.4, zoom: 6.1, duration: 0.92, ease: 'power2.inOut', onUpdate: updateCamera }, 0.36)
+        .to(truck, { longitude: -76.1, latitude: 39.35, duration: 0.7, onUpdate() { truck.setLatLng([this.targets()[0].latitude, this.targets()[0].longitude]) } }, 0.52)
         .to('.journey-tracking', { opacity: 1, y: 0, duration: 0.32 }, 0.58)
-        .to(camera, { longitude: -95.65, latitude: 30.35, zoom: 8.15, duration: 1.06, ease: 'power2.inOut', onUpdate: updateCamera }, 0.88)
+        .to(camera, { longitude: -76.1, latitude: 39.35, zoom: 8.15, duration: 1.06, ease: 'power2.inOut', onUpdate: updateCamera }, 0.88)
         .to({ opacity: 0 }, { opacity: 1, duration: 0.36, onUpdate() { updateGeofence(this.targets()[0].opacity) } }, 1.34)
         .to('.journey-notification', { opacity: 1, y: 0, duration: 0.28 }, 1.56)
-        .to(camera, { longitude: -98.2, latitude: 38.5, zoom: 4.1, duration: 1.08, ease: 'power3.inOut', onUpdate: updateCamera }, 1.94)
+        .to(camera, { longitude: -77.5, latitude: 39.6, zoom: 4.1, duration: 1.08, ease: 'power3.inOut', onUpdate: updateCamera }, 1.94)
         .to('.journey-camera', { rotateZ: 0, duration: 0.9 }, 1.94)
         .to({}, { duration: 0.62, onUpdate() { updateFleet(this.progress()) } }, 2.16)
         .to('.journey-tracking, .journey-notification', { opacity: 0, duration: 0.42 }, 2.1)
@@ -88,18 +88,18 @@ export default function CinematicFleetJourney() {
 
         <div className="journey-tracking">
           <span className="journey-label">LIVE GPS</span>
-          <strong>Truck #1048</strong>
-          <p>Dallas, TX <b>to</b> Houston, TX</p>
+          <strong>ATD-102</strong>
+          <p>Philadelphia, PA <b>to</b> Washington, DC</p>
           <dl><div><dt>ETA</dt><dd>2h 34m</dd></div><div><dt>SPEED</dt><dd>64 mph</dd></div></dl>
         </div>
-        <div className="journey-notification"><i />Geofence entered: Houston DC</div>
+        <div className="journey-notification"><i />Geofence entered: Washington DC</div>
 
         <div className="journey-dashboard" aria-label="Atonda operations dashboard preview">
-          <div className="journey-dashboard-bar"><span>ATONDA / COMMAND</span><i>LIVE</i></div>
+          <div className="journey-dashboard-bar"><span>ATONDAFLEET / COMMAND</span><i>LIVE</i></div>
           <div className="journey-dashboard-main">
-            <div className="journey-dashboard-kpis"><div><small>ACTIVE</small><strong>128</strong></div><div><small>IN TRANSIT</small><strong>86</strong></div><div><small>ALERTS</small><strong>03</strong></div></div>
-            <div className="journey-dashboard-chart"><span>Fleet velocity</span><svg viewBox="0 0 330 100" aria-hidden="true"><path d="M0 82 C38 75 46 43 85 55 S136 20 170 45 S234 76 264 30 S303 31 330 12" /></svg></div>
-            <div className="journey-dashboard-list"><span>ATD-1048 <b>In transit</b></span><span>ATD-217 <b>On time</b></span><span>ATD-083 <b>Idle</b></span></div>
+            <div className="journey-dashboard-kpis"><div><small>VEHICLES</small><strong>42</strong></div><div><small>ON TIME</small><strong>38</strong></div><div><small>ALERTS</small><strong>03</strong></div></div>
+            <div className="journey-dashboard-chart"><span>Fleet utilization</span><svg viewBox="0 0 330 100" aria-hidden="true"><path d="M0 82 C38 75 46 43 85 55 S136 20 170 45 S234 76 264 30 S303 31 330 12" /></svg></div>
+            <div className="journey-dashboard-list"><span>ATD-102 <b>In transit</b></span><span>ATD-101 <b>On time</b></span><span>ATD-104 <b>Idle</b></span></div>
           </div>
         </div>
       </div>

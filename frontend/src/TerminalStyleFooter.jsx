@@ -15,7 +15,7 @@ const TECH_LINKS = [
 const COMPANY_LINKS = [
   { label: 'About', href: '#contact' },
   { label: 'Resources', href: '#faqs' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Contact', href: '/contact' },
 ]
 
 const SOCIALS = [

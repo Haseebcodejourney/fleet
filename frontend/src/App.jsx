@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from 'd3-geo'
 import L from 'leaflet'
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -18,6 +18,8 @@ import TerminalStyleCalculator from './TerminalStyleCalculator'
 import TerminalStyleProductGrid from './TerminalStyleProductGrid'
 import TerminalStyleHero from './TerminalStyleHero'
 import TerminalStyleYOSIntro from './TerminalStyleYOSIntro'
+import ContactUsPage from './ContactUsPage'
+import ChatbotDemo from './ChatbotDemo'
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://fleet-api-tkapesa.onrender.com'
@@ -25,7 +27,6 @@ const GOOGLE_MAPS_EMBED_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY
 const NEW_JERSEY_CENTER = { lat: 40.0583, lng: -74.4057 }
 const NEW_JERSEY_DEFAULT_ZOOM = 8
 const HERO_VIDEO_URL = heroVideo
-const WHATSAPP_CONTACT_URL = 'https://wa.me/19177536653?text=Hi%20ATONDA%20team%2C%20I%20need%20help%20with%20fleet%20management.'
 
 const RESOURCE_CONFIG = [
   {
@@ -85,6 +86,7 @@ const DEFAULT_REGISTER = { email: '', full_name: '', password: '', account_type:
 const DEFAULT_LOGIN = { email: '', password: '' }
 const DUMMY_LOGIN = { email: 'demo@truckappdemo.com', password: 'Demo123!' }
 const DEFAULT_RESOURCE_STATE = { items: [], loading: false, error: '' }
+const LanguageContext = createContext({ language: 'en', setLanguage: () => {} })
 const SITE_COPY = {
   en: {
     features: 'Features', compliance: 'Fleet Compliance', contact: 'Contact', login: 'Login', portal: 'Portal', language: 'Language',
@@ -104,20 +106,40 @@ const SITE_COPY = {
     authWorkspace: "Espace d'exploitation de flotte", signIn: 'Connexion', signInSub: 'Accedez a votre espace flotte existant.', createAccount: 'Creer un compte', createAccountSub: 'Creez un espace securise pour votre flotte.', control: 'ATONDA CONTROL', everyMile: 'Chaque kilometre.', inView: 'En vue.', authContext: "Une vision plus claire pour la repartition, la conformite et les personnes qui transportent votre fret.",
     workEmail: 'E-mail professionnel', password: 'Mot de passe', fullName: 'Nom complet', createPassword: 'Creer un mot de passe', workspaceType: "Type d'espace", companyName: "Nom de l'entreprise", optional: '(facultatif)', emailPlaceholder: 'nom@entreprise.com', passwordPlaceholder: 'Saisissez votre mot de passe', newPasswordPlaceholder: 'Creez un mot de passe securise', namePlaceholder: 'Votre nom complet', companyPlaceholder: 'Le nom de votre entreprise', enterPortal: 'Acceder au portail', testAccount: 'Remplir le compte test', createWorkspace: "Creer l'espace", newToAtonda: 'Nouveau sur ATONDA ?', createAnAccount: 'Creer un compte', alreadyHaveAccess: 'Vous avez deja un acces ?', independentOperator: 'Operateur independant', fleetCompany: 'Entreprise de flotte', home: 'Accueil', fleetVisibility: 'Visibilite de flotte', operationalSignals: "Signaux d'exploitation",
   },
+  es: {
+    features: 'Funciones', compliance: 'Cumplimiento de flota', contact: 'Contacto', login: 'Iniciar sesion', portal: 'Portal', language: 'Idioma',
+    contactTeam: 'Contacte a nuestro equipo', dispatchSupport: 'Soporte de despacho 24/7', eyebrow: 'ATONDA FLEET OS',
+    heroTitle: 'Gestion de flotas.', heroAccent: 'Carga entregada.', heroCopy: 'GPS en tiempo real, cumplimiento y despacho para flotas que no pueden permitirse tiempos de inactividad. Cada flota, cada carga y cada milla, visibles en un solo centro de control.',
+    demo: 'Solicitar una demo', openingDemo: 'Abriendo demo...', seeFleet: 'Ver la flota en movimiento', appointment: 'Llame y reserve una cita',
+    whatWeDo: 'LO QUE HACEMOS', engine: 'El motor de cada flota.', engineCopy: 'No solo mostramos la actividad de su flota en un mapa. Conectamos el seguimiento GPS, el cumplimiento de los conductores y el despacho en una vista en vivo, para que siempre sepa donde esta cada carga, desde la recogida hasta la entrega.',
+    authWorkspace: 'Espacio de operaciones de flota', signIn: 'Iniciar sesion', signInSub: 'Acceda a su cuenta existente del portal de flota.', createAccount: 'Crear cuenta', createAccountSub: 'Configure un espacio seguro para su flota.', control: 'ATONDA CONTROL', everyMile: 'Cada milla.', inView: 'A la vista.', authContext: 'Una imagen operativa mas clara para el despacho, el cumplimiento y las personas que mueven la carga.',
+    workEmail: 'Correo de trabajo', password: 'Contrasena', fullName: 'Nombre completo', createPassword: 'Crear contrasena', workspaceType: 'Tipo de espacio', companyName: 'Nombre de la empresa', optional: '(opcional)', emailPlaceholder: 'nombre@empresa.com', passwordPlaceholder: 'Ingrese su contrasena', newPasswordPlaceholder: 'Cree una contrasena segura', namePlaceholder: 'Su nombre completo', companyPlaceholder: 'El nombre de su empresa', enterPortal: 'Entrar al portal de flota', testAccount: 'Completar cuenta de prueba', createWorkspace: 'Crear espacio', newToAtonda: 'Nuevo en ATONDA?', createAnAccount: 'Crear una cuenta', alreadyHaveAccess: 'Ya tiene acceso?', independentOperator: 'Operador independiente', fleetCompany: 'Empresa de flota', home: 'Inicio', fleetVisibility: 'Visibilidad de flota', operationalSignals: 'Senales operativas',
+  },
+}
+
+const RAIL_COPY = {
+  en: ['Fleet View', 'Fleet Manager', 'Drivers', 'Vehicles', 'History', 'Safety', 'Alerts', 'Cameras', 'Routes', 'Support'],
+  fr: ['Vue flotte', 'Gestion de flotte', 'Conducteurs', 'Vehicules', 'Historique', 'Securite', 'Alertes', 'Cameras', 'Itineraires', 'Assistance'],
+  es: ['Vista de flota', 'Gestion de flota', 'Conductores', 'Vehiculos', 'Historial', 'Seguridad', 'Alertas', 'Camaras', 'Rutas', 'Soporte'],
 }
 
 function getSiteCopy(language) {
   return SITE_COPY[language] ?? SITE_COPY.en
 }
+
+function getRailItems(language) {
+  const labels = RAIL_COPY[language] ?? RAIL_COPY.en
+  return STANDARD_RAIL_ITEMS.map((item, index) => ({ ...item, title: labels[index] }))
+}
 const PLANNER_DEMO_VEHICLES = [
-  { id: 'ATD-101', make: 'Volvo', model: 'FH16', driver: 'Jordan Lee', route: 'Prague to Leipzig', status: 'On route', speed: 71, fuel: 78, lat: 50.12, lng: 13.42, phase: 0.4 },
-  { id: 'ATD-102', make: 'Freightliner', model: 'Cascadia', driver: 'Morgan Diaz', route: 'Nuremberg to Dresden', status: 'On route', speed: 64, fuel: 61, lat: 49.72, lng: 11.35, phase: 2.1 },
-  { id: 'ATD-104', make: 'Kenworth', model: 'T680', driver: 'Casey Brooks', route: 'Berlin to Prague', status: 'Traffic delay', speed: 42, fuel: 53, lat: 51.12, lng: 12.88, phase: 3.8 },
-  { id: 'ATD-107', make: 'Volvo', model: 'VNL', driver: 'Riley Morgan', route: 'Munich to Chemnitz', status: 'Stopped', speed: 0, fuel: 85, lat: 48.96, lng: 12.18, phase: 0 },
+  { id: 'ATD-101', make: 'Volvo', model: 'VNL 860', driver: 'Jordan Lee', route: 'Newark to Boston', status: 'On route', speed: 61, fuel: 78, lat: 40.71, lng: -74.01, phase: 0.4 },
+  { id: 'ATD-102', make: 'Freightliner', model: 'Cascadia', driver: 'Morgan Diaz', route: 'Philadelphia to Washington', status: 'On route', speed: 58, fuel: 61, lat: 39.95, lng: -75.17, phase: 2.1 },
+  { id: 'ATD-104', make: 'Kenworth', model: 'T680', driver: 'Casey Brooks', route: 'Pittsburgh to Columbus', status: 'Traffic delay', speed: 42, fuel: 53, lat: 40.44, lng: -79.99, phase: 3.8 },
+  { id: 'ATD-105', make: 'Mack', model: 'Anthem', driver: 'Riley Morgan', route: 'Denver to Omaha', status: 'Stopped', speed: 0, fuel: 85, lat: 39.74, lng: -104.99, phase: 0 },
 ]
 
 const FLEET_VIEW_DEMO_SEEDS = [
-  { id: 101, plate: 'ATD-101', make: 'Volvo', model: 'FH16', heightM: 4.05, lengthM: 18.5, baseLat: 40.7128, baseLng: -74.0060, baseSpeed: 64, variance: 8 },
+  { id: 101, plate: 'ATD-101', make: 'Volvo', model: 'VNL 860', heightM: 4.05, lengthM: 18.5, baseLat: 40.7128, baseLng: -74.0060, baseSpeed: 61, variance: 8 },
   { id: 102, plate: 'ATD-102', make: 'Freightliner', model: 'Cascadia', heightM: 4.18, lengthM: 20.0, baseLat: 39.9526, baseLng: -75.1652, baseSpeed: 58, variance: 11 },
   { id: 103, plate: 'ATD-103', make: 'Kenworth', model: 'T680', heightM: 4.25, lengthM: 21.5, baseLat: 38.9072, baseLng: -77.0369, baseSpeed: 71, variance: 7 },
   { id: 104, plate: 'ATD-104', make: 'Peterbilt', model: '579', heightM: 4.32, lengthM: 22.0, baseLat: 35.2271, baseLng: -80.8431, baseSpeed: 52, variance: 9 },
@@ -138,11 +160,11 @@ const ROUTE_SUGGESTIONS = [
 ]
 
 const DEMO_ROUTES = [
-  { id: 3001, reference: 'RT-3001', status: 'In Transit', origin: 'Newark, NJ', destination: 'Boston, MA', departure: 'Aug 20, 07:30', eta: 'Aug 20, 15:45', distance: '392 mi', truck: 'ATD-101', driver: 'Jordan Lee', cargo: 'Refrigerated produce' },
-  { id: 3002, reference: 'RT-3002', status: 'Scheduled', origin: 'Philadelphia, PA', destination: 'Richmond, VA', departure: 'Aug 21, 06:00', eta: 'Aug 21, 12:30', distance: '250 mi', truck: 'ATD-102', driver: 'Morgan Diaz', cargo: 'Building materials' },
-  { id: 3003, reference: 'RT-3003', status: 'Delayed', origin: 'Baltimore, MD', destination: 'Charlotte, NC', departure: 'Aug 20, 05:15', eta: 'Aug 20, 19:20', distance: '410 mi', truck: 'ATD-104', driver: 'Casey Brooks', cargo: 'Automotive parts' },
-  { id: 3004, reference: 'RT-3004', status: 'Completed', origin: 'Albany, NY', destination: 'Newark, NJ', departure: 'Aug 19, 08:00', eta: 'Aug 19, 13:10', distance: '170 mi', truck: 'ATD-103', driver: 'Taylor Reed', cargo: 'Packaged goods' },
-  { id: 3005, reference: 'RT-3005', status: 'Scheduled', origin: 'Pittsburgh, PA', destination: 'Columbus, OH', departure: 'Aug 22, 09:00', eta: 'Aug 22, 12:45', distance: '185 mi', truck: 'ATD-105', driver: 'Riley Morgan', cargo: 'Industrial equipment' },
+  { id: 3001, reference: 'RT-3001', status: 'In Transit', origin: 'Newark, NJ', destination: 'Boston, MA', departure: 'Sep 21, 07:30', eta: 'Sep 21, 15:45', distance: '392 mi', truck: 'ATD-101', driver: 'Jordan Lee', cargo: 'Refrigerated produce' },
+  { id: 3002, reference: 'RT-3002', status: 'In Transit', origin: 'Philadelphia, PA', destination: 'Washington, DC', departure: 'Sep 21, 06:00', eta: 'Sep 21, 12:30', distance: '140 mi', truck: 'ATD-102', driver: 'Morgan Diaz', cargo: 'Building materials' },
+  { id: 3003, reference: 'RT-3003', status: 'Delayed', origin: 'Pittsburgh, PA', destination: 'Columbus, OH', departure: 'Sep 21, 05:15', eta: 'Sep 21, 11:20', distance: '185 mi', truck: 'ATD-104', driver: 'Casey Brooks', cargo: 'Automotive parts' },
+  { id: 3004, reference: 'RT-3004', status: 'Completed', origin: 'Albany, NY', destination: 'Newark, NJ', departure: 'Sep 20, 08:00', eta: 'Sep 20, 13:10', distance: '170 mi', truck: 'ATD-103', driver: 'Taylor Reed', cargo: 'Packaged goods' },
+  { id: 3005, reference: 'RT-3005', status: 'Scheduled', origin: 'Denver, CO', destination: 'Omaha, NE', departure: 'Sep 22, 09:00', eta: 'Sep 22, 15:45', distance: '540 mi', truck: 'ATD-105', driver: 'Riley Morgan', cargo: 'Industrial equipment' },
 ]
 
 const FLEET_VIEW_DEMO_DRIVERS = FLEET_VIEW_DEMO_SEEDS.map((truck, index) => ({
@@ -326,7 +348,10 @@ function RailItemIcon({ itemKey }) {
   }
 }
 
-function FleetPortalRail({ railCollapsed, setRailCollapsed, railItems, currentPath, navigate, handleLogout }) {
+function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout }) {
+  const { language, setLanguage } = useContext(LanguageContext)
+  const copy = getSiteCopy(language)
+  const railItems = getRailItems(language)
   return (
     <aside className={`sticky top-0 flex h-svh flex-col gap-3 overflow-y-auto border-r border-border bg-[linear-gradient(180deg,#0f1727_0%,#0a101b_100%)] py-3 ${railCollapsed ? 'px-1.5' : 'px-2.5'}`}>
       <button type="button" className="mx-auto grid h-[50px] w-[50px] place-items-center rounded-xl border border-border bg-white/5 transition hover:border-border-strong" aria-label="Home" onClick={() => navigate('/')}>
@@ -359,15 +384,22 @@ function FleetPortalRail({ railCollapsed, setRailCollapsed, railItems, currentPa
         })}
       </div>
       <div className="mt-auto flex flex-col gap-1 border-t border-border pt-3">
+        {!railCollapsed && (
+          <div className="grid grid-cols-3 gap-1 px-2.5 pb-2" aria-label={copy.language}>
+            <button type="button" className={`rounded border px-1 py-1 font-head text-[10px] font-semibold ${language === 'en' ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted hover:text-ink'}`} lang="en" title="English" onClick={() => setLanguage('en')}>ENG</button>
+            <button type="button" className={`rounded border px-1 py-1 font-head text-[10px] font-semibold ${language === 'fr' ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted hover:text-ink'}`} lang="fr" title="French" onClick={() => setLanguage('fr')}>FRA</button>
+            <button type="button" className={`rounded border px-1 py-1 font-head text-[10px] font-semibold ${language === 'es' ? 'border-accent bg-accent/15 text-accent' : 'border-border text-muted hover:text-ink'}`} lang="es" title="Spanish" onClick={() => setLanguage('es')}>ESP</button>
+          </div>
+        )}
         <button
           type="button"
           className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-muted transition hover:bg-white/5 hover:text-ink"
-          title="Compliance"
-          aria-label="Compliance"
+          title={copy.compliance}
+          aria-label={copy.compliance}
           onClick={() => navigate('/compliance')}
         >
           <span className="grid h-8 w-8 shrink-0 place-items-center"><RailItemIcon itemKey="support" /></span>
-          {!railCollapsed && <span className="truncate font-head text-[12px] font-semibold">Compliance</span>}
+          {!railCollapsed && <span className="truncate font-head text-[12px] font-semibold">{copy.compliance}</span>}
         </button>
         <button
           type="button"
@@ -542,7 +574,7 @@ function AiAnalyticsVisual({ type }) {
   return (
     <div className="mt-5 rounded-md border border-border/80 bg-dark/50 p-3" aria-label="AI operations recommendation visualization">
       <div className="rounded bg-border/30 px-3 py-2 text-sm text-ink">Why is fuel spend up today?</div>
-      <div className="mt-2 flex gap-2 text-sm text-body [&_i]:mt-1.5 [&_i]:h-2 [&_i]:w-2 [&_i]:shrink-0 [&_i]:rounded-full [&_i]:bg-accent"><i />3 vehicles exceeded idle baseline near Dallas. Prioritize ATD-217 before its next dispatch.</div>
+      <div className="mt-2 flex gap-2 text-sm text-body [&_i]:mt-1.5 [&_i]:h-2 [&_i]:w-2 [&_i]:shrink-0 [&_i]:rounded-full [&_i]:bg-accent"><i />3 vehicles exceeded idle baseline near Newark. Prioritize ATD-101 before its next dispatch.</div>
       <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-[10px] uppercase tracking-wider text-muted [&_strong]:font-head [&_strong]:text-sm [&_strong]:normal-case [&_strong]:tracking-normal [&_strong]:text-green"><span>RECOMMENDED ACTION</span><strong>Save est. $46 today</strong></div>
     </div>
   )
@@ -687,33 +719,7 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
         }}
       />
 
-      <a className="whatsapp-fab fixed z-50 flex items-center gap-3 rounded-full border border-border bg-card/95 py-2 pl-2 pr-4 shadow-float backdrop-blur-sm transition hover:border-accent [-webkit-backdrop-filter:blur(8px)]" href={WHATSAPP_CONTACT_URL} target="_blank" rel="noreferrer" aria-label="Contact our team on WhatsApp">
-        <span className="grid h-12 w-12 place-items-center overflow-hidden rounded-full animate-[agent-pulse_2.2s_ease-out_infinite]" aria-hidden="true">
-          <svg viewBox="0 0 56 56" width="28" height="28" fill="none">
-            <defs>
-              <linearGradient id="agentSkin" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#f6d3b1" />
-                <stop offset="100%" stopColor="#e7b88d" />
-              </linearGradient>
-              <linearGradient id="agentShirt" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#4463d3" />
-                <stop offset="100%" stopColor="#2e47ab" />
-              </linearGradient>
-            </defs>
-            <circle cx="28" cy="28" r="27" fill="#f4f7ff" />
-            <ellipse cx="28" cy="23" rx="11.2" ry="11" fill="url(#agentSkin)" />
-            <path d="M18 20.5c.8-7 5.4-11.2 10-11.2s9.2 4.2 10 11.2c-3-2.1-6.4-3.3-10-3.3s-7 1.2-10 3.3Z" fill="#1d2a4d" />
-            <path d="M12.2 49.8c1.8-8.1 7.8-13.3 15.8-13.3s14 5.2 15.8 13.3" fill="url(#agentShirt)" />
-            <circle cx="24.2" cy="22.8" r="1.2" fill="#25314f" />
-            <circle cx="31.8" cy="22.8" r="1.2" fill="#25314f" />
-            <path d="M24 27.2c1.3 1.4 2.7 2 4 2 1.4 0 2.8-.6 4-2" stroke="#b16948" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </span>
-        <span className="hidden flex-col sm:flex">
-          <strong className="font-head text-xs font-bold text-ink">{copy.contactTeam}</strong>
-          <small className="text-[10px] text-muted">{copy.dispatchSupport}</small>
-        </span>
-      </a>
+      <ChatbotDemo />
 
       <TerminalStyleHeader onRequestDemo={startDemo} />
 
@@ -738,7 +744,7 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
 }
 
 // ─── Fleet Compliance ────────────────────────────────────────────────────────
-function FleetCompliance({ token, resources, refreshAllResources, handleLogout }) {
+function FleetCompliance({ token, resources, refreshAllResources, handleLogout, language, setLanguage }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [railCollapsed, setRailCollapsed] = useState(false)
@@ -782,10 +788,12 @@ function FleetCompliance({ token, resources, refreshAllResources, handleLogout }
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
-        railItems={STANDARD_RAIL_ITEMS}
+        railItems={getRailItems(language)}
         currentPath={location.pathname}
         navigate={navigate}
         handleLogout={handleLogout}
+        language={language}
+        setLanguage={setLanguage}
       />
       <div className="flex min-h-0 flex-col overflow-auto">
       <header className="border-b border-border bg-portal">
@@ -915,7 +923,7 @@ function FleetCompliance({ token, resources, refreshAllResources, handleLogout }
 }
 
 // ─── Vehicles Page ───────────────────────────────────────────────────────────
-function VehiclesPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
+function VehiclesPage({ token, resources, refreshAllResources, handleLogout, fetchResource, language, setLanguage }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [railCollapsed, setRailCollapsed] = useState(false)
@@ -1196,7 +1204,7 @@ function VehiclesPage({ token, resources, refreshAllResources, handleLogout, fet
 }
 
 // ─── History Page ───────────────────────────────────────────────────────────
-function HistoryPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
+function HistoryPage({ token, resources, refreshAllResources, handleLogout, fetchResource, language, setLanguage }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [railCollapsed, setRailCollapsed] = useState(false)
@@ -1408,7 +1416,7 @@ function HistoryPage({ token, resources, refreshAllResources, handleLogout, fetc
 }
 
 // ─── Drivers Page ────────────────────────────────────────────────────────────
-function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
+function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource, language, setLanguage }) {
   const emptyDriverForm = {
     full_name: '',
     email: '',
@@ -1849,7 +1857,7 @@ function DriversPage({ token, resources, refreshAllResources, handleLogout, fetc
   )
 }
 
-function DriverDetailsPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
+function DriverDetailsPage({ token, resources, refreshAllResources, handleLogout, fetchResource, language, setLanguage }) {
   const { driverId } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -2140,7 +2148,7 @@ function DriverDetailsPage({ token, resources, refreshAllResources, handleLogout
 }
 
 // ─── Portal ───────────────────────────────────────────────────────────────────
-function RoutesPage({ handleLogout }) {
+function RoutesPage({ handleLogout, language, setLanguage }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [railCollapsed, setRailCollapsed] = useState(false)
@@ -2226,7 +2234,7 @@ function RoutesPage({ handleLogout }) {
   )
 }
 
-function FeaturePlaceholderPage({ handleLogout, title, subtitle }) {
+function FeaturePlaceholderPage({ handleLogout, title, subtitle, language, setLanguage }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [railCollapsed, setRailCollapsed] = useState(false)
@@ -2436,7 +2444,7 @@ function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true }) {
 
 function Portal({
   token, resources, fleetCount,
-  refreshAllResources, handleLogout, fetchResource, isDemoSession, managerMode = false,
+  refreshAllResources, handleLogout, fetchResource, isDemoSession, language, setLanguage, managerMode = false,
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -3410,14 +3418,16 @@ function App() {
   const portalProps = {
     token, resources, createPayloads, setCreatePayloads,
     spendingSummary, summaryError, fleetCount,
-    refreshAllResources, handleLogout, fetchResource, handleCreateResource, authMessage, isDemoSession,
+    refreshAllResources, handleLogout, fetchResource, handleCreateResource, authMessage, isDemoSession, language, setLanguage,
   }
   const copy = getSiteCopy(language)
 
   return (
+    <LanguageContext value={{ language, setLanguage }}>
     <Routes>
       <Route path="/" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
       <Route path="/fleet" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
+      <Route path="/contact" element={<ContactUsPage startDemo={startDemo} />} />
 
       <Route
         path="/login"
@@ -3485,16 +3495,17 @@ function App() {
       <Route path="/demo" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/portal" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/fleet-manager" element={token ? <Portal {...portalProps} managerMode /> : <Navigate to="/login" replace />} />
-      <Route path="/routes" element={token ? <RoutesPage handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
-      <Route path="/safety" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Safety" subtitle="Safety events, incidents, and compliance follow-up." /> : <Navigate to="/login" replace />} />
-      <Route path="/alerts" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Alerts" subtitle="Operational alerts and notifications in one place." /> : <Navigate to="/login" replace />} />
-      <Route path="/cameras" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Cameras" subtitle="Camera status and video feed management." /> : <Navigate to="/login" replace />} />
-      <Route path="/vehicles" element={token ? <VehiclesPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} /> : <Navigate to="/login" replace />} />
-      <Route path="/drivers" element={token ? <DriversPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} /> : <Navigate to="/login" replace />} />
-      <Route path="/drivers/:driverId" element={token ? <DriverDetailsPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} /> : <Navigate to="/login" replace />} />
-      <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} /> : <Navigate to="/login" replace />} />
-      <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
+      <Route path="/routes" element={token ? <RoutesPage handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/safety" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Safety" subtitle="Safety events, incidents, and compliance follow-up." language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/alerts" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Alerts" subtitle="Operational alerts and notifications in one place." language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/cameras" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Cameras" subtitle="Camera status and video feed management." language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/vehicles" element={token ? <VehiclesPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/drivers" element={token ? <DriversPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/drivers/:driverId" element={token ? <DriverDetailsPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
     </Routes>
+    </LanguageContext>
   )
 }
 

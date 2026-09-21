@@ -16,7 +16,7 @@ function num(v) {
   return Number(v)
 }
 
-/** Fleet ROI model (adapted from Terminal yard calculator structure). */
+/** Fleet ROI model for labor, utilization, and delivery-efficiency savings. */
 function computeSavings(inputs) {
   const gates = num(inputs.gates)
   const shifts = num(inputs.shifts)

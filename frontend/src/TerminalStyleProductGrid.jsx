@@ -2,28 +2,28 @@ import TerminalStyleNotch from './TerminalStyleNotch'
 
 const CARDS = [
   {
-    eyebrow: '01 FAST START',
-    title: 'Fix One Problem in Your Fleet',
+    eyebrow: '01 START WITH VISIBILITY',
+    title: 'Know What Is Happening Now',
     description:
-      'Dispatch delays, compliance gaps, or blind spots on the road — start with the single problem slowing your cargo operation today. Go live in days with no disruption.',
+      'Connect GPS, vehicle data, and driver workflows so your team can find exceptions quickly and make decisions from one reliable operating picture.',
     image: 'https://a.storyblok.com/f/337048/768x432/ce73b10067/gate-entry.jpg/m/1200x0/filters:format(jpeg):quality(85)',
     cta: 'FIX NOW',
     href: '#contact',
   },
   {
-    eyebrow: '02 GROWING CARRIER',
-    title: 'I Run a Growing Fleet',
+    eyebrow: '02 IMPROVE SAFETY',
+    title: 'Make Safer Driving Measurable',
     description:
-      'Begin with one region or lane, prove the value, and roll out across the rest of your fleet on your own timeline. No big-bang platform commitment.',
+      'Use coaching, incident data, and real-time alerts to turn safer behavior into a repeatable operating standard across every route.',
     image: 'https://a.storyblok.com/f/337048/1272x1196/29dcba4210/yard.png/m/1200x0/filters:format(png):quality(85)',
     cta: 'LEARN MORE',
     href: '#platform',
   },
   {
-    eyebrow: '03 ENTERPRISE NETWORK',
-    title: 'I Run a National Cargo Network',
+    eyebrow: '03 SCALE OPERATIONS',
+    title: 'Run Every Asset From One View',
     description:
-      'One control tower across every terminal and lane — analytics, dispatch, and compliance to manage your whole cargo operation from a single view.',
+      'Bring dispatch, maintenance, compliance, and asset intelligence together as your fleet grows across regions, terminals, and service teams.',
     image: 'https://a.storyblok.com/f/337048/2034x1150/c561abc6ba/r.webp/m/1200x0/filters:format(webp):quality(85)',
     cta: 'ONE SYSTEM FOR ALL',
     href: '#contact',

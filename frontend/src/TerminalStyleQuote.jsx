@@ -106,14 +106,13 @@ export default function TerminalStyleQuote() {
             <div data-animate="scale" className="mx-auto max-w-[900px]">
               <blockquote className="m-0">
                 <p className="font-head text-[clamp(20px,4.5vw,38px)] font-semibold leading-[1.32] tracking-[-0.02em] text-white">
-                  &ldquo;We have not seen this kind of live visibility across trucks and loads&hellip; this is a significant
-                  milestone in the race to modernize cargo fleet operations.&rdquo;
+                  &ldquo;One operating picture changes the conversation. We can see the exception, understand the cause, and act
+                  before it becomes a missed delivery.&rdquo;
                 </p>
               </blockquote>
               <footer className="mt-9 text-[15px] leading-[1.5] text-white/90 sm:mt-11 sm:text-[16px]">
-                <p className="font-medium text-white">Karen Jones</p>
-                <p className="mt-1 text-white/75">Head of New Product</p>
-                <p className="text-white/75">Ryder System, Inc.</p>
+                <p className="font-medium text-white">Fleet operations leader</p>
+                <p className="mt-1 text-white/75">Regional transportation network</p>
               </footer>
             </div>
           </div>

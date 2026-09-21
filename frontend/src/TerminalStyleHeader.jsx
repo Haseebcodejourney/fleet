@@ -118,7 +118,7 @@ const CTAS = [
     variant: 'tertiary',
     line1: 'Contact',
     line2: 'Us',
-    href: '#contact',
+    href: '/contact',
   },
 ]
 
@@ -140,16 +140,15 @@ function PhoneIcon() {
 
 function CtaButton({ variant, line1, line2, href, onClick }) {
   const styles = {
-    primary: 'bg-[#FF4B2B] text-[#111111] hover:bg-[#ff7a52]',
+  primary: 'bg-[#FF4B2B] text-[#111111] hover:bg-[#ff7a52]',
     secondary: 'bg-white text-[#111111] hover:bg-white/92',
     tertiary: 'bg-[#D9D9D9] text-[#111111] hover:bg-[#e4e4e4]',
   }
-
   const className = `inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none ${styles[variant]}`
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={className}>
+      <button type="button" className={className} onClick={onClick}>
         <span>{line1}</span>
         <span>{line2}</span>
       </button>
