@@ -3,27 +3,27 @@ import TerminalStyleNotch from './TerminalStyleNotch'
 const CARDS = [
   {
     eyebrow: '01 FAST START',
-    title: 'Fix One Problem in the Yard',
+    title: 'Fix One Problem in Your Fleet',
     description:
-      'Gate, security, dock — start with the single problem slowing your yard down today. Go live in days with no disruption and at low cost.',
+      'Dispatch delays, compliance gaps, or blind spots on the road — start with the single problem slowing your cargo operation today. Go live in days with no disruption.',
     image: 'https://a.storyblok.com/f/337048/768x432/ce73b10067/gate-entry.jpg/m/1200x0/filters:format(jpeg):quality(85)',
     cta: 'FIX NOW',
     href: '#contact',
   },
   {
-    eyebrow: '02 SINGLE SITE & GROWING',
-    title: 'I Have a Few Yards to Optimize',
+    eyebrow: '02 GROWING CARRIER',
+    title: 'I Run a Growing Fleet',
     description:
-      'Begin with one site, prove the value, and roll out to the rest on your own timeline. No big platform commitment to get started.',
+      'Begin with one region or lane, prove the value, and roll out across the rest of your fleet on your own timeline. No big-bang platform commitment.',
     image: 'https://a.storyblok.com/f/337048/1272x1196/29dcba4210/yard.png/m/1200x0/filters:format(png):quality(85)',
     cta: 'LEARN MORE',
     href: '#platform',
   },
   {
     eyebrow: '03 ENTERPRISE NETWORK',
-    title: 'I Run a Network of Yards',
+    title: 'I Run a National Cargo Network',
     description:
-      'One control tower across every site, with the analytics and orchestration to manage your whole operation from a single view.',
+      'One control tower across every terminal and lane — analytics, dispatch, and compliance to manage your whole cargo operation from a single view.',
     image: 'https://a.storyblok.com/f/337048/2034x1150/c561abc6ba/r.webp/m/1200x0/filters:format(webp):quality(85)',
     cta: 'ONE SYSTEM FOR ALL',
     href: '#contact',
@@ -40,10 +40,10 @@ export default function TerminalStyleProductGrid() {
             data-animate="up"
             className="mx-auto max-w-[18ch] text-center font-head text-[clamp(32px,5vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#052424]"
           >
-            Fix one yard problem today. Expand on your timetable.
+            Fix one fleet problem today. Expand on your timetable.
           </h2>
 
-          <div className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-2 xl:mt-16 xl:grid-cols-3 xl:gap-7">
+          <div className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:mt-16 lg:gap-7">
             {CARDS.map((card, index) => (
               <article
                 key={card.eyebrow}
@@ -77,7 +77,7 @@ export default function TerminalStyleProductGrid() {
                 <div className="mt-5">
                   <a
                     href={card.href}
-                    className="inline-flex items-center rounded-[4px] border border-[#052424] bg-transparent px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#052424] transition duration-200 hover:bg-[#052424] hover:text-[#ABFF02] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#052424]"
+                    className="inline-flex items-center rounded-[4px] border border-[#052424] bg-transparent px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#052424] transition duration-200 hover:bg-[#052424] hover:text-[#FF4B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#052424]"
                   >
                     {card.cta}
                   </a>

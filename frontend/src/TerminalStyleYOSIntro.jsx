@@ -3,20 +3,20 @@ import { BRAND } from './atondaBrand'
 
 const BENEFITS = [
   {
-    title: 'Orchestrate Yard Execution',
-    body: 'Computer vision automates check-in, location, and validation gate to dock — up to 50% more throughput and 85% faster gate processing.',
+    title: 'Orchestrate Cargo Operations',
+    body: 'Live tracking and AI dispatch keep every truck, trailer, and load moving — fewer idle hours, tighter ETAs, and clearer handoffs across your network.',
   },
   {
     title: 'Build the System You Need',
-    body: 'Start with the applications you need most and expand as your operations grow. Live in 5 days, low IT lift, no third-party devices to support.',
+    body: 'Start with the modules you need most — tracking, dispatch, compliance — and expand as your fleet grows. Live fast, low IT lift, cloud-first.',
   },
   {
-    title: 'Eliminates Unnecessary Labor',
-    body: 'Automated workflows eliminate labor at the gate, dispatch, yard checks, and make the dock more efficient.',
+    title: 'Cut Unnecessary Labor',
+    body: 'Automated workflows reduce radio chase, paper logs, and manual status checks so dispatchers and drivers focus on moving freight.',
   },
   {
     title: 'Fast Payback',
-    body: 'All-inclusive, priced as a service. Measurable payback in months, without a capital project.',
+    body: 'All-inclusive, priced as a service. Measurable payback in months from fuel, idle time, and missed-window savings — without a capital project.',
   },
 ]
 
@@ -32,8 +32,8 @@ export default function TerminalStyleYOSIntro() {
               Introducing the {BRAND.name} {BRAND.product}
             </h2>
             <p className="mx-auto mt-5 max-w-[62ch] text-[15px] leading-relaxed text-[#1f1f1f] sm:text-[16px]">
-              The {BRAND.name} {BRAND.product}™ ({BRAND.productShort}) uses computer vision and autonomous decision
-              intelligence to turn chaotic, manually run yards into self-aware logistics environments. Its key benefits
+              The {BRAND.name} {BRAND.product} ({BRAND.productShort}) uses live telemetry and autonomous decision
+              intelligence to turn chaotic, manually run fleets into connected cargo operations. Its key benefits
               include:
             </p>
           </div>

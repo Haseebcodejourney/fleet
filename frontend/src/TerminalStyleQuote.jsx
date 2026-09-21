@@ -106,8 +106,8 @@ export default function TerminalStyleQuote() {
             <div data-animate="scale" className="mx-auto max-w-[900px]">
               <blockquote className="m-0">
                 <p className="font-head text-[clamp(20px,4.5vw,38px)] font-semibold leading-[1.32] tracking-[-0.02em] text-white">
-                  &ldquo;We have not seen this kind of accuracy with computer-vision technology&hellip; this is a significant
-                  milestone in the race to modernize the yard.&rdquo;
+                  &ldquo;We have not seen this kind of live visibility across trucks and loads&hellip; this is a significant
+                  milestone in the race to modernize cargo fleet operations.&rdquo;
                 </p>
               </blockquote>
               <footer className="mt-9 text-[15px] leading-[1.5] text-white/90 sm:mt-11 sm:text-[16px]">

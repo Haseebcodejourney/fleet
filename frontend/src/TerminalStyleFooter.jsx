@@ -7,9 +7,9 @@ gsap.registerPlugin(ScrollTrigger)
 
 const TECH_LINKS = [
   { label: 'Homepage', href: '#top' },
-  { label: 'Yard Operating System', href: '#platform' },
-  { label: 'The Agentic AI Yard', href: '#yos-intro' },
-  { label: 'Yard Efficiency Calculator', href: '#calculator' },
+  { label: 'Fleet Operating System', href: '#platform' },
+  { label: 'AI Dispatch & Tracking', href: '#yos-intro' },
+  { label: 'Fleet Cost Calculator', href: '#calculator' },
 ]
 
 const COMPANY_LINKS = [
@@ -208,13 +208,13 @@ export default function TerminalStyleFooter() {
 
           <div className="relative z-10 mx-auto max-w-4xl pb-20 text-center sm:pb-28">
             <h2 className="text-balance text-[clamp(36px,6vw,72px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white">
-              The yard of the future starts today.
+              The fleet of the future starts today.
             </h2>
             <a
               href="#contact"
-              className="mt-8 inline-flex items-center justify-center rounded-[6px] border border-white/25 bg-white/5 px-5 py-3 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#ABFF02]/50 hover:bg-[#ABFF02]/10 hover:text-[#ABFF02]"
+              className="mt-8 inline-flex items-center justify-center rounded-[6px] border border-white/25 bg-white/5 px-5 py-3 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#FF4B2B]/50 hover:bg-[#FF4B2B]/10 hover:text-[#FF4B2B]"
             >
-              Take charge of your yard
+              Take charge of your fleet
             </a>
           </div>
 
@@ -224,15 +224,15 @@ export default function TerminalStyleFooter() {
                 <AtondaWordmark className="text-[28px]" textClass="text-white" />
               </a>
               <div className="mt-8 flex items-start gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-[#ABFF02]/35 bg-[#ABFF02]/10 font-head text-[11px] font-bold tracking-wide text-[#ABFF02]">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-[#FF4B2B]/35 bg-[#FF4B2B]/10 font-head text-[11px] font-bold tracking-wide text-[#FF4B2B]">
                   AF
                 </div>
                 <p className="text-[12px] leading-relaxed text-white/55">
-                  AI-native fleet &amp; yard
+                  AI-native cargo &amp; fleet
                   <br />
-                  operating platform
+                  management platform
                   <br />
-                  Built for modern logistics
+                  Built for modern trucking
                 </p>
               </div>
             </div>
@@ -242,7 +242,7 @@ export default function TerminalStyleFooter() {
                 <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Technology</p>
                 <ul className="space-y-3">
                   {TECH_LINKS.map((link) => (
-                    <li key={link.href}>
+                    <li key={`${link.label}-${link.href}`}>
                       <a href={link.href} className="text-[14px] text-white/80 transition hover:text-white">
                         {link.label}
                       </a>
@@ -254,7 +254,7 @@ export default function TerminalStyleFooter() {
                 <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Company</p>
                 <ul className="space-y-3">
                   {COMPANY_LINKS.map((link) => (
-                    <li key={link.href}>
+                    <li key={`${link.label}-${link.href}`}>
                       <a href={link.href} className="text-[14px] text-white/80 transition hover:text-white">
                         {link.label}
                       </a>
@@ -268,9 +268,9 @@ export default function TerminalStyleFooter() {
               <div>
                 <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Reach us</p>
                 <a href="#contact" className="block text-[15px] text-white/85 transition hover:text-white">
-                  Ready for your yard of the future?
+                  Ready for your fleet of the future?
                 </a>
-                <a href={BRAND.phoneHref} className="mt-2 block text-[15px] text-white transition hover:text-[#ABFF02]">
+                <a href={BRAND.phoneHref} className="mt-2 block text-[15px] text-white transition hover:text-[#FF4B2B]">
                   {BRAND.phone}
                 </a>
                 <a href={`mailto:${BRAND.email}`} className="mt-2 block text-[14px] text-white/55 transition hover:text-white">

@@ -10,30 +10,30 @@ const NAV_MENUS = [
         title: 'Platform',
         items: [
           { label: `What is ${BRAND.productShort}`, href: '#platform' },
-          { label: 'SmartYard™ YMS', href: '#platform' },
-          { label: 'The Agentic AI Yard', href: '#platform' },
+          { label: 'Live Fleet Tracking', href: '#platform' },
+          { label: 'AI Dispatch Assistant', href: '#platform' },
           { label: `Why ${BRAND.name}`, href: '#yos-intro' },
-          { label: 'YOS vs YMS', href: '#faqs' },
+          { label: 'Fleet OS vs TMS', href: '#faqs' },
         ],
       },
       {
-        title: 'From gate to dock',
+        title: 'Across the haul',
         items: [
-          { label: `${BRAND.name} at the Gate`, href: '#platform' },
-          { label: `${BRAND.name} in the Yard`, href: '#platform' },
-          { label: `${BRAND.name} at the Dock`, href: '#platform' },
-          { label: 'Across Your Operations', href: '#platform' },
-          { label: 'AI Computer Vision', href: '#yos-intro' },
+          { label: 'Dispatch & Routing', href: '#platform' },
+          { label: 'Cargo Visibility', href: '#platform' },
+          { label: 'Driver & Compliance', href: '#platform' },
+          { label: 'Across Your Network', href: '#platform' },
+          { label: 'Real-Time Alerts', href: '#yos-intro' },
         ],
       },
       {
-        title: 'Top yard problems',
+        title: 'Top fleet problems',
         items: [
           { label: 'Real-Time Visibility', href: '#product-grid' },
-          { label: 'Inefficient Operations', href: '#calculator' },
-          { label: 'High Operational Costs', href: '#calculator' },
-          { label: 'Security & Safety', href: '#faqs' },
-          { label: 'Labor Shortages', href: '#faqs' },
+          { label: 'Missed Delivery Windows', href: '#calculator' },
+          { label: 'High Operating Costs', href: '#calculator' },
+          { label: 'Safety & Compliance', href: '#faqs' },
+          { label: 'Driver Shortages', href: '#faqs' },
         ],
       },
     ],
@@ -45,18 +45,18 @@ const NAV_MENUS = [
       {
         title: 'By size',
         items: [
-          { label: 'Enterprise Operations', href: '#product-grid' },
-          { label: 'Medium-Sized Operations', href: '#product-grid' },
+          { label: 'Enterprise Fleets', href: '#product-grid' },
+          { label: 'Growing Carriers', href: '#product-grid' },
         ],
       },
       {
         title: 'Modules',
         items: [
-          { label: 'Gate Management', href: '#platform' },
-          { label: 'Dispatch & Spotter Orchestration', href: '#platform' },
-          { label: 'Yard Visibility', href: '#platform' },
-          { label: 'Load Verification', href: '#platform' },
-          { label: 'Carrier Appointments', href: '#contact' },
+          { label: 'Fleet Tracking', href: '#platform' },
+          { label: 'Dispatch & Routing', href: '#platform' },
+          { label: 'Cargo Management', href: '#platform' },
+          { label: 'Driver Compliance', href: '#platform' },
+          { label: 'Book a Demo', href: '#contact' },
         ],
       },
       {
@@ -64,8 +64,8 @@ const NAV_MENUS = [
         items: [
           { label: 'Third Party Logistics', href: '#logo-wall' },
           { label: 'Retail & Grocery', href: '#logo-wall' },
-          { label: 'Manufacturing Facilities', href: '#logo-wall' },
-          { label: 'Warehouse Yards', href: '#logo-wall' },
+          { label: 'Manufacturing Freight', href: '#logo-wall' },
+          { label: 'Regional Trucking', href: '#logo-wall' },
         ],
       },
     ],
@@ -77,7 +77,7 @@ const NAV_MENUS = [
       {
         title: 'Featured',
         items: [
-          { label: 'Yard Efficiency Calculator', href: '#calculator' },
+          { label: 'Fleet Cost Calculator', href: '#calculator' },
           { label: 'Platform modules', href: '#platform' },
           { label: 'Customer stories', href: '#testimonials' },
           { label: 'FAQs', href: '#faqs' },
@@ -112,7 +112,7 @@ const CTAS = [
     variant: 'secondary',
     line1: 'Request',
     line2: 'Demo',
-    href: '#contact',
+    action: 'demo',
   },
   {
     variant: 'tertiary',
@@ -138,18 +138,26 @@ function PhoneIcon() {
   )
 }
 
-function CtaButton({ variant, line1, line2, href }) {
+function CtaButton({ variant, line1, line2, href, onClick }) {
   const styles = {
-    primary: 'bg-[#C8FF00] text-[#111111] hover:bg-[#d4ff3d]',
+    primary: 'bg-[#FF4B2B] text-[#111111] hover:bg-[#ff7a52]',
     secondary: 'bg-white text-[#111111] hover:bg-white/92',
     tertiary: 'bg-[#D9D9D9] text-[#111111] hover:bg-[#e4e4e4]',
   }
 
+  const className = `inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none ${styles[variant]}`
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={className}>
+        <span>{line1}</span>
+        <span>{line2}</span>
+      </button>
+    )
+  }
+
   return (
-    <a
-      href={href}
-      className={`inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none ${styles[variant]}`}
-    >
+    <a href={href} className={className}>
       <span>{line1}</span>
       <span>{line2}</span>
     </a>
@@ -160,12 +168,12 @@ function MegaPanel({ menu, onNavigate }) {
   const wide = menu.columns.length > 2
   return (
     <div
-      className={`rounded-[14px] border border-white/12 bg-[rgba(28,26,24,0.97)] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl ${wide ? 'min-w-[720px]' : 'min-w-[280px]'}`}
+      className={`rounded-[14px] border border-white/12 bg-[rgba(28,26,24,0.97)] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)] ${wide ? 'min-w-0 w-[min(720px,calc(100vw-2rem))]' : 'min-w-[280px] max-w-[calc(100vw-2rem)]'}`}
     >
       <div className={`grid gap-6 ${wide ? 'grid-cols-2 xl:grid-cols-4' : menu.columns.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {menu.columns.map((column) => (
           <div key={column.title}>
-            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#C8FF00]">{column.title}</p>
+            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{column.title}</p>
             <ul className="space-y-0.5">
               {column.items.map((item) => (
                 <li key={item.href + item.label}>
@@ -186,7 +194,7 @@ function MegaPanel({ menu, onNavigate }) {
   )
 }
 
-export default function TerminalStyleHeader() {
+export default function TerminalStyleHeader({ onRequestDemo }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState(null)
   const [phoneOpen, setPhoneOpen] = useState(false)
@@ -202,6 +210,15 @@ export default function TerminalStyleHeader() {
     setMenuOpen(false)
     setOpenMenu(null)
     setPhoneOpen(false)
+  }
+
+  function handleCta(cta) {
+    if (cta.action === 'demo' && onRequestDemo) {
+      closeAll()
+      onRequestDemo()
+      return
+    }
+    closeAll()
   }
 
   return (
@@ -260,7 +277,7 @@ export default function TerminalStyleHeader() {
                 <div className="absolute right-0 top-full z-50 pt-3">
                   <div className="min-w-[220px] rounded-[12px] border border-white/12 bg-[rgba(28,26,24,0.97)] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)] backdrop-blur-xl">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/50">Talk to AtondaFleet</p>
-                    <a href={BRAND.phoneHref} className="mt-2 block font-head text-[18px] font-semibold text-[#C8FF00]">
+                    <a href={BRAND.phoneHref} className="mt-2 block font-head text-[18px] font-semibold text-[#FF4B2B]">
                       {BRAND.phone}
                     </a>
                     <p className="mt-1 text-[12px] text-white/55">24/7 dispatch support</p>
@@ -271,7 +288,11 @@ export default function TerminalStyleHeader() {
 
             <div className="hidden items-center gap-2 md:flex">
               {CTAS.map((cta) => (
-                <CtaButton key={cta.line1} {...cta} />
+                <CtaButton
+                  key={cta.line1}
+                  {...cta}
+                  onClick={cta.action === 'demo' ? () => handleCta(cta) : undefined}
+                />
               ))}
             </div>
 
@@ -301,7 +322,7 @@ export default function TerminalStyleHeader() {
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {NAV_MENUS.map((menu) => (
                 <div key={menu.key} className="border-b border-white/10 py-3">
-                  <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#C8FF00]">{menu.label}</p>
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{menu.label}</p>
                   {menu.columns.flatMap((column) =>
                     column.items.map((item) => (
                       <a
@@ -319,10 +340,14 @@ export default function TerminalStyleHeader() {
             </nav>
             <div className="mt-8 flex flex-wrap gap-3">
               {CTAS.map((cta) => (
-                <CtaButton key={cta.line1} {...cta} />
+                <CtaButton
+                  key={cta.line1}
+                  {...cta}
+                  onClick={cta.action === 'demo' ? () => handleCta(cta) : undefined}
+                />
               ))}
             </div>
-            <a href={BRAND.phoneHref} className="mt-6 text-[15px] text-[#C8FF00]">
+            <a href={BRAND.phoneHref} className="mt-6 text-[15px] text-[#FF4B2B]">
               {BRAND.phone}
             </a>
           </div>

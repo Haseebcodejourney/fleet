@@ -3,19 +3,21 @@ export const BRAND = {
   name: 'AtondaFleet',
   short: 'Atonda',
   site: 'https://atondafleet.com',
-  tagline: 'The future of fleet & yard operations',
-  product: 'Yard Operating System',
-  productShort: 'YOS™',
+  tagline: 'AI-native cargo & fleet management',
+  product: 'Fleet Operating System',
+  productShort: 'Fleet OS',
   phone: '+1 (800) 286-6323',
   phoneHref: 'tel:+18002866323',
   phoneDisplay: '800-ATONDA',
   email: 'hello@atondafleet.com',
-  lime: '#ABFF02',
+  /** Brand accent */
+  accent: '#FF4B2B',
+  lime: '#FF4B2B',
   ink: '#052424',
   year: 2026,
 }
 
-export function AtondaWordmark({ className = 'h-7 w-auto', markClass = 'text-[#ABFF02]', textClass = 'text-white' }) {
+export function AtondaWordmark({ className = 'h-7 w-auto', markClass = 'text-[#FF4B2B]', textClass = 'text-white' }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`} aria-hidden="true">
       <svg viewBox="0 0 36 36" className={`h-[1.15em] w-[1.15em] shrink-0 ${markClass}`} fill="none" xmlns="http://www.w3.org/2000/svg">
