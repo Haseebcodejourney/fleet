@@ -114,6 +114,40 @@ function Field({ id, label, value, onChange, placeholder, maxLength, inputMode =
   )
 }
 
+const US_STATE_RATES = {
+  AL: 0.16, AK: 0.082, AZ: 0.18, AR: 0.214, CA: 0.539, CO: 0.226, CT: 0.504, DE: 0.23, FL: 0.306,
+  GA: 0.318, HI: 0.161, ID: 0.24, IL: 0.43, IN: 0.289, IA: 0.305, KS: 0.25, KY: 0.229, LA: 0.2,
+  ME: 0.306, MD: 0.365, MA: 0.253, MI: 0.266, MN: 0.28, MS: 0.184, MO: 0.17, MT: 0.285, NE: 0.277,
+  NV: 0.225, NH: 0.235, NJ: 0.236, NM: 0.22, NY: 0.216, NC: 0.332, ND: 0.236, OH: 0.283, OK: 0.21,
+  OR: 0.36, PA: 0.578, RI: 0.33, SC: 0.18, SD: 0.28, TN: 0.27, TX: 0.2, UT: 0.247, VT: 0.305,
+  VA: 0.28, WA: 0.494, WV: 0.328, WI: 0.313, WY: 0.24,
+}
+
+const US_STATES = Object.entries(US_STATE_RATES).sort(([a], [b]) => a.localeCompare(b))
+
+function computeIFTA(inputs) {
+  const selectedState = inputs.selectedState || 'PA'
+  const rate = US_STATE_RATES[selectedState] || 0
+  const miles = num(inputs.miles)
+  const gallons = num(inputs.gallons)
+  const avgMpg = num(inputs.avgMpg) || 1
+
+  const fuelUsed = miles === 0 ? 0 : miles / avgMpg
+  const stateTax = fuelUsed * rate
+  const taxPerMile = miles === 0 ? 0 : stateTax / miles
+
+  return {
+    selectedState,
+    rate,
+    miles,
+    gallons,
+    avgMpg,
+    fuelUsed,
+    stateTax,
+    taxPerMile,
+  }
+}
+
 export default function TerminalStyleCalculator() {
   const clipId = useId().replace(/:/g, '')
   const glowId = `roi-glow-${clipId}`
@@ -436,6 +470,124 @@ export default function TerminalStyleCalculator() {
         }
       `}</style>
     </section>
+    </>
+  )
+}
+
+function IFTAFormCard() {
+  const [selectedState, setSelectedState] = useState('PA')
+  const [stateMiles, setStateMiles] = useState('3100')
+  const [gallons, setGallons] = useState('4400')
+  const [avgMpg, setAvgMpg] = useState('7.5')
+
+  const ifta = useMemo(
+    () => computeIFTA({ selectedState, miles: stateMiles, gallons, avgMpg }),
+    [selectedState, stateMiles, gallons, avgMpg],
+  )
+
+  return (
+    <section id="ifta-calculator" className="relative z-20 overflow-x-clip bg-[#f7f5f1] text-[#052424]">
+      <div className="mx-auto max-w-[1280px] px-5 pb-12 pt-12 sm:px-6 lg:px-8 lg:pb-16 lg:pt-16">
+        <div className="mb-8 text-center">
+          <p className="text-[15px] tracking-[-0.01em] text-[#7F7F7F] sm:text-[17px]">Standard IFTA Calculator</p>
+          <h2 className="mx-auto mt-3 max-w-[20ch] font-head text-[clamp(28px,4.5vw,48px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#052424]">
+            Estimate fuel tax by jurisdiction using the U.S. IFTA method.
+          </h2>
+        </div>
+
+        <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-stretch">
+          <div className="rounded-[22px] border border-[#dfe7e2] bg-white p-6 shadow-[0_18px_50px_rgba(5,36,36,0.04)] sm:p-8">
+            <div className="grid gap-5 md:grid-cols-2">
+              <div className="md:col-span-2">
+                <label className={FIELD_LABEL} htmlFor="ifta-state-select">
+                  Select state
+                </label>
+                <div className="flex items-baseline gap-3">
+                  <select
+                    id="ifta-state-select"
+                    value={selectedState}
+                    onChange={(e) => setSelectedState(e.target.value)}
+                    className="w-full appearance-none border-0 bg-transparent pb-3 pt-1 text-[14px] tracking-[0.0225rem] text-[#052424] outline-none md:text-[16px]"
+                  >
+                    {US_STATES.map(([state]) => (
+                      <option key={state} value={state}>{state}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className={FIELD_LINE} />
+              </div>
+
+              <Field
+                id="ifta-state-miles"
+                label={`${selectedState} miles`}
+                value={stateMiles}
+                placeholder="e.g. 3100"
+                maxLength={6}
+                onChange={(e) => setStateMiles(onlyDigits(e.target.value, 6))}
+              />
+              <Field id="ifta-gallons" label="Fuel gallons" value={gallons} placeholder="e.g. 4400" maxLength={7} onChange={(e) => setGallons(onlyDigits(e.target.value, 7))} />
+              <Field id="ifta-mpg" label="Avg. MPG" value={avgMpg} placeholder="e.g. 7.5" maxLength={5} onChange={(e) => setAvgMpg(onlyDecimal(e.target.value, 5))} />
+              <div className="md:col-span-2 rounded-[12px] border border-[#dfe7e2] bg-[#f7f5f1] px-3 py-2.5 text-[12px] leading-5 text-[#052424]/75">
+                Standard IFTA approach: choose the state, enter miles traveled there, and the calculator estimates the tax due using that jurisdiction’s rate.
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[22px] bg-[#052424] p-6 text-white shadow-[0_20px_60px_rgba(5,36,36,0.12)] sm:p-8">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-[12px] uppercase tracking-[0.18em] text-white/60">Estimated IFTA</p>
+                <p className="mt-2 font-head text-[30px] leading-none tracking-[-0.03em] text-white sm:text-[38px]">
+                  $ {money(Math.round(ifta.totalTax))}
+                </p>
+              </div>
+              <div className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-white/70">
+                {money(Math.round(ifta.totalMiles))} miles
+              </div>
+            </div>
+
+            <div className="mt-7 rounded-[16px] border border-white/10 bg-white/5 p-4">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-white/55">Selected state</p>
+              <div className="mt-3 flex items-end justify-between gap-4">
+                <div>
+                  <p className="font-head text-[26px] text-white">{ifta.selectedState}</p>
+                  <p className="text-[12px] uppercase tracking-[0.1em] text-white/55">{money(Math.round(ifta.miles))} miles</p>
+                </div>
+                <p className="font-head text-[24px] text-[#FF4B2B]">
+                  $ {money(Math.round(ifta.stateTax))}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-8 rounded-[12px] border border-white/10 bg-white/5 p-4">
+              <p className="text-[12px] uppercase tracking-[0.14em] text-white/55">Summary</p>
+              <div className="mt-3 space-y-2 text-[14px] leading-6 text-white/80">
+                <p>Selected rate: ${ifta.rate.toFixed(3)} per gallon</p>
+                <p>Estimated fuel use: {money(Math.round(ifta.fuelUsed))} gallons</p>
+                <p>Fuel purchased: {money(Math.round(ifta.gallons))} gallons</p>
+                <p>Per-mile tax estimate: $ {money(Number(ifta.taxPerMile).toFixed(3))}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function IFTACalculator() {
+  return <IFTAFormCard />
+}
+
+export function IFTASection() {
+  return <IFTAFormCard />
+}
+
+export function AppCalculator() {
+  return (
+    <>
+      <TerminalStyleCalculator />
+      <IFTAFormCard />
     </>
   )
 }

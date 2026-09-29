@@ -14,11 +14,12 @@ import TerminalStyleContact from './TerminalStyleContact'
 import TerminalStyleQuote from './TerminalStyleQuote'
 import TerminalStyleLogoGrid from './TerminalStyleLogoGrid'
 import TerminalStylePlatform from './TerminalStylePlatform'
-import TerminalStyleCalculator from './TerminalStyleCalculator'
+import TerminalStyleCalculator, { IFTACalculator } from './TerminalStyleCalculator'
 import TerminalStyleProductGrid from './TerminalStyleProductGrid'
 import TerminalStyleHero from './TerminalStyleHero'
 import TerminalStyleYOSIntro from './TerminalStyleYOSIntro'
 import ContactUsPage from './ContactUsPage'
+import PrivacyPolicyPage from './PrivacyPolicyPage'
 import ChatbotDemo from './ChatbotDemo'
 
 // ─── API ──────────────────────────────────────────────────────────────────────
@@ -728,6 +729,7 @@ function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLa
       <TerminalStyleProductGrid />
       <TerminalStyleYOSIntro />
       <TerminalStyleCalculator />
+      <IFTACalculator />
       <TerminalStylePlatform />
 
       {/* QUOTE — Terminal big image */}
@@ -3428,6 +3430,7 @@ function App() {
       <Route path="/" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
       <Route path="/fleet" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
       <Route path="/contact" element={<ContactUsPage startDemo={startDemo} />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage startDemo={startDemo} />} />
 
       <Route
         path="/login"
