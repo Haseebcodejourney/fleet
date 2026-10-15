@@ -1,15 +1,55 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { answerFromSite, dangerousRiskBoard, gatherFleetSnapshot, greeting, suggestions } from './chatEngine'
 
-const PROMPTS = [
-  'What needs attention now?',
-  'Show fleet efficiency',
-  'How can I reduce idle time?',
-]
+function RiskBoard({ board }) {
+  return (
+    <section className="rounded-2xl bg-[#ffffff] p-4 shadow-[0_10px_30px_rgba(5,36,36,.06)] ring-1 ring-[#052424]/8" aria-label="Dangerous driving risks">
+      <p className="m-0 text-[10px] font-bold uppercase tracking-[.16em] text-[#FF4B2B]">Dangerous driving · last {board.days} days</p>
+      <p className="m-0 mt-2 text-[14px] leading-snug text-[#052424]">
+        <strong>{board.topName}</strong> committed the most: {board.topCount} high-severity events.
+      </p>
+      <p className="m-0 mt-1 text-[12px] leading-snug text-[#5c6563]">
+        {board.high} high-severity events across {board.drivers} drivers.
+      </p>
+      <ol className="m-0 mt-3 list-none space-y-2.5 p-0">
+        {board.rows.map((row, index) => (
+          <li key={row.name} className="rounded-xl bg-[#fff8f6] px-3 py-2.5 text-[12px] leading-snug">
+            <p className="m-0 font-semibold text-[#052424]">{index + 1}. {row.name} · {row.count} events</p>
+            <p className="m-0 mt-0.5 text-[#24302e]">{row.breakdown}</p>
+            <p className="m-0 mt-0.5 text-[#3d4543]">{row.latest}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
 
-const ANSWERS = {
-  'What needs attention now?': '3 alerts need review: one delayed route, one idle vehicle, and one maintenance check due today.',
-  'Show fleet efficiency': 'Your demo fleet is 90% on time with 42 vehicles connected and 38 currently moving to plan.',
-  'How can I reduce idle time?': 'Start with ATD-101 near Newark. A route handoff and driver coaching reminder could prevent the next idle window.',
+function renderInline(line) {
+  return String(line).split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={index} className="font-semibold">{part.slice(2, -2)}</strong>
+    }
+    return <span key={index}>{part}</span>
+  })
+}
+
+function RichText({ text }) {
+  const lines = String(text || '').split('\n')
+  return (
+    <div className="space-y-1">
+      {lines.map((line, index) => {
+        if (!line.trim()) return <div key={index} className="h-2" />
+        const bullet = /^\s*•\s*/.test(line)
+        const body = bullet ? line.replace(/^\s*•\s*/, '') : line
+        return (
+          <p key={index} className={`m-0 leading-relaxed ${bullet ? 'pl-1' : ''}`}>
+            {bullet ? <span className="mr-1.5 font-bold text-[#FF4B2B]">•</span> : null}
+            {renderInline(body)}
+          </p>
+        )
+      })}
+    </div>
+  )
 }
 
 function ChatIcon({ close = false }) {
@@ -25,33 +65,90 @@ function ChatIcon({ close = false }) {
   )
 }
 
-export default function ChatbotDemo() {
+export default function ChatbotDemo({ token = '' }) {
   const [open, setOpen] = useState(false)
-  const [selectedPrompt, setSelectedPrompt] = useState('')
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [gathering, setGathering] = useState(false)
+  const [snapshot, setSnapshot] = useState(null)
+  const [messages, setMessages] = useState([])
+  const scrollerRef = useRef(null)
+  const inputRef = useRef(null)
 
-  const choosePrompt = (prompt) => setSelectedPrompt(prompt)
+  useEffect(() => {
+    if (!open) return undefined
+    let cancelled = false
+    setGathering(true)
+    setMessages([])
+    gatherFleetSnapshot(token).then((next) => {
+      if (cancelled) return
+      setSnapshot(next)
+      setMessages([{ role: 'assistant', text: greeting(next) }])
+      setGathering(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [open, token])
+
+  const riskBoard = dangerousRiskBoard(snapshot)
+  const riskKey = riskBoard ? `${riskBoard.topName}:${riskBoard.topCount}:${riskBoard.high}` : ''
+
+  useEffect(() => {
+    const node = scrollerRef.current
+    if (!node) return
+    const hasQuestion = messages.some((message) => message.role === 'user')
+    node.scrollTop = hasQuestion ? node.scrollHeight : 0
+  }, [messages, busy, gathering, riskKey])
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus()
+  }, [open])
+
+  async function ask(raw) {
+    const question = String(raw ?? input).trim()
+    if (!question || busy || gathering) return
+    setInput('')
+    setMessages((current) => [...current, { role: 'user', text: question }])
+    setBusy(true)
+    let currentSnapshot = snapshot
+    if (!currentSnapshot || Date.now() - currentSnapshot.gatheredAt > 20000) {
+      currentSnapshot = await gatherFleetSnapshot(token)
+      setSnapshot(currentSnapshot)
+    }
+    const text = answerFromSite(question, currentSnapshot)
+    setMessages((current) => [...current, { role: 'assistant', text }])
+    setBusy(false)
+  }
+
+  const prompts = suggestions(snapshot)
+  const status = gathering
+    ? 'Reading your account…'
+    : snapshot?.signedIn
+      ? `Account loaded · ${Array.isArray(snapshot.trucks) ? snapshot.trucks.length : 0} trucks · ${Array.isArray(snapshot.drivers) ? snapshot.drivers.length : 0} drivers`
+      : 'Using the public site'
 
   return (
-    <div className="fixed bottom-[1.5rem] right-[1.5rem] z-50 sm:bottom-[2rem] sm:right-[2rem]">
+    <div className="fixed bottom-[1.25rem] right-[1.25rem] z-[10000] sm:bottom-[1.75rem] sm:right-[1.75rem]">
       {open ? (
         <section
-          className="w-[min(480px,calc(100vw-2rem))] overflow-hidden border border-[#d9d9d4] bg-[#f8f8f5] text-[#052424] shadow-[0_28px_90px_rgba(5,36,36,.2)]"
-          aria-label="Atonda AI chatbot demo"
+          className="chat-panel-in flex h-[min(560px,calc(100vh-5rem))] w-[min(520px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[28px] text-[#052424] shadow-[0_24px_70px_rgba(5,36,36,.28)] ring-1 ring-white/70"
+          aria-label="Atonda AI chatbot"
         >
-          <header className="flex items-center justify-between border-b border-[#e5e5df] bg-[#f8f8f5] px-5 py-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 place-items-center bg-[#FF4B2B] text-[#052424]">
+          <header className="flex items-center justify-between border-b border-[#f0e6e1] bg-[#ffffff] px-5 py-4 text-[#052424]">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#FF4B2B] text-[#052424]">
                 <ChatIcon />
               </span>
-              <div>
-                <p className="m-0 font-head text-[15px] font-bold tracking-[.01em] text-[#052424]">Atonda AI</p>
-                <p className="m-0 text-[10px] uppercase tracking-[.14em] text-[#7f7f7f]">Fleet operations copilot</p>
+              <div className="min-w-0">
+                <p className="m-0 font-head text-[16px] font-bold tracking-[.01em] text-[#052424]">Atonda AI</p>
+                <p className="m-0 truncate text-[11px] text-[#3d4543]">{status}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex h-9 items-center gap-1.5 border border-[#d9d9d4] px-2.5 text-[#6f6f68] transition hover:border-[#FF4B2B] hover:bg-[#fff1ed] hover:text-[#052424]"
+              className="flex h-9 items-center gap-1.5 rounded-full bg-[#fff1ec] px-3 text-[#052424] transition hover:bg-[#ffe4dc]"
               aria-label="Close chatbot"
               title="Close chatbot"
             >
@@ -60,59 +157,88 @@ export default function ChatbotDemo() {
             </button>
           </header>
 
-          <div className="max-h-[min(600px,calc(100vh-9rem))] space-y-4 overflow-y-auto px-5 py-5">
-            <div className="max-w-[88%] bg-[#f2f2ed] px-4 py-3.5 text-[14px] leading-relaxed text-[#1f1f1f]">
-              I can help you understand fleet status, route risk, and operational priorities.
-            </div>
-
-            {selectedPrompt ? (
-              <>
-                <div className="ml-auto max-w-[88%] bg-[#FF4B2B] px-4 py-3.5 text-[14px] leading-relaxed text-[#052424]">
-                  {selectedPrompt}
-                </div>
-                <div className="max-w-[94%] border border-[#e5e5df] bg-[#fbfbf8] px-4 py-3.5 text-[14px] leading-relaxed text-[#1f1f1f]">
-                  {ANSWERS[selectedPrompt]}
-                </div>
-              </>
+          <div
+            ref={scrollerRef}
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#fffaf8] px-4 py-4"
+            aria-live="polite"
+          >
+            {riskBoard ? <RiskBoard board={riskBoard} /> : null}
+            {messages.map((message, index) => (
+              <div
+                key={`${message.role}-${index}`}
+                className={
+                  message.role === 'user'
+                    ? 'ml-auto max-w-[86%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-[#FF4B2B] px-4 py-3 text-[14px] leading-relaxed text-[#052424] shadow-[0_8px_20px_rgba(255,75,43,.22)]'
+                    : 'max-w-[94%] rounded-2xl rounded-bl-md bg-[#ffffff] px-4 py-3 text-[14px] leading-relaxed text-[#052424] shadow-[0_8px_24px_rgba(5,36,36,.06)]'
+                }
+              >
+                {message.role === 'assistant' ? <RichText text={message.text} /> : message.text}
+              </div>
+            ))}
+            {busy ? (
+              <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-[#ffffff] px-4 py-3 text-[14px] text-[#24302e]">Checking the latest records…</div>
             ) : null}
 
-            <div className="pt-1">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-[.14em] text-[#8a8a8a]">Try a question</p>
-              <div className="flex flex-wrap gap-2">
-                {PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => choosePrompt(prompt)}
-                    className="border border-[#d9d9d4] px-2.5 py-2 text-left text-[11px] leading-tight text-[#4b4b4b] transition hover:border-[#FF4B2B]/70 hover:text-[#052424]"
-                  >
-                    {prompt}
-                  </button>
-                ))}
+            {!busy && !gathering && messages.length <= 1 ? (
+              <div className="pt-1">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[.16em] text-[#3d4543]">Try a question</p>
+                <div className="flex flex-wrap gap-2">
+                  {prompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => ask(prompt)}
+                      className="rounded-full bg-[#ffffff] px-3 py-2 text-left text-[12px] leading-tight text-[#052424] shadow-[0_4px_14px_rgba(5,36,36,.05)] transition hover:-translate-y-0.5 hover:bg-[#fff1ec]"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
 
-          <div className="border-t border-[#e5e5df] px-5 py-4">
-            <div className="flex items-center gap-2 border border-[#d9d9d4] bg-[#fbfbf8] px-3.5 py-3">
-              <span className="flex-1 text-[13px] text-[#999991]">Ask about your operation...</span>
-              <span className="text-[10px] uppercase tracking-[.1em] text-[#999991]">Demo</span>
+          <form
+            className="border-t border-[#f0e6e1] bg-[#ffffff] px-4 py-3.5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              ask(input)
+            }}
+          >
+            <div className="flex items-center gap-2 rounded-full bg-[#fffaf8] px-2 py-1.5 ring-1 ring-[#f0e6e1]">
+              <label className="sr-only" htmlFor="atonda-chat-input">Ask Atonda AI</label>
+              <input
+                id="atonda-chat-input"
+                ref={inputRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder="Ask about the site or your fleet…"
+                className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[14px] text-[#052424] outline-none placeholder:text-[#8d9694]"
+                disabled={gathering}
+              />
+              <button
+                type="submit"
+                disabled={gathering || busy || !input.trim()}
+                className="rounded-full bg-[#FF4B2B] px-4 py-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#052424] transition hover:bg-[#ff6a4d] disabled:bg-[#ffe4dc] disabled:text-[#8a5c52]"
+              >
+                Send
+              </button>
             </div>
-          </div>
+          </form>
         </section>
       ) : (
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="group flex items-center gap-3 border border-[#d9d9d4] bg-[#f8f8f5] py-2 pl-2 pr-4 text-[#052424] shadow-[0_14px_34px_rgba(5,36,36,.16)] transition hover:border-[#FF4B2B]"
-          aria-label="Open Atonda AI chatbot demo"
+          className="group flex items-center gap-3 rounded-full bg-[#ffffff] py-2 pl-2 pr-5 text-[#052424] shadow-[0_16px_40px_rgba(5,36,36,.18)] ring-1 ring-[#f0e6e1] transition hover:-translate-y-0.5"
+          aria-label="Open Atonda AI chatbot"
         >
-          <span className="grid h-11 w-11 place-items-center bg-[#FF4B2B] text-[#052424] shadow-[0_0_0_0_rgba(255,75,43,.35)] transition group-hover:shadow-[0_0_0_8px_rgba(255,75,43,.12)]">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-[#FF4B2B] text-[#052424] transition group-hover:scale-105">
             <ChatIcon />
           </span>
           <span className="hidden text-left sm:block">
-            <strong className="block font-head text-[12px] font-bold">Ask Atonda AI</strong>
-            <small className="block text-[10px] text-[#7f7f7f]">Fleet answers, at a glance</small>
+            <strong className="block font-head text-[13px] font-bold">Ask Atonda AI</strong>
+            <small className="block text-[11px] text-[#3d4543]">Answers from your account</small>
           </span>
         </button>
       )}

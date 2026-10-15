@@ -103,16 +103,28 @@ function TruckMesh() {
   )
 }
 
-function TruckRig({ scale = 1 }) {
+function TruckRig({ scale = 1, spin = true, initialYaw = 0 }) {
   const group = useRef(null)
+  const booted = useRef(false)
 
   useFrame((state, delta) => {
     const g = group.current
     if (!g) return
-    g.rotation.y += delta * 0.16
-    const { pointer } = state
-    g.rotation.x += (pointer.y * -0.18 - g.rotation.x) * 0.05
-    g.position.y += (pointer.y * 0.08 - g.position.y) * 0.05
+    if (!booted.current) {
+      g.rotation.y = initialYaw
+      booted.current = true
+    }
+    if (spin) {
+      g.rotation.y += delta * 0.16
+      const { pointer } = state
+      g.rotation.x += (pointer.y * -0.18 - g.rotation.x) * 0.05
+      g.position.y += (pointer.y * 0.08 - g.position.y) * 0.05
+    } else {
+      const targetYaw = initialYaw + Math.sin(state.clock.elapsedTime * 0.35) * 0.12
+      g.rotation.y += (targetYaw - g.rotation.y) * 0.05
+      g.rotation.x += (-0.04 - g.rotation.x) * 0.05
+      g.position.y += (Math.sin(state.clock.elapsedTime * 1.1) * 0.03 - g.position.y) * 0.08
+    }
   })
 
   return (
@@ -141,28 +153,43 @@ export class Canvas3DBoundary extends Component {
 
 export default function TruckScene({ variant = 'hero', className = '' }) {
   const hero = variant === 'hero'
+  const planner = variant === 'planner'
+  const camera = planner
+    ? { position: [0.4, 1.55, 7.4], fov: 26 }
+    : hero
+      ? { position: [6.4, 2.4, 6.6], fov: 30 }
+      : { position: [4.6, 2, 5.2], fov: 34 }
+
   return (
-    <div className={`truck3d-mount ${className}`}>
-      <Canvas3DBoundary fallback={<div className="truck3d-fallback" />}>
+    <div className={`truck3d-mount ${planner ? 'truck3d-mount--planner' : ''} ${className}`}>
+      <Canvas3DBoundary fallback={<div className="truck3d-fallback" aria-hidden="true" />}>
         <Canvas
-          shadows
-          dpr={[1, 1.6]}
-          gl={{ antialias: true, alpha: true }}
-          camera={{ position: hero ? [6.4, 2.4, 6.6] : [4.6, 2, 5.2], fov: hero ? 30 : 34 }}
+          shadows={!planner}
+          dpr={[1, 1.5]}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          camera={camera}
         >
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[6, 8, 4]} intensity={1.3} castShadow shadow-mapSize={[1024, 1024]} />
-          <pointLight position={[-6, 3, -4]} intensity={18} color="#FF5A1F" />
+          {planner ? <color attach="background" args={['#10161f']} /> : null}
+          <ambientLight intensity={planner ? 0.75 : 0.4} />
+          <directionalLight position={[5, 7, 6]} intensity={planner ? 1.8 : 1.3} castShadow={!planner} />
+          <directionalLight position={[-4, 3, -2]} intensity={0.45} color="#9ecbff" />
+          <pointLight position={[-5, 2, 3]} intensity={planner ? 28 : 18} color="#FF5A1F" />
           <Suspense fallback={null}>
-            <Environment resolution={256}>
-              <group>
-                <Lightformer form="rect" intensity={3.5} color="#ffffff" position={[0, 5, -8]} scale={[10, 8, 1]} />
-                <Lightformer form="rect" intensity={2.2} color="#FF5A1F" position={[-7, 2, 4]} rotation={[0, Math.PI / 3, 0]} scale={[6, 6, 1]} />
-                <Lightformer form="ring" intensity={2} color="#ffffff" position={[6, 3, 5]} scale={4} />
-              </group>
-            </Environment>
-            <TruckRig scale={hero ? 1 : 0.62} />
-            <ContactShadows position={[0, -1.05, 0]} opacity={0.5} scale={13} blur={2.6} far={4} />
+            {!planner && (
+              <Environment resolution={256}>
+                <group>
+                  <Lightformer form="rect" intensity={3.5} color="#ffffff" position={[0, 5, -8]} scale={[10, 8, 1]} />
+                  <Lightformer form="rect" intensity={2.2} color="#FF5A1F" position={[-7, 2, 4]} rotation={[0, Math.PI / 3, 0]} scale={[6, 6, 1]} />
+                  <Lightformer form="ring" intensity={2} color="#ffffff" position={[6, 3, 5]} scale={4} />
+                </group>
+              </Environment>
+            )}
+            <TruckRig
+              scale={planner ? 1.05 : hero ? 1 : 0.62}
+              spin={!planner}
+              initialYaw={planner ? Math.PI * 0.08 : 0}
+            />
+            <ContactShadows position={[0, -1.05, 0]} opacity={planner ? 0.7 : 0.5} scale={13} blur={2.4} far={4} />
           </Suspense>
         </Canvas>
       </Canvas3DBoundary>

@@ -32,6 +32,9 @@ class Truck(Base):
     longitude = Column(Float, nullable=True)
     last_telemetry_at = Column(DateTime, nullable=True)
     last_movement_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=True)
+    vin = Column(String, nullable=True)
+    eld_provider = Column(String, nullable=True, index=True)
+    external_vehicle_id = Column(String, nullable=True, index=True)
     is_active = Column(Boolean, default=True)
 
     trips = relationship("Trip", back_populates="truck")

@@ -45,6 +45,9 @@ class TruckRead(BaseModel):
     longitude: float | None
     last_telemetry_at: datetime | None
     last_movement_at: datetime | None
+    vin: str | None = None
+    eld_provider: str | None = None
+    external_vehicle_id: str | None = None
     is_active: bool
 
     model_config = {"from_attributes": True}

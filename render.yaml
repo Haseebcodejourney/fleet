@@ -9,5 +9,8 @@ services:
     envVars:
       - key: SECRET_KEY
         generateValue: true
+      # Existing encrypted credentials must be rotated with the old key before changing deployment secrets.
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        generateValue: true
       - key: DATABASE_URL
         value: sqlite:///./truck_app.db

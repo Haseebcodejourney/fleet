@@ -10,6 +10,9 @@ from app.routers import (
 	geofences,
 	telemetry,
 	maintenance_schedules,
+	hazards,
+	integrations,
+	eld,
 )
 
 __all__ = [
@@ -24,4 +27,7 @@ __all__ = [
 	"geofences",
 	"telemetry",
 	"maintenance_schedules",
+	"hazards",
+	"integrations",
+	"eld",
 ]

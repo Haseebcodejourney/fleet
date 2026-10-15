@@ -5,5 +5,7 @@ __pycache__/
 backend/venv/
 backend/venv312/
 backend/uploads/
+backend/.venv/
+backend/.world_eld_sim.json
 frontend/node_modules/
 my-tres-project/node_modules/

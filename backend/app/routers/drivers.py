@@ -30,7 +30,7 @@ ALLOWED_DOCUMENT_TYPES = {
 @router.get("/", response_model=list[DriverRead])
 def list_drivers(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 500,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

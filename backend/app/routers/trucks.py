@@ -100,7 +100,7 @@ def get_truck_spending_summary(
 @router.get("/", response_model=list[TruckRead])
 def list_trucks(
     skip: int = 0,
-    limit: int = 100,
+    limit: int = 500,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

@@ -1,8 +1,6 @@
 import TerminalStyleContact from './TerminalStyleContact'
 import TerminalStyleFooter from './TerminalStyleFooter'
 import TerminalStyleHeader from './TerminalStyleHeader'
-import ChatbotDemo from './ChatbotDemo'
-
 export default function ContactUsPage({ startDemo }) {
   return (
     <div className="min-h-screen bg-white text-[#052424]">
@@ -11,7 +9,6 @@ export default function ContactUsPage({ startDemo }) {
         <TerminalStyleContact />
       </main>
       <TerminalStyleFooter />
-      <ChatbotDemo />
     </div>
   )
 }

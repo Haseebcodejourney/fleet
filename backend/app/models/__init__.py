@@ -11,6 +11,17 @@ from app.models.alert import Alert
 from app.models.geofence import Geofence
 from app.models.maintenance_schedule import MaintenanceSchedule
 from app.models.telemetry_event import TelemetryEvent
+from app.models.eld_connection import EldConnection
+from app.models.eld_data import (
+	EldDvir,
+	EldFaultCode,
+	EldGeofenceEvent,
+	EldHosClock,
+	EldHosLog,
+	EldIftaMileage,
+	EldSafetyEvent,
+	EldVehicleStat,
+)
 
 __all__ = [
 	"User",
@@ -26,4 +37,13 @@ __all__ = [
 	"Geofence",
 	"MaintenanceSchedule",
 	"TelemetryEvent",
+	"EldConnection",
+	"EldHosLog",
+	"EldHosClock",
+	"EldVehicleStat",
+	"EldFaultCode",
+	"EldDvir",
+	"EldSafetyEvent",
+	"EldIftaMileage",
+	"EldGeofenceEvent",
 ]

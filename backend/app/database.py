@@ -59,6 +59,9 @@ def ensure_sqlite_columns() -> None:
             "last_movement_at DATETIME",
             "height_m REAL",
             "length_m REAL",
+            "vin VARCHAR",
+            "eld_provider VARCHAR",
+            "external_vehicle_id VARCHAR",
         ],
         "trips": [
             "owner_user_id INTEGER",
@@ -81,6 +84,12 @@ def ensure_sqlite_columns() -> None:
         "driver_documents": [
             "company_id INTEGER",
             "expiry_date DATE",
+        ],
+        "eld_connections": [
+            "auth_method VARCHAR DEFAULT 'api_token'",
+            "carrier_name VARCHAR",
+            "usdot_number VARCHAR",
+            "driver_count INTEGER DEFAULT 0",
         ],
     }
 

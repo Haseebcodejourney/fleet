@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap');
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
@@ -54,6 +54,27 @@
   .logo-grid-cross__v,
   .logo-grid-cross__h {
     animation: none !important;
+  }
+}
+
+@keyframes chat-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chat-panel-in {
+  animation: chat-panel-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel-in {
+    animation: none;
   }
 }
 
@@ -122,6 +143,76 @@
   --shadow-card: 0 18px 34px rgba(0, 0, 0, 0.38);
 }
 
+/* Light portal theme. `--color-white` is remapped to ink so white text and
+   white-alpha overlays (bg-white/5, border-white/10) invert automatically. */
+html.theme-light {
+  --color-ink: #0f172a;
+  --color-muted: rgba(15, 23, 42, 0.6);
+  --color-body: rgba(15, 23, 42, 0.74);
+  --color-dark: #eef1f5;
+  --color-band: #e7ebf0;
+  --color-card: #ffffff;
+  --color-portal: #f4f6f9;
+  --color-portal-deep: #eef1f5;
+  --color-border: rgba(15, 23, 42, 0.12);
+  --color-border-strong: rgba(15, 23, 42, 0.22);
+  --color-white: #0f172a;
+  --color-green: #15924f;
+  --color-accent-hot: #e0461f;
+  --color-red-300: #dc2626;
+  --color-red-400: #dc2626;
+  --color-amber-200: #b45309;
+  --color-amber-300: #b45309;
+  --color-amber-400: #b45309;
+  --color-emerald-300: #047857;
+  --color-sky-300: #0369a1;
+  --shadow-float: 0 10px 24px rgba(15, 23, 42, 0.1);
+  --shadow-card: 0 12px 26px rgba(15, 23, 42, 0.08);
+}
+
+html.theme-light :is(
+  [class~="bg-[#121826]"],
+  [class~="bg-[#121826]/95"],
+  [class~="bg-[#0a101b]"],
+  [class~="bg-[#0f1727]"],
+  [class~="bg-[#0d1218]"],
+  [class~="bg-[#17171a]"]
+) {
+  background-color: #ffffff;
+}
+
+html.theme-light [class~="bg-[linear-gradient(180deg,#0f1727_0%,#0a101b_100%)]"] {
+  background-image: none;
+  background-color: #ffffff;
+}
+
+html.theme-light [class~="text-[#f5f5f2]"] {
+  color: var(--color-ink);
+}
+
+html.theme-light [class*=":bg-[#17171a]"] :is(input, select, button:not([class~="!bg-[#FF4B2B]"])) {
+  background-color: #f8fafc;
+  color: var(--color-ink);
+}
+
+html.theme-light [class~="text-[#a5b4fc]"] {
+  color: #4f46e5;
+}
+
+html.theme-light :is(
+  [class~="bg-[#FF4B2B]"],
+  [class~="!bg-[#FF4B2B]"],
+  [class~="bg-accent"],
+  [class~="bg-red-500"],
+  [class~="bg-red-600"]
+) {
+  --color-white: #ffffff;
+}
+
+html.theme-light .leaflet-container {
+  background: #e5e9ef;
+}
+
 @layer base {
   *,
   *::before,
@@ -132,6 +223,14 @@
   html {
     scroll-behavior: smooth;
     font-size: 16px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   body {
@@ -142,6 +241,25 @@
     color: var(--color-muted);
     background: var(--color-dark);
     -webkit-font-smoothing: antialiased;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   a {
@@ -181,6 +299,109 @@
   height: 100%;
   background: #0d1218;
   font: inherit;
+  z-index: 0;
+}
+
+.leaflet-tooltip.us-state-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: rgba(226, 232, 240, 0.92);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  padding: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 8px rgba(0, 0, 0, 0.55);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.leaflet-tooltip.us-state-label.light {
+  color: rgba(30, 41, 59, 0.9);
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.85);
+}
+
+.leaflet-tooltip.us-state-label::before {
+  display: none;
+}
+
+.planner-vehicle-marker-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.planner-vehicle-marker {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 2px solid #b9f4d7;
+  border-radius: 50%;
+  background: #087554;
+  box-shadow: 0 0 0 3px rgba(11, 151, 105, 0.2), 0 5px 10px rgba(0, 0, 0, 0.38);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.planner-vehicle-marker i {
+  display: block;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 9px solid #ffffff;
+  transform: rotate(var(--vehicle-heading));
+  transform-origin: 3px 50%;
+}
+
+.planner-vehicle-marker.selected {
+  border-color: #fff6a6;
+  background: #c79012;
+  box-shadow: 0 0 0 4px rgba(247, 220, 4, 0.24), 0 5px 10px rgba(0, 0, 0, 0.38);
+}
+
+.planner-vehicle-marker.stopped {
+  border-color: #a9b5c4;
+  background: #566474;
+}
+
+.planner-vehicle-marker.stopped i {
+  display: none;
+}
+
+.planner-vehicle-marker.stopped::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #ffffff;
+}
+
+.truck3d-mount {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+}
+
+.truck3d-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.truck3d-mount--planner {
+  min-height: 150px;
+}
+
+.truck3d-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  background:
+    radial-gradient(ellipse at 50% 70%, rgba(255, 75, 43, 0.2), transparent 60%),
+    linear-gradient(180deg, #1a2230 0%, #0c1018 100%);
 }
 
 @keyframes agent-pulse {

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from pathlib import Path
 
 from app.database import engine, Base, ensure_sqlite_columns, SessionLocal
+from app.core.crypto import validate_credentials_encryption_key
 from app.core.security import hash_password
 from app.models.user import AccountType, User
 from app.routers import (
@@ -20,6 +21,8 @@ from app.routers import (
     telemetry,
     maintenance_schedules,
     hazards,
+    integrations,
+    eld,
 )
 import asyncio
 from app.tasks.expiry_checker import start_expiry_checker
@@ -57,6 +60,11 @@ def ensure_demo_user(db: Session) -> None:
     demo_email = "demo@truckappdemo.com"
     existing = db.query(User).filter(User.email == demo_email).first()
     if existing:
+        # Keep the shared demo account usable in local/dev.
+        existing.is_active = True
+        existing.email_verified = True
+        db.add(existing)
+        db.commit()
         return
 
     demo_user = User(
@@ -67,6 +75,7 @@ def ensure_demo_user(db: Session) -> None:
         company_name=None,
         is_active=True,
         is_admin=False,
+        email_verified=True,
     )
     db.add(demo_user)
     db.commit()
@@ -74,6 +83,7 @@ def ensure_demo_user(db: Session) -> None:
 
 @app.on_event("startup")
 def create_tables():
+    validate_credentials_encryption_key()
     Base.metadata.create_all(bind=engine)
     ensure_sqlite_columns()
     db = SessionLocal()
@@ -103,6 +113,8 @@ app.include_router(geofences.router)
 app.include_router(telemetry.router)
 app.include_router(maintenance_schedules.router)
 app.include_router(hazards.router)
+app.include_router(integrations.router)
+app.include_router(eld.router)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 

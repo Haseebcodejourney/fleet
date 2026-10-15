@@ -11,6 +11,11 @@ class Settings(BaseSettings):
     IDLE_ALERT_MINUTES: int = 30
     ALERT_DEDUPE_SECONDS: int = 60
     OPENWEATHER_API_KEY: str | None = None
+    CREDENTIALS_ENCRYPTION_KEY: str | None = None
+    # Terminal telematics aggregator (recommended for Rock ELD and similar)
+    TERMINAL_PUBLISHABLE_KEY: str | None = None
+    TERMINAL_SECRET_KEY: str | None = None
+    TERMINAL_ENV: str = "sandbox"
     # SMTP / email settings (optional)
     SMTP_HOST: str | None = None
     SMTP_PORT: int | None = None
