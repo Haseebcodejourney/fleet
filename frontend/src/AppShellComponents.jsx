@@ -1,0 +1,318 @@
+import { useCallback, useContext, useEffect, useState } from 'react'
+import { AtondaWordmark } from './atondaBrand'
+import { AccountProfileContext, LanguageContext, useT } from './appContexts'
+import { getRailItems, getSiteCopy, isRailRouteActive } from './appShared'
+import { PlannerThemeIcon, LogoIcon, RailChevronIcon, RailItemIcon, WeatherCloudIcon, WeatherRainIcon, WeatherSunIcon } from './AppIcons'
+
+const THEME_STORAGE_KEY = 'truckAppTheme'
+const THEME_EVENT = 'truck-app-theme'
+
+function readTheme() {
+  return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
+}
+
+function useTheme() {
+  const [theme, setThemeState] = useState(readTheme)
+  useEffect(() => {
+    const sync = () => setThemeState(readTheme())
+    window.addEventListener(THEME_EVENT, sync)
+    return () => window.removeEventListener(THEME_EVENT, sync)
+  }, [])
+  const setTheme = useCallback((next) => {
+    localStorage.setItem(THEME_STORAGE_KEY, next)
+    window.dispatchEvent(new Event(THEME_EVENT))
+  }, [])
+  return [theme, setTheme]
+}
+
+function ThemeToggle({ compact }) {
+  const [theme, setTheme] = useTheme()
+  const t = useT()
+  const isLight = theme === 'light'
+  const label = t(isLight ? 'Dark mode' : 'Light mode')
+  return (
+    <button
+      type="button"
+      className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
+        compact ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
+      }`}
+      title={label}
+      aria-label={label}
+      onClick={() => setTheme(isLight ? 'dark' : 'light')}
+    >
+      <span className="grid h-5 w-5 shrink-0 place-items-center"><PlannerThemeIcon light={!isLight} /></span>
+      {!compact && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{label}</span>}
+    </button>
+  )
+}
+
+export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout }) {
+  const { language, setLanguage } = useContext(LanguageContext)
+  const t = useT()
+  const copy = getSiteCopy(language)
+  const railItems = getRailItems(language)
+
+  return (
+    <aside
+      className={`flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[linear-gradient(180deg,#0f1727_0%,#0a101b_100%)] ${
+        railCollapsed ? 'w-[72px]' : 'w-[240px]'
+      }`}
+    >
+      {railCollapsed ? (
+        <div className="flex flex-col items-center gap-3 px-2 py-3">
+          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-white/5 text-[#FF4B2B] transition hover:border-border-strong" aria-label="Home" onClick={() => navigate('/')}>
+            <LogoIcon className="h-7 w-7 text-[#FF4B2B]" />
+          </button>
+          <button
+            type="button"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-ink transition hover:bg-white/10"
+            aria-label="Expand sidebar"
+            onClick={() => setRailCollapsed(false)}
+          >
+            <RailChevronIcon collapsed />
+          </button>
+        </div>
+      ) : (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/80 px-3 py-3">
+          <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-1 text-left transition hover:bg-white/5" aria-label="Home" onClick={() => navigate('/')}>
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-[#FF4B2B]">
+              <LogoIcon className="h-5 w-5 text-[#FF4B2B]" />
+            </span>
+            <AtondaWordmark className="min-w-0 text-[15px]" textClass="text-ink" />
+          </button>
+          <button
+            type="button"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-muted transition hover:bg-white/10 hover:text-ink"
+            aria-label="Collapse sidebar"
+            onClick={() => setRailCollapsed(true)}
+          >
+            <RailChevronIcon collapsed={false} />
+          </button>
+        </div>
+      )}
+
+      <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${railCollapsed ? 'items-center gap-1 px-2 py-2' : 'gap-0.5 px-2.5 py-3'}`} aria-label="Fleet navigation">
+        {railItems.map((item) => {
+          const isActive = Boolean(item.to) && isRailRouteActive(currentPath, item.to)
+          return (
+            <button
+              type="button"
+              key={item.key}
+              className={`flex items-center rounded-lg text-left transition ${
+                railCollapsed
+                  ? `h-10 w-10 justify-center ${isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+                  : `h-10 w-full gap-3 px-2.5 ${isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+              }`}
+              title={item.title}
+              aria-label={item.title}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => item.to && navigate(item.to)}
+            >
+              <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey={item.key} /></span>
+              {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{item.title}</span>}
+            </button>
+          )
+        })}
+      </nav>
+
+      <div className={`mt-auto shrink-0 border-t border-border/80 ${railCollapsed ? 'flex flex-col items-center gap-1 px-2 py-3' : 'space-y-2 px-2.5 py-3'}`}>
+        {!railCollapsed && (
+          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-dark/30 p-1" aria-label={copy.language}>
+            {[
+              { code: 'en', label: 'EN' },
+              { code: 'fr', label: 'FR' },
+              { code: 'es', label: 'ES' },
+            ].map((option) => (
+              <button
+                type="button"
+                key={option.code}
+                className={`rounded-md px-1 py-1.5 font-head text-[10px] font-bold tracking-wide transition ${
+                  language === option.code ? 'bg-accent/20 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'
+                }`}
+                lang={option.code}
+                title={option.label}
+                onClick={() => setLanguage(option.code)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <ThemeToggle compact={railCollapsed} />
+        <button
+          type="button"
+          className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
+            railCollapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
+          }`}
+          title={copy.compliance}
+          aria-label={copy.compliance}
+          onClick={() => navigate('/compliance')}
+        >
+          <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey="support" /></span>
+          {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{copy.compliance}</span>}
+        </button>
+        <button
+          type="button"
+          className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
+            railCollapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
+          }`}
+          title={t('Logout')}
+          aria-label={t('Logout')}
+          onClick={handleLogout}
+        >
+          <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey="logout" /></span>
+          {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{t('Logout')}</span>}
+        </button>
+      </div>
+    </aside>
+  )
+}
+
+export function AccountProfileControl() {
+  const { profile, status, error } = useContext(AccountProfileContext)
+  const [open, setOpen] = useState(false)
+  const isCompany = profile?.account_type === 'company'
+  const profileName = status === 'ready'
+    ? isCompany
+      ? profile.company_name || 'Company workspace'
+      : profile.company_name || profile.full_name || 'Personal account'
+    : status === 'error' ? 'Profile unavailable' : 'Loading account'
+  const profileInitial = profileName.trim().charAt(0).toUpperCase() || 'A'
+
+  return (
+    <div className="fixed right-4 top-2 z-[60] sm:top-4">
+      <button
+        type="button"
+        className="grid h-11 w-11 place-items-center rounded-full border-2 border-accent/70 bg-[#111827] font-head text-sm font-bold text-accent shadow-[0_4px_20px_rgba(0,0,0,.38)] transition hover:scale-105 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={`Account profile: ${profileName}`}
+        aria-expanded={open}
+        aria-controls="account-profile-popover"
+        title={status === 'error' ? error : profileName}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {status === 'ready' ? profileInitial : <RailItemIcon itemKey="fleet-manager" />}
+      </button>
+      {open && (
+        <section
+          id="account-profile-popover"
+          className="absolute right-0 top-[calc(100%+10px)] w-64 rounded-xl border border-border-strong bg-[#101722] p-4 text-ink shadow-[0_16px_48px_rgba(0,0,0,.5)]"
+          aria-label="Account profile"
+        >
+          <p className="font-head text-[10px] font-bold uppercase tracking-[0.14em] text-accent">
+            {status === 'ready' ? isCompany ? 'Company account' : 'Personal account' : status === 'error' ? 'Account profile' : 'Loading account'}
+          </p>
+          <p className="mt-1 truncate font-head text-sm font-semibold" title={profileName}>{profileName}</p>
+          {status === 'ready' && <p className="mt-1 truncate text-xs text-muted">{profile.email}</p>}
+          {status === 'error' && <p className="mt-1 text-xs text-muted">{error}</p>}
+        </section>
+      )}
+    </div>
+  )
+}
+
+export function EyebrowRow({ label = 'ATONDA' }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="h-px w-8 bg-accent" />
+      <span className="font-head text-[11px] font-bold uppercase tracking-[0.14em] text-accent">{label}</span>
+    </div>
+  )
+}
+
+export function WeatherConditionIcon({ weatherDetails }) {
+  const precip = Number(weatherDetails?.precip_mm ?? 0)
+  const clouds = Number(weatherDetails?.cloud_cover_pct ?? 0)
+
+  if (Number.isFinite(precip) && precip > 1) return <WeatherRainIcon />
+  if (Number.isFinite(clouds) && clouds >= 65) return <WeatherCloudIcon />
+  return <WeatherSunIcon />
+}
+
+export function FeatureOrbitItem({ number, icon, title, desc, align = 'left' }) {
+  return (
+    <div className={`rounded-2xl border border-border bg-gradient-to-br from-card/70 to-dark/60 p-5 shadow-card backdrop-blur-sm ${align === 'right' ? 'text-right' : ''}`}>
+      <div className={`mb-3 flex items-center gap-3 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
+        <span className="font-head text-xs font-bold tracking-wider text-accent">{number}</span>
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <div className={`mb-3 grid h-12 w-12 place-items-center rounded-lg border border-accent/30 bg-accent-soft text-accent ${align === 'right' ? 'ml-auto' : ''}`}>{icon}</div>
+      <h4 className="font-head text-lg font-semibold text-ink">{title}</h4>
+      <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+    </div>
+  )
+}
+
+export function AiCapabilityIcon({ type }) {
+  const common = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+  if (type === 'fuel') return <svg {...common}><path d="M7 21h10V4H7z" /><path d="M10 8h4M17 8h2l1 2v7a2 2 0 0 1-2 2h-1" /><path d="M10 15c1.3-1.4 2-2.5 2-3.4A2 2 0 0 0 8 11.6c0 .9.7 2 2 3.4Z" /></svg>
+  if (type === 'route') return <svg {...common}><circle cx="6" cy="6" r="2" /><circle cx="18" cy="18" r="2" /><path d="M8 6h3a3 3 0 0 1 3 3v3a3 3 0 0 0 3 3h1" /><path d="m14 5 2-2 2 2M10 19l-2 2-2-2" /></svg>
+  return <svg {...common}><path d="M5 15v-4a7 7 0 0 1 14 0v4" /><path d="M5 15H3v3a2 2 0 0 0 2 2h2v-5ZM19 15h2v3a2 2 0 0 1-2 2h-2v-5Z" /><path d="M12 18h3" /></svg>
+}
+
+export function AiAnalyticsVisual({ type }) {
+  if (type === 'fuel') return (
+    <div className="mt-5 rounded-md border border-border/80 bg-dark/50 p-3" aria-label="Fuel efficiency forecast visualization">
+      <div className="mb-2 flex items-center justify-between gap-2 font-head text-[10px] font-bold uppercase tracking-wider text-muted [&_strong]:text-green [&_em]:not-italic [&_em]:text-muted"><span>FUEL EFFICIENCY FORECAST</span><strong>+8.4% <em>potential</em></strong></div>
+      <svg viewBox="0 0 300 92" role="img" aria-label="Fuel efficiency trend over seven days">
+        <defs><linearGradient id="fuelArea" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#57d994" stopOpacity=".32" /><stop offset="1" stopColor="#57d994" stopOpacity="0" /></linearGradient></defs>
+        <path className="stroke-border stroke-[0.5]" d="M0 20H300M0 46H300M0 72H300" />
+        <path className="fill-[url(#fuelArea)]" d="M0 72 C25 64 31 69 53 59 S88 65 110 48 S140 54 160 40 S194 47 217 26 S251 36 272 18 S290 21 300 12 V92H0Z" />
+        <path className="fill-none stroke-green stroke-2" d="M0 72 C25 64 31 69 53 59 S88 65 110 48 S140 54 160 40 S194 47 217 26 S251 36 272 18 S290 21 300 12" />
+        <circle cx="217" cy="26" r="4" className="fill-accent" /><circle cx="300" cy="12" r="4" className="fill-green" />
+      </svg>
+      <div className="mt-2 flex gap-4 text-[10px] text-muted [&_i]:mr-1.5 [&_i]:inline-block [&_i]:h-2 [&_i]:w-2 [&_i]:rounded-full"><span><i className="bg-green" />Projected MPG</span><span><i className="bg-accent" />Idle anomaly</span></div>
+    </div>
+  )
+  if (type === 'route') return (
+    <div className="mt-5 rounded-md border border-border/80 bg-dark/50 p-3" aria-label="Route savings comparison visualization">
+      <div className="mb-2 flex items-center justify-between gap-2 font-head text-[10px] font-bold uppercase tracking-wider text-muted [&_strong]:text-green [&_em]:not-italic [&_em]:text-muted"><span>ROUTE OPTIMIZER</span><strong>$28 <em>saved</em></strong></div>
+      <div className="mt-3 space-y-2 text-xs text-body [&_i]:mx-2 [&_i]:inline-flex [&_i]:h-2 [&_i]:w-28 [&_i]:overflow-hidden [&_i]:rounded-full [&_i]:bg-border [&_b]:block [&_b]:h-full [&_b]:rounded-full [&_b]:bg-accent [&_em]:not-italic [&_em]:text-ink"><span>Current <i><b style={{ width: '92%' }} /></i><em>$286</em></span><span>AI route <i><b style={{ width: '76%' }} /></i><em>$258</em></span></div>
+      <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted [&_b]:text-ink"><span><b>14</b> min earlier</span><span><b>3.4%</b> less fuel</span><span><b>14</b> mi avoided</span></div>
+    </div>
+  )
+  return (
+    <div className="mt-5 rounded-md border border-border/80 bg-dark/50 p-3" aria-label="AI operations recommendation visualization">
+      <div className="rounded bg-border/30 px-3 py-2 text-sm text-ink">Why is fuel spend up today?</div>
+      <div className="mt-2 flex gap-2 text-sm text-body [&_i]:mt-1.5 [&_i]:h-2 [&_i]:w-2 [&_i]:shrink-0 [&_i]:rounded-full [&_i]:bg-accent"><i />3 vehicles exceeded idle baseline near Newark. Prioritize ATD-101 before its next dispatch.</div>
+      <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-[10px] uppercase tracking-wider text-muted [&_strong]:font-head [&_strong]:text-sm [&_strong]:normal-case [&_strong]:tracking-normal [&_strong]:text-green"><span>RECOMMENDED ACTION</span><strong>Save est. $46 today</strong></div>
+    </div>
+  )
+}
+
+export function BenefitCard({ title, desc }) {
+  return (
+    <div className="flex gap-4 rounded-2xl border border-border bg-gradient-to-br from-card/70 to-dark/60 p-5 shadow-card backdrop-blur-sm">
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-green-deep/30 text-green">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+      <div>
+        <h4 className="font-head text-base font-semibold text-ink">{title}</h4>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted">{desc}</p>
+      </div>
+    </div>
+  )
+}
+
+export function ComplianceStatusPill({ label, status }) {
+  const tone = status === 'ok'
+    ? 'bg-green/15 text-green'
+    : status === 'warn'
+      ? 'bg-accent-hot/15 text-accent-hot'
+      : 'bg-red-500/15 text-red-400'
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide ${tone}`}>
+      {label}
+    </span>
+  )
+}
+
+export function UseCaseCard({ q, a }) {
+  return (
+    <div className="rounded-2xl border border-border bg-gradient-to-br from-card/70 to-dark/60 p-5 shadow-card backdrop-blur-sm">
+      <p className="font-head text-base font-semibold text-ink">{q}</p>
+      <p className="mt-2 text-sm text-muted">{a}</p>
+    </div>
+  )
+}
