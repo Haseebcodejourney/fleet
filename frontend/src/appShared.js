@@ -79,7 +79,7 @@ export const RESOURCE_CONFIG = [
     key: 'maintenance',
     label: 'Maintenance',
     path: '/maintenance-services/',
-    template: { truck_id: 1, service_date: '2026-07-01T10:00:00', service_type: 'Oil Change', vendor: 'RoadPro Garage', mileage_km: 152300, cost: 420.5, notes: 'Replaced filters' },
+    template: { truck_id: 1, service_date: '2026-07-01T10:00:00', service_type: 'Oil Change', vendor: 'Northstar Fleet Services', mileage_km: 152300, cost: 420.5, notes: 'Replaced filters' },
   },
   {
     key: 'ifta',

@@ -2,28 +2,28 @@ import TerminalStyleNotch from './TerminalStyleNotch'
 
 const CARDS = [
   {
-    eyebrow: '01 START WITH VISIBILITY',
+    eyebrow: '01 ELD FLEET VISIBILITY',
     title: 'Know What Is Happening Now',
     description:
-      'Connect GPS, vehicle data, and driver workflows so your team can find exceptions quickly and make decisions from one reliable operating picture.',
+      'Unify live ELD location, duty status, and vehicle health so dispatch can see exceptions and act from one reliable fleet view.',
     image: 'https://a.storyblok.com/f/337048/768x432/ce73b10067/gate-entry.jpg/m/1200x0/filters:format(jpeg):quality(85)',
     cta: 'FIX NOW',
     href: '#contact',
   },
   {
-    eyebrow: '02 IMPROVE SAFETY',
-    title: 'Make Safer Driving Measurable',
+    eyebrow: '02 AI-ASSISTED SAFETY',
+    title: 'Turn Driver Signals Into Safer Decisions',
     description:
-      'Use coaching, incident data, and real-time alerts to turn safer behavior into a repeatable operating standard across every route.',
+      'Use ELD hours-of-service and safety signals to surface risk earlier, focus coaching, and support safer decisions on every route.',
     image: 'https://a.storyblok.com/f/337048/1272x1196/29dcba4210/yard.png/m/1200x0/filters:format(png):quality(85)',
     cta: 'LEARN MORE',
     href: '#platform',
   },
   {
-    eyebrow: '03 SCALE OPERATIONS',
-    title: 'Run Every Asset From One View',
+    eyebrow: '03 PREDICTIVE OPERATIONS',
+    title: 'Put Vehicle Health Data to Work',
     description:
-      'Bring dispatch, maintenance, compliance, and asset intelligence together as your fleet grows across regions, terminals, and service teams.',
+      'Turn engine diagnostics, fault codes, fuel, and utilization data into explainable fleet insights that help protect uptime as you scale.',
     image: 'https://a.storyblok.com/f/337048/2034x1150/c561abc6ba/r.webp/m/1200x0/filters:format(webp):quality(85)',
     cta: 'ONE SYSTEM FOR ALL',
     href: '#contact',
@@ -40,7 +40,7 @@ export default function TerminalStyleProductGrid() {
             data-animate="up"
             className="mx-auto max-w-[18ch] text-center font-head text-[clamp(32px,5vw,56px)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#052424]"
           >
-            Fix one fleet problem today. Expand on your timetable.
+            Turn ELD data into smarter fleet decisions.
           </h2>
 
           <div className="mt-10 grid gap-5 sm:mt-14 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 lg:mt-16 lg:gap-7">

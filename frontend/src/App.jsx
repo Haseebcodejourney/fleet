@@ -719,6 +719,70 @@ function formatDurationMs(ms) {
   return `${Math.floor(totalMinutes / 60)}h ${String(totalMinutes % 60).padStart(2, '0')}m`
 }
 
+function buildEldInsights(vehicle, clock) {
+  if (!vehicle && !clock) return []
+
+  const insights = []
+  const label = vehicle?.truck_label || clock?.truck_label || 'This vehicle'
+  const criticalFaults = Number(vehicle?.critical_faults ?? 0)
+  const openFaults = Number(vehicle?.open_faults ?? 0)
+  const fuel = Number(vehicle?.fuel_level_pct)
+  const voltage = Number(vehicle?.battery_voltage)
+
+  if (criticalFaults > 0 || vehicle?.health === 'critical') {
+    insights.push({
+      severity: 'critical',
+      title: 'Review vehicle health before dispatch',
+      detail: `${label} has a critical ELD health signal. Review fault codes and the latest inspection before assigning its next trip.`,
+    })
+  } else if (openFaults > 0) {
+    insights.push({
+      severity: 'warning',
+      title: 'Open vehicle fault needs review',
+      detail: `${label} has ${openFaults} open ELD fault${openFaults === 1 ? '' : 's'}. Check the diagnostic details before its next dispatch.`,
+    })
+  }
+
+  if (Number.isFinite(fuel) && fuel < 20) {
+    insights.push({
+      severity: 'warning',
+      title: 'Plan a fuel stop',
+      detail: `${label} is reporting ${Math.round(fuel)}% fuel. Consider a refueling stop before the next leg.`,
+    })
+  }
+
+  if (Number.isFinite(voltage) && voltage < 12.2) {
+    insights.push({
+      severity: 'warning',
+      title: 'Check the vehicle electrical system',
+      detail: `${label} is reporting ${voltage.toFixed(1)} V. Review the battery and charging system before the next dispatch.`,
+    })
+  }
+
+  if (clock?.current_status === 'driving' && Number.isFinite(Number(clock.drive_remaining_ms))) {
+    const driveRemaining = Number(clock.drive_remaining_ms)
+    if (driveRemaining <= 60 * 60 * 1000) {
+      insights.push({
+        severity: driveRemaining <= 0 ? 'critical' : 'warning',
+        title: driveRemaining <= 0 ? 'Driving limit reached' : 'Driving limit approaching',
+        detail: `${clock.driver_name || label} has ${formatDurationMs(driveRemaining)} on the ELD drive clock. Review the next stop and dispatch timing.`,
+      })
+    }
+  }
+
+  if (insights.length === 0 && vehicle) {
+    insights.push({
+      severity: 'info',
+      title: 'No priority ELD signals detected',
+      detail: `${label} has no reported critical faults or low-fuel / low-voltage flags in the latest available ELD snapshot.`,
+    })
+  }
+
+  return insights
+    .sort((a, b) => ({ critical: 0, warning: 1, info: 2 }[a.severity] - { critical: 0, warning: 1, info: 2 }[b.severity]))
+    .slice(0, 3)
+}
+
 function formatUtc(iso, withDate = true) {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -2106,6 +2170,8 @@ function Portal({
   const trucks = resources.trucks?.items ?? []
   const drivers = resources.drivers?.items ?? []
   const [eldStats, setEldStats] = useState([])
+  const [eldStatsError, setEldStatsError] = useState('')
+  const eldClockState = useEldData(token, managerMode ? '/eld/hos/clocks' : null, { refreshMs: liveRefreshMs })
   const trackedTrucks = useMemo(
     () => trucks.filter((truck) => truck.is_active !== false && Number.isFinite(Number(truck.latitude)) && Number.isFinite(Number(truck.longitude))),
     [trucks],
@@ -2132,6 +2198,13 @@ function Portal({
     })
     return map
   }, [eldStats])
+  const eldClockByTruckId = useMemo(() => {
+    const map = new Map()
+    ;(Array.isArray(eldClockState.data) ? eldClockState.data : []).forEach((clock) => {
+      if (clock.truck_id !== null && clock.truck_id !== undefined) map.set(clock.truck_id, clock)
+    })
+    return map
+  }, [eldClockState.data])
 
   const driverByTruckId = useMemo(() => {
     const map = new Map()
@@ -2145,12 +2218,22 @@ function Portal({
 
 
   useEffect(() => {
-    if (!token) return undefined
+    if (!token) {
+      setEldStats([])
+      setEldStatsError('')
+      return undefined
+    }
     let active = true
     const loadStats = () => {
       apiRequest('/eld/vehicles', { token })
-        .then((rows) => { if (active) setEldStats(Array.isArray(rows) ? rows : []) })
-        .catch(() => {})
+        .then((rows) => {
+          if (!active) return
+          setEldStats(Array.isArray(rows) ? rows : [])
+          setEldStatsError('')
+        })
+        .catch((err) => {
+          if (active) setEldStatsError(err.message || 'Unable to load ELD vehicle health')
+        })
     }
     loadStats()
     const timerId = window.setInterval(loadStats, liveRefreshMs)
@@ -2529,6 +2612,8 @@ function Portal({
 
   const selectedIndex = filteredTrucks.findIndex((truck) => truck.id === selectedTruck?.id)
   const selectedEld = selectedTruck?.eld ?? null
+  const selectedEldClock = selectedTruck ? eldClockByTruckId.get(selectedTruck.id) : null
+  const eldInsights = buildEldInsights(selectedEld, selectedEldClock)
   const currentDriver = selectedTruck
     ? driverByTruckId.get(selectedTruck.id) ?? (selectedEld?.driver_name ? { full_name: selectedEld.driver_name } : null)
     : null
@@ -2767,6 +2852,63 @@ function Portal({
                       </div>
                     </div>
                   ))}
+                </div>
+              </article>
+
+              <article className="overflow-hidden rounded-2xl border border-border bg-card">
+                <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#FF4B2B]/15 text-[#FF4B2B]"><AiCapabilityIcon type="ai" /></span>
+                      <h3 className="font-head text-sm font-semibold text-ink">AI fleet insights</h3>
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted">Actionable signals from synced ELD data</p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-border bg-dark/30 px-2 py-1 font-head text-[9px] font-bold uppercase tracking-wide text-muted">ELD</span>
+                </div>
+                <div className="space-y-2.5 p-3">
+                  {eldStatsError ? (
+                    <p className="rounded-xl border border-accent-hot/30 bg-accent-hot/10 px-3 py-2.5 text-xs text-accent-hot" role="alert">
+                      ELD insights unavailable: {eldStatsError}
+                    </p>
+                  ) : eldInsights.length > 0 ? (
+                    eldInsights.map((insight) => (
+                      <div
+                        key={insight.title}
+                        className={`rounded-xl border px-3 py-2.5 ${
+                          insight.severity === 'critical'
+                            ? 'border-red-400/35 bg-red-500/[0.07]'
+                            : insight.severity === 'warning'
+                              ? 'border-accent-hot/30 bg-accent-hot/[0.06]'
+                              : 'border-green/25 bg-green/[0.04]'
+                        }`}
+                      >
+                        <p className={`font-head text-xs font-semibold ${
+                          insight.severity === 'critical' ? 'text-red-300' : insight.severity === 'warning' ? 'text-accent-hot' : 'text-green'
+                        }`}>{insight.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-body">{insight.detail}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-border px-3 py-3">
+                      <p className="text-xs leading-relaxed text-muted">
+                        Connect and sync an ELD provider to generate vehicle-health and HOS insights for this fleet.
+                      </p>
+                      <button
+                        type="button"
+                        className="mt-2 font-head text-[11px] font-semibold text-[#FF4B2B] hover:underline"
+                        onClick={() => navigate('/integrations')}
+                      >
+                        Connect ELD provider
+                      </button>
+                    </div>
+                  )}
+                  {!eldStatsError && eldClockState.error && (
+                    <p className="text-[10px] text-muted" role="status">HOS signal unavailable: {eldClockState.error}</p>
+                  )}
+                  <p className="text-[10px] leading-relaxed text-muted">
+                    Explainable ELD signal analysis; review recommendations before acting.
+                  </p>
                 </div>
               </article>
 

@@ -3,20 +3,20 @@ import { BRAND } from './atondaBrand'
 
 const BENEFITS = [
   {
-    title: 'Fleet Intelligence',
-    body: 'Live GPS, vehicle diagnostics, fuel data, and utilization signals give operators the context to act before a small exception becomes a costly delay.',
+    title: 'ELD-Powered Fleet Intelligence',
+    body: 'Connect ELD location, duty status, diagnostics, fuel, and utilization signals to surface the exceptions that need a dispatcher’s attention.',
   },
   {
-    title: 'Safety That Scales',
-    body: 'AI-powered video, coaching workflows, and incident intelligence help reduce risky driving and make safer behavior visible across every route.',
+    title: 'AI-Assisted Safety Decisions',
+    body: 'Analyze hours-of-service and safety signals to prioritize coaching and help teams address risk before it disrupts a route.',
   },
   {
-    title: 'Connected Workflows',
-    body: 'Digitize inspections, dispatch, driver workflows, and maintenance so teams spend less time chasing updates and more time running the operation.',
+    title: 'Explainable ELD Insights',
+    body: 'Translate vehicle-health, fuel, battery, and HOS records into evidence-linked recommendations that dispatchers can review and act on.',
   },
   {
-    title: 'One Operating Picture',
-    body: 'Bring safety, efficiency, maintenance, and compliance data together so leaders can compare performance and improve the whole operation.',
+    title: 'One Fleet Operating Picture',
+    body: 'Bring live fleet status, safety, compliance, and vehicle-health data together so leaders can make decisions with the full operational context.',
   },
 ]
 
@@ -32,8 +32,8 @@ export default function TerminalStyleYOSIntro() {
               Introducing the {BRAND.name} {BRAND.product}
             </h2>
             <p className="mx-auto mt-5 max-w-[62ch] text-[15px] leading-relaxed text-[#1f1f1f] sm:text-[16px]">
-              The {BRAND.name} {BRAND.product} ({BRAND.productShort}) connects the people, vehicles, and workflows that keep
-              physical operations moving. It gives teams the visibility to act quickly and the data to improve continuously.
+              The {BRAND.name} {BRAND.product} ({BRAND.productShort}) connects your fleet’s ELD, vehicle, driver, and dispatch data.
+              AI-assisted insights help teams spot operational risk early, understand the signals behind it, and decide what to do next.
             </p>
           </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Link } from 'react-router-dom'
 import { AtondaWordmark, BRAND } from './atondaBrand'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -260,6 +261,11 @@ export default function TerminalStyleFooter() {
                       </a>
                     </li>
                   ))}
+                  <li>
+                    <Link to="/privacy-policy" className="text-[14px] text-white/80 transition hover:text-white">
+                      Privacy Policy
+                    </Link>
+                  </li>
                 </ul>
               </div>
             </div>
