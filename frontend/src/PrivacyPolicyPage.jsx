@@ -1,7 +1,12 @@
+import { useLayoutEffect } from 'react'
 import TerminalStyleFooter from './TerminalStyleFooter'
 import TerminalStyleHeader from './TerminalStyleHeader'
 
 export default function PrivacyPolicyPage({ startDemo }) {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
   return (
     <div className="min-h-screen bg-white text-[#052424]">
       <TerminalStyleHeader onRequestDemo={startDemo} />
@@ -12,8 +17,8 @@ export default function PrivacyPolicyPage({ startDemo }) {
             <p className="mb-2 font-head text-xs font-semibold uppercase tracking-[0.22em] text-[#0E5D5D]">Legal</p>
             <h1 className="font-head text-3xl font-semibold tracking-tight text-[#052424] sm:text-4xl">AtondaFleet Privacy Policy</h1>
             <div className="mt-3 space-y-1 text-sm text-[#052424]/70">
-              <p><strong>Effective Date:</strong> [Insert date]</p>
-              <p><strong>Last Updated:</strong> [Insert date]</p>
+              <p><strong>Effective Date:</strong> November 2, 2026</p>
+              <p><strong>Last Updated:</strong> November 2, 2026</p>
             </div>
           </header>
 
@@ -52,7 +57,13 @@ export default function PrivacyPolicyPage({ startDemo }) {
                 <li><strong>Trip and route information:</strong> origin, destination, cargo descriptions, schedules, and route notes.</li>
                 <li><strong>Maintenance and compliance records:</strong> maintenance history, vendors, costs, fuel and tax data, and IFTA reporting information.</li>
                 <li><strong>Communications:</strong> messages you send to us, including support requests.</li>
+                <li><strong>Subscription inquiries:</strong> if you ask about a plan or quote, we may use the company, fleet-size, plan, billing-frequency, and contact details you provide to respond and prepare pricing. Plans may be monthly or annual, and pricing depends on fleet size.</li>
               </ul>
+              <p className="mt-3">
+                We do not currently process subscription payments through the Services or collect payment card or bank account
+                details through the Services. Payment providers and payment-data handling will be identified before any online
+                payment feature is offered.
+              </p>
 
               <h3 className="mb-2 mt-6 font-head text-lg font-semibold text-[#052424]">2.2 Information collected automatically</h3>
               <ul className="list-disc space-y-2 pl-6">
@@ -140,7 +151,7 @@ export default function PrivacyPolicyPage({ startDemo }) {
               <p className="mb-3">We keep personal information only as long as needed for the purposes described in this Policy.</p>
               <ul className="list-disc space-y-2 pl-6">
                 <li><strong>Account data:</strong> while your account is active and for a reasonable period afterward for legal, tax, and dispute-resolution purposes.</li>
-                <li><strong>Customer-entered driver, vehicle, telematics, and compliance records:</strong> for as long as the Customer&apos;s account is active or the Customer instructs, and then for [insert period, e.g., 90 days] after termination unless a longer period is required by law. Customers can delete records within the Services or ask us to do so.</li>
+                <li><strong>Customer-entered driver, vehicle, telematics, and compliance records:</strong> for as long as the Customer&apos;s account is active or the Customer instructs, and then for up to 6 months after termination unless a longer period is required by law. Customers can delete records within the Services or ask us to do so.</li>
                 <li><strong>Backups and logs:</strong> for a limited period, after which they are overwritten or deleted.</li>
               </ul>
               <p className="mt-3">
@@ -187,7 +198,7 @@ export default function PrivacyPolicyPage({ startDemo }) {
 
               <h3 className="mb-2 mt-6 font-head text-lg font-semibold text-[#052424]">9.3 How to make a request</h3>
               <p>
-                Email us at [insert privacy email] with your name, email address, and a description of your request. We may need to
+                Email us at <a className="underline" href="mailto:hello@atondafleet.com">hello@atondafleet.com</a> with your name, email address, and a description of your request. We may need to
                 verify your identity, and you may use an authorized agent, who we may require to provide proof of authority. We will
                 respond within the time required by law, generally 45 days. If we deny your request, you may appeal by replying to our
                 response, and you may contact your state attorney general.
@@ -240,9 +251,8 @@ export default function PrivacyPolicyPage({ startDemo }) {
               <h2 className="mb-2 font-head text-xl font-semibold text-[#052424]">14. Contact Us</h2>
               <p><strong>AtondaFleet</strong></p>
               <p>Attn: Privacy</p>
-              <p>[Insert street address, city, state, ZIP]</p>
-              <p>Email: [insert privacy email address]</p>
-              <p>Phone: [insert phone number, if applicable]</p>
+              <p>Email: <a className="underline" href="mailto:hello@atondafleet.com">hello@atondafleet.com</a></p>
+              <p>Phone: <a className="underline" href="tel:+18002866323">+1 (800) 286-6323</a></p>
             </section>
           </div>
         </section>

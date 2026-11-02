@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AtondaWordmark, BRAND } from './atondaBrand'
 
 const NAV_MENUS = [
@@ -146,7 +147,7 @@ function CtaButton({ variant, line1, line2, href, onClick }) {
   }
   const className = `inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none ${styles[variant]}`
 
-  if (onClick) {
+  if (onClick && !href) {
     return (
       <button type="button" className={className} onClick={onClick}>
         <span>{line1}</span>
@@ -155,11 +156,17 @@ function CtaButton({ variant, line1, line2, href, onClick }) {
     )
   }
 
-  return (
-    <a href={href} className={className}>
+  const content = (
+    <>
       <span>{line1}</span>
       <span>{line2}</span>
-    </a>
+    </>
+  )
+
+  return href.startsWith('/') ? (
+    <Link to={href} className={className} onClick={onClick}>{content}</Link>
+  ) : (
+    <a href={href} className={className}>{content}</a>
   )
 }
 
@@ -176,13 +183,23 @@ function MegaPanel({ menu, onNavigate }) {
             <ul className="space-y-0.5">
               {column.items.map((item) => (
                 <li key={item.href + item.label}>
-                  <a
-                    href={item.href}
-                    className="block rounded-lg px-2 py-2 text-[13px] font-medium text-white/90 transition hover:bg-white/[0.06] hover:text-white"
-                    onClick={onNavigate}
-                  >
-                    {item.label}
-                  </a>
+                  {item.href === '#contact' ? (
+                    <Link
+                      to="/contact"
+                      className="block rounded-lg px-2 py-2 text-[13px] font-medium text-white/90 transition hover:bg-white/[0.06] hover:text-white"
+                      onClick={onNavigate}
+                    >
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={item.href}
+                      className="block rounded-lg px-2 py-2 text-[13px] font-medium text-white/90 transition hover:bg-white/[0.06] hover:text-white"
+                      onClick={onNavigate}
+                    >
+                      {item.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -255,9 +272,9 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
                   </div>
                 </div>
               ))}
-              <a href="#contact" className="text-[15px] font-medium text-white transition hover:text-white/80">
+              <Link to="/contact" className="text-[15px] font-medium text-white transition hover:text-white/80">
                 About
-              </a>
+              </Link>
             </nav>
           </div>
 
@@ -290,7 +307,7 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
                 <CtaButton
                   key={cta.line1}
                   {...cta}
-                  onClick={cta.action === 'demo' ? () => handleCta(cta) : undefined}
+                  onClick={cta.action === 'demo' ? () => handleCta(cta) : cta.href?.startsWith('/') ? closeAll : undefined}
                 />
               ))}
             </div>
@@ -324,14 +341,25 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{menu.label}</p>
                   {menu.columns.flatMap((column) =>
                     column.items.map((item) => (
-                      <a
-                        key={item.label}
-                        href={item.href}
-                        className="block py-2 text-[16px] text-white/90"
-                        onClick={closeAll}
-                      >
-                        {item.label}
-                      </a>
+                      item.href === '#contact' ? (
+                        <Link
+                          key={item.label}
+                          to="/contact"
+                          className="block py-2 text-[16px] text-white/90"
+                          onClick={closeAll}
+                        >
+                          {item.label}
+                        </Link>
+                      ) : (
+                        <a
+                          key={item.label}
+                          href={item.href}
+                          className="block py-2 text-[16px] text-white/90"
+                          onClick={closeAll}
+                        >
+                          {item.label}
+                        </a>
+                      )
                     )),
                   )}
                 </div>
@@ -342,7 +370,7 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
                 <CtaButton
                   key={cta.line1}
                   {...cta}
-                  onClick={cta.action === 'demo' ? () => handleCta(cta) : undefined}
+                  onClick={cta.action === 'demo' ? () => handleCta(cta) : cta.href?.startsWith('/') ? closeAll : undefined}
                 />
               ))}
             </div>
