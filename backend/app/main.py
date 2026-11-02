@@ -9,7 +9,6 @@ from app.core.crypto import validate_credentials_encryption_key
 from app.core.security import hash_password
 from app.models.user import AccountType, User
 from app.routers import (
-    auth,
     trucks,
     drivers,
     trips,
@@ -23,6 +22,7 @@ from app.routers import (
     hazards,
     integrations,
     eld,
+    legal,
 )
 import asyncio
 from app.tasks.expiry_checker import start_expiry_checker
@@ -101,7 +101,6 @@ async def start_background_tasks():
     asyncio.create_task(start_expiry_checker())
 
 
-app.include_router(auth.router)
 app.include_router(trucks.router)
 app.include_router(drivers.router)
 app.include_router(trips.router)
@@ -115,6 +114,7 @@ app.include_router(maintenance_schedules.router)
 app.include_router(hazards.router)
 app.include_router(integrations.router)
 app.include_router(eld.router)
+app.include_router(legal.router)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 

@@ -1,5 +1,4 @@
 from app.routers import (
-	auth,
 	trucks,
 	drivers,
 	trips,
@@ -13,10 +12,10 @@ from app.routers import (
 	hazards,
 	integrations,
 	eld,
+	legal,
 )
 
 __all__ = [
-	"auth",
 	"trucks",
 	"drivers",
 	"trips",
@@ -30,4 +29,5 @@ __all__ = [
 	"hazards",
 	"integrations",
 	"eld",
+	"legal",
 ]

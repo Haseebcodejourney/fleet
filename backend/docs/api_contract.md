@@ -38,6 +38,10 @@ Routes and Hazards
 - GET /routes/{route_id}/hazards
   - Response: HazardAssessmentRead { risk_level, summary, hazards, provider_details }
 
+Legal
+- GET /legal/privacy-policy
+  - Response: { title: string, effective_date: string (YYYY-MM-DD), last_updated: string (YYYY-MM-DD) }
+
 Notes
 - Use `GET` polling or WebSocket for real-time alerts and telemetry map updates.
 - For map display, use `telemetry_history` for playback and `alerts` for annotations.
