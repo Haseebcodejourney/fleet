@@ -11,7 +11,6 @@ import TerminalStyleFooter from './TerminalStyleFooter'
 import TerminalStyleFAQ from './TerminalStyleFAQ'
 import TerminalStyleContact from './TerminalStyleContact'
 import TerminalStyleQuote from './TerminalStyleQuote'
-import TerminalStyleLogoGrid from './TerminalStyleLogoGrid'
 import TerminalStylePlatform from './TerminalStylePlatform'
 import TerminalStyleCalculator, { IFTACalculator } from './TerminalStyleCalculator'
 import TerminalStyleProductGrid from './TerminalStyleProductGrid'
@@ -60,7 +59,6 @@ export function Landing({ token, isDemoSession, startDemo, demoLoading, language
       <TerminalStyleHeader onRequestDemo={startDemo} />
 
       <TerminalStyleHero />
-      <TerminalStyleLogoGrid />
       <TerminalStyleProductGrid />
       <TerminalStyleYOSIntro />
       <TerminalStyleCalculator />

@@ -11,8 +11,6 @@ const HELP_OPTIONS = [
 
 const BULLETS = ['30-minute demo', 'Needs discovery call', 'Fleet ROI assessment']
 
-const LOGO_STRIPE = 'https://a.storyblok.com/f/337048/1130x140/8e14227e2e/logo-stripe.png'
-
 const FIELD =
   'w-full border-0 border-b border-white/35 bg-transparent pb-2.5 pt-1 text-[15px] text-white outline-none transition placeholder:text-white/35 focus:border-[#FF4B2B]'
 
@@ -65,13 +63,6 @@ export default function TerminalStyleContact() {
                 ))}
               </ul>
 
-              <p className="mt-14 text-[15px] text-[#7F7F7F]">Trusted by those in the know.</p>
-              <img
-                src={LOGO_STRIPE}
-                alt="Trusted by Ryder, Honda, Ocean Spray, DSV, NFI, and Goodyear"
-                className="mt-4 w-full max-w-[520px] object-contain object-left opacity-90"
-                loading="lazy"
-              />
             </div>
 
             <form

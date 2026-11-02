@@ -1,7 +1,49 @@
+import { useEffect, useMemo, useState } from 'react'
+import { apiRequest } from './appShared'
 import TerminalStyleFooter from './TerminalStyleFooter'
 import TerminalStyleHeader from './TerminalStyleHeader'
 
 export default function PrivacyPolicyPage({ startDemo }) {
+  const [policyMeta, setPolicyMeta] = useState(null)
+  const [policyMetaError, setPolicyMetaError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    const loadPolicyMeta = async () => {
+      try {
+        const response = await apiRequest('/legal/privacy-policy')
+        if (!cancelled) {
+          setPolicyMeta(response)
+          setPolicyMetaError('')
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setPolicyMetaError(error?.message || 'Could not load privacy policy metadata.')
+        }
+      }
+    }
+    loadPolicyMeta()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const effectiveDate = useMemo(() => {
+    if (!policyMeta?.effective_date) return 'October 27, 2026'
+    const parsed = new Date(policyMeta.effective_date)
+    return Number.isNaN(parsed.getTime())
+      ? policyMeta.effective_date
+      : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  }, [policyMeta])
+
+  const lastUpdated = useMemo(() => {
+    if (!policyMeta?.last_updated) return 'October 28, 2026'
+    const parsed = new Date(policyMeta.last_updated)
+    return Number.isNaN(parsed.getTime())
+      ? policyMeta.last_updated
+      : parsed.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+  }, [policyMeta])
+
   return (
     <div className="min-h-screen bg-white text-[#052424]">
       <TerminalStyleHeader onRequestDemo={startDemo} />
@@ -10,11 +52,16 @@ export default function PrivacyPolicyPage({ startDemo }) {
         <section className="mx-auto w-full max-w-5xl px-6 sm:px-8">
           <header className="mb-8 border-b border-[#052424]/10 pb-6">
             <p className="mb-2 font-head text-xs font-semibold uppercase tracking-[0.22em] text-[#0E5D5D]">Legal</p>
-            <h1 className="font-head text-3xl font-semibold tracking-tight text-[#052424] sm:text-4xl">AtondaFleet Privacy Policy</h1>
+            <h1 className="font-head text-3xl font-semibold tracking-tight text-[#052424] sm:text-4xl">{policyMeta?.title || 'AtondaFleet Privacy Policy'}</h1>
             <div className="mt-3 space-y-1 text-sm text-[#052424]/70">
-              <p><strong>Effective Date:</strong> [Insert date]</p>
-              <p><strong>Last Updated:</strong> [Insert date]</p>
+              <p><strong>Effective Date:</strong> {effectiveDate}</p>
+              <p><strong>Last Updated:</strong> {lastUpdated}</p>
             </div>
+            {policyMetaError ? (
+              <p className="mt-3 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                Privacy policy API is currently unavailable: {policyMetaError}. Displaying the local policy copy.
+              </p>
+            ) : null}
           </header>
 
           <div className="space-y-8 text-[15px] leading-7 text-[#052424]/90">
@@ -240,9 +287,12 @@ export default function PrivacyPolicyPage({ startDemo }) {
               <h2 className="mb-2 font-head text-xl font-semibold text-[#052424]">14. Contact Us</h2>
               <p><strong>AtondaFleet</strong></p>
               <p>Attn: Privacy</p>
-              <p>[Insert street address, city, state, ZIP]</p>
-              <p>Email: [insert privacy email address]</p>
-              <p>Phone: [insert phone number, if applicable]</p>
+              <p> 8356 scenic view drive,Breinigsville PA 18031</p>
+
+              <p>info@atondafleet.com </p>
+              
+              <p>Phone: 
+                +1 (917) 753 6653</p>
             </section>
           </div>
         </section>

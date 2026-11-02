@@ -7,6 +7,7 @@ import PrivacyPolicyPage from './PrivacyPolicyPage'
 import ChatbotDemo from './ChatbotDemo'
 import { AtondaWordmark } from './atondaBrand'
 import {
+  API_BASE_URL,
   GOOGLE_MAPS_EMBED_API_KEY,
   NEW_JERSEY_CENTER,
   NEW_JERSEY_DEFAULT_ZOOM,
@@ -47,7 +48,7 @@ import {
   RainDropIcon,
   CloudsIcon,
 } from './AppIcons'
-import { LanguageContext, AccountProfileContext, useLocale, useT } from './appContexts'
+import { LanguageContext, AccountProfileContext, useLocale, useT, useTheme } from './appContexts'
 import {
   FleetPortalRail,
   AccountProfileControl,
@@ -3229,6 +3230,7 @@ function App() {
   )
   const [spendingSummary, setSpendingSummary] = useState([])
   const [summaryError, setSummaryError] = useState('')
+  const [apiHealth, setApiHealth] = useState({ status: 'checking', message: 'Checking API status…' })
 
   const fleetCount = useMemo(
     () => RESOURCE_CONFIG.reduce((n, r) => n + (resources[r.key]?.items?.length ?? 0), 0),
@@ -3239,6 +3241,24 @@ function App() {
     document.documentElement.lang = language
     localStorage.setItem('truckAppLanguage', language)
   }, [language])
+
+  const runApiHealthCheck = useCallback(async () => {
+    setApiHealth({ status: 'checking', message: 'Checking API status…' })
+    try {
+      const response = await fetch(`${API_BASE_URL}/legal/privacy-policy`)
+      if (!response.ok) {
+        setApiHealth({ status: 'offline', message: `API unavailable (${response.status}).` })
+        return
+      }
+      setApiHealth({ status: 'online', message: 'API online.' })
+    } catch {
+      setApiHealth({ status: 'offline', message: 'API unavailable (network error).' })
+    }
+  }, [])
+
+  useEffect(() => {
+    runApiHealthCheck()
+  }, [runApiHealthCheck])
 
   useEffect(() => {
     let active = true
@@ -3456,6 +3476,22 @@ function App() {
       <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
     </Routes>
+    <div className="fixed left-3 top-3 z-40 flex items-center gap-2 rounded-full border border-border-strong bg-[rgba(12,17,23,.88)] px-3 py-1.5 text-[11px] text-ink shadow-float">
+      <span
+        className={`inline-block h-2 w-2 rounded-full ${apiHealth.status === 'online' ? 'bg-green-400' : apiHealth.status === 'offline' ? 'bg-red-400' : 'bg-amber-300'}`}
+        aria-hidden="true"
+      />
+      <span>{apiHealth.message}</span>
+      {apiHealth.status === 'offline' ? (
+        <button
+          type="button"
+          className="rounded border border-border-strong px-2 py-0.5 font-head text-[10px] font-semibold uppercase tracking-wide text-muted transition hover:border-accent hover:text-ink"
+          onClick={runApiHealthCheck}
+        >
+          Retry
+        </button>
+      ) : null}
+    </div>
     {token && !PUBLIC_PATHS.includes(location.pathname) && <AccountProfileControl />}
     <ChatbotDemo token={token} />
     </AccountProfileContext>

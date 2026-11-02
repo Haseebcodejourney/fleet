@@ -1,29 +1,8 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { AtondaWordmark } from './atondaBrand'
-import { AccountProfileContext, LanguageContext, useT } from './appContexts'
+import { AccountProfileContext, LanguageContext, useT, useTheme } from './appContexts'
 import { getRailItems, getSiteCopy, isRailRouteActive } from './appShared'
 import { PlannerThemeIcon, LogoIcon, RailChevronIcon, RailItemIcon, WeatherCloudIcon, WeatherRainIcon, WeatherSunIcon } from './AppIcons'
-
-const THEME_STORAGE_KEY = 'truckAppTheme'
-const THEME_EVENT = 'truck-app-theme'
-
-function readTheme() {
-  return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
-}
-
-function useTheme() {
-  const [theme, setThemeState] = useState(readTheme)
-  useEffect(() => {
-    const sync = () => setThemeState(readTheme())
-    window.addEventListener(THEME_EVENT, sync)
-    return () => window.removeEventListener(THEME_EVENT, sync)
-  }, [])
-  const setTheme = useCallback((next) => {
-    localStorage.setItem(THEME_STORAGE_KEY, next)
-    window.dispatchEvent(new Event(THEME_EVENT))
-  }, [])
-  return [theme, setTheme]
-}
 
 function ThemeToggle({ compact }) {
   const [theme, setTheme] = useTheme()

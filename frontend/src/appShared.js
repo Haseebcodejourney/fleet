@@ -4,7 +4,7 @@ import usStatesTopo from 'us-atlas/states-10m.json'
 import heroVideo from './assets/Hailuo_Video_A cinematic realistic fleet of_554063152114913281.mp4'
 import { translate } from './i18n'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://fleet-api-tkapesa.onrender.com'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 export const GOOGLE_MAPS_EMBED_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY ?? ''
 export const NEW_JERSEY_CENTER = { lat: 40.0583, lng: -74.4057 }
 export const NEW_JERSEY_DEFAULT_ZOOM = 8

@@ -1,6 +1,5 @@
 import { SITE_KNOWLEDGE } from './chatKnowledge'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://fleet-api-tkapesa.onrender.com'
+import { API_BASE_URL } from './appShared'
 
 const STOP = new Set([
   'a', 'an', 'the', 'is', 'are', 'was', 'were', 'what', 'whats', 'how', 'do', 'does', 'can', 'could',

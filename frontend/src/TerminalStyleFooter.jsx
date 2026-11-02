@@ -50,6 +50,8 @@ const SOCIALS = [
 ]
 
 const FOOTER_BG = '#052623'
+const FOOTER_PHONE = '+ 917 753 6663'
+const FOOTER_PHONE_HREF = 'tel:+9177536663'
 
 /** Terminal Industries top edge: high shoulders, recessed center cradle */
 function FooterNotchEdge() {
@@ -276,8 +278,8 @@ export default function TerminalStyleFooter() {
                 <a href="#contact" className="block text-[15px] text-white/85 transition hover:text-white">
                   Ready for your fleet of the future?
                 </a>
-                <a href={BRAND.phoneHref} className="mt-2 block text-[15px] text-white transition hover:text-[#FF4B2B]">
-                  {BRAND.phone}
+                <a href={FOOTER_PHONE_HREF} className="mt-2 block text-[15px] text-white transition hover:text-[#FF4B2B]">
+                  {FOOTER_PHONE}
                 </a>
                 <a href={`mailto:${BRAND.email}`} className="mt-2 block text-[14px] text-white/55 transition hover:text-white">
                   {BRAND.email}
