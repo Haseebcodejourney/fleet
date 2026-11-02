@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         value: sqlite:///./truck_app.db
+      - key: GOOGLE_CLIENT_ID
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

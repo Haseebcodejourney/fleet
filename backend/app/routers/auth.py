@@ -15,6 +15,7 @@ from app.schemas.user import (
     VerifyRegistrationCodeRequest,
 )
 from app.core.security import hash_password, verify_password, create_access_token
+from app.core.config import settings
 from app.dependencies import get_current_user
 from app.notifications import notify_webhook
 from app.notifications import send_login_code_email
@@ -241,6 +242,12 @@ def verify_registration_code(payload: VerifyRegistrationCodeRequest, db: Session
 
 @router.post("/google-login")
 def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured",
+        )
+
     # Verify Google ID token via Google's tokeninfo endpoint
     token = payload.id_token
     try:
@@ -253,10 +260,12 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     email = info.get("email")
     email_verified = info.get("email_verified") in ("true", True)
     sub = info.get("sub")
-    name = info.get("name") or email.split("@")[0]
 
-    if not email or not email_verified:
-        raise HTTPException(status_code=400, detail="Google account email not verified")
+    if info.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=400, detail="Google ID token audience mismatch")
+    if not email or not sub or not email_verified:
+        raise HTTPException(status_code=400, detail="Google account email is not verified")
+    name = info.get("name") or email.split("@")[0]
 
     user = db.query(User).filter(User.email == email).first()
     created = False
@@ -291,13 +300,19 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
 
     try:
         sent = send_login_code_email(user.email, user.full_name, code)
-        if not sent:
-            notify_webhook({"type": "login_code", "email": user.email, "code": code})
     except Exception:
-        try:
-            notify_webhook({"type": "login_code", "email": user.email, "code": code})
-        except Exception:
-            pass
+        sent = False
+    if not sent:
+        sent = notify_webhook({"type": "login_code", "email": user.email, "code": code})
+    if not sent:
+        user.login_code = None
+        user.login_code_expires = None
+        db.add(user)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Sign-in code could not be delivered. Contact the administrator.",
+        )
 
     return {"status": "code_sent", "created": created, "email": user.email}
 

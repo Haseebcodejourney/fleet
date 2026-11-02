@@ -4,7 +4,7 @@ import { RESOURCE_CONFIG, DEFAULT_REGISTER, DEFAULT_LOGIN, DEFAULT_RESOURCE_STAT
 
 export function useAppController() {
   const navigate = useNavigate()
-  const [token, setToken] = useState(() => localStorage.getItem('truckAppToken') ?? '')
+  const [token, setToken] = useState(() => localStorage.getItem('truckAppToken') ?? sessionStorage.getItem('truckAppToken') ?? '')
   const [accountProfile, setAccountProfile] = useState(null)
   const [accountProfileStatus, setAccountProfileStatus] = useState('idle')
   const [accountProfileError, setAccountProfileError] = useState('')
@@ -15,6 +15,9 @@ export function useAppController() {
   const [registrationEmail, setRegistrationEmail] = useState(() => sessionStorage.getItem('registrationEmail') ?? '')
   const [registrationCode, setRegistrationCode] = useState('')
   const [loginForm, setLoginForm] = useState(DEFAULT_LOGIN)
+  const [rememberMe, setRememberMe] = useState(() => !sessionStorage.getItem('truckAppToken'))
+  const [googleLoginEmail, setGoogleLoginEmail] = useState('')
+  const [googleLoginCode, setGoogleLoginCode] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
   const demoLoading = false
@@ -81,13 +84,17 @@ export function useAppController() {
   const saveToken = useCallback((t) => {
     if (!t) {
       localStorage.removeItem('truckAppToken')
+      sessionStorage.removeItem('truckAppToken')
       sessionStorage.removeItem('truckAppDemoSession')
       setIsDemoSession(false)
       setToken('')
       return
     }
-    localStorage.setItem('truckAppToken', t); setToken(t)
-  }, [])
+    localStorage.removeItem('truckAppToken')
+    sessionStorage.removeItem('truckAppToken')
+    ;(rememberMe ? localStorage : sessionStorage).setItem('truckAppToken', t)
+    setToken(t)
+  }, [rememberMe])
 
   const updRes = useCallback((key, partial) => {
     setResources((c) => ({ ...c, [key]: { ...c[key], ...partial } }))
@@ -179,17 +186,47 @@ export function useAppController() {
     finally { setAuthLoading(false) }
   }
 
+  async function completeLogin(accessToken) {
+    const profile = await apiRequest('/auth/me', { token: accessToken })
+    setAccountProfile(profile)
+    setAccountProfileStatus('ready')
+    sessionStorage.removeItem('truckAppDemoSession'); setIsDemoSession(false)
+    saveToken(accessToken); setAuthMessage('Login successful.')
+    navigate(profile.is_admin ? '/admin' : '/portal')
+    if (!profile.is_admin) await refreshAllResources()
+  }
+
   async function handleLogin(e) {
     e.preventDefault(); setAuthLoading(true); setAuthMessage('')
     try {
       const data = await apiRequest('/auth/login', { method: 'POST', body: loginForm })
-      const profile = await apiRequest('/auth/me', { token: data.access_token })
-      setAccountProfile(profile)
-      setAccountProfileStatus('ready')
-      sessionStorage.removeItem('truckAppDemoSession'); setIsDemoSession(false)
-      saveToken(data.access_token); setAuthMessage('Login successful.')
-      navigate(profile.is_admin ? '/admin' : '/portal')
-      if (!profile.is_admin) await refreshAllResources()
+      await completeLogin(data.access_token)
+    } catch (err) { setAuthMessage(err.message) }
+    finally { setAuthLoading(false) }
+  }
+
+  async function handleGoogleLogin(idToken) {
+    setAuthLoading(true); setAuthMessage('')
+    try {
+      const result = await apiRequest('/auth/google-login', {
+        method: 'POST',
+        body: { id_token: idToken },
+      })
+      setGoogleLoginEmail(result.email)
+      setGoogleLoginCode('')
+      setAuthMessage('Enter the verification code sent to your email.')
+    } catch (err) { setAuthMessage(err.message) }
+    finally { setAuthLoading(false) }
+  }
+
+  async function handleVerifyGoogleLogin(e) {
+    e.preventDefault(); setAuthLoading(true); setAuthMessage('')
+    try {
+      const data = await apiRequest('/auth/verify-login-code', {
+        method: 'POST',
+        body: { email: googleLoginEmail, code: googleLoginCode.trim() },
+      })
+      await completeLogin(data.access_token)
     } catch (err) { setAuthMessage(err.message) }
     finally { setAuthLoading(false) }
   }
@@ -216,8 +253,10 @@ export function useAppController() {
 
   return {
     token, accountProfile, accountProfileStatus, accountProfileError, isDemoSession, language, setLanguage,
-    loginForm, setLoginForm, registerForm, setRegisterForm, registrationEmail, registrationCode,
-    setRegistrationEmail, setRegistrationCode, authMessage, authLoading, demoLoading, resources,
+    loginForm, setLoginForm, rememberMe, setRememberMe, googleLoginEmail, setGoogleLoginEmail,
+    googleLoginCode, setGoogleLoginCode, handleGoogleLogin, handleVerifyGoogleLogin,
+    registerForm, setRegisterForm, registrationEmail, registrationCode,
+    setRegistrationEmail, setRegistrationCode, authMessage, setAuthMessage, authLoading, demoLoading, resources,
     fetchResource, refreshAllResources, handleRegister, handleVerifyRegistration,
     handleResendRegistrationCode, handleLogin, handleLogout, portalProps, startDemo,
   }
