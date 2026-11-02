@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -54,6 +55,12 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="company_name is required for company accounts",
         )
+    company_name = payload.company_name.strip() if payload.company_name else None
+    if payload.account_type == AccountType.company and not company_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="company_name is required for company accounts",
+        )
 
     # basic password strength check
     if len(payload.password) < 8 or not re.search(r"[A-Za-z]", payload.password) or not re.search(r"[0-9]", payload.password):
@@ -65,47 +72,59 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         full_name=payload.full_name,
         hashed_password=hash_password(payload.password),
         account_type=payload.account_type,
-        company_name=payload.company_name,
+        company_name=company_name,
         is_active=False,
         email_verification_token=verification_code,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
 
     if payload.account_type == AccountType.company:
-        company_name = payload.company_name or user.company_name or f"company-{user.id}"
-        company = Company(name=company_name, owner_user_id=user.id)
-        db.add(company)
-        db.commit()
-        db.refresh(company)
+        try:
+            db.flush()
+            company = Company(name=company_name, owner_user_id=user.id)
+            db.add(company)
+            db.flush()
+            user.company_id = company.id
+            user.role = UserRole.owner
+        except IntegrityError:
+            db.rollback()
+            existing = db.query(User).filter(User.email == payload.email).first()
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Email already registered",
+                )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Company name is already registered",
+            )
 
-        user.company_id = company.id
-        user.role = UserRole.owner
-        db.add(user)
+    notification = {
+        "type": "registration_code",
+        "email": user.email,
+        "full_name": user.full_name,
+        "code": verification_code,
+    }
+    delivered = send_registration_code_email(user.email, user.full_name, verification_code)
+    if not delivered:
+        delivered = notify_webhook(notification)
+    if not delivered:
+        user.is_active = True
+        user.email_verified = False
+        user.email_verification_token = None
+
+    try:
         db.commit()
         db.refresh(user)
-
-    # attempt to send a verification code via SMTP; fall back to webhook
-    try:
-        sent = send_registration_code_email(user.email, user.full_name, verification_code)
-        if not sent:
-            notify_webhook({
-                "type": "registration_code",
-                "email": user.email,
-                "full_name": user.full_name,
-                "code": verification_code,
-            })
-    except Exception:
-        try:
-            notify_webhook({
-                "type": "registration_code",
-                "email": user.email,
-                "full_name": user.full_name,
-                "code": verification_code,
-            })
-        except Exception:
-            pass
+    except IntegrityError:
+        db.rollback()
+        existing = db.query(User).filter(User.email == payload.email).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email already registered",
+            )
+        raise
 
     return user
 
@@ -184,17 +203,19 @@ def resend_verification(
         db.commit()
         db.refresh(user)
 
-    try:
-        sent = send_registration_code_email(user.email, user.full_name, user.email_verification_token)
-        if not sent:
-            notify_webhook({
-                "type": "registration_code",
-                "email": user.email,
-                "full_name": user.full_name,
-                "code": user.email_verification_token,
-            })
-    except Exception:
-        pass
+    delivered = send_registration_code_email(user.email, user.full_name, user.email_verification_token)
+    if not delivered:
+        delivered = notify_webhook({
+            "type": "registration_code",
+            "email": user.email,
+            "full_name": user.full_name,
+            "code": user.email_verification_token,
+        })
+    if not delivered:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Verification code could not be sent. Contact the administrator to configure email delivery.",
+        )
 
     _resend_last_sent[target_email] = now
     return {"status": "sent"}

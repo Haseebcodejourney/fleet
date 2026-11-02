@@ -262,6 +262,32 @@ html.theme-light .leaflet-container {
     height: 0;
   }
 
+  .fleet-manager-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+  }
+
+  .fleet-manager-scroll::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+  }
+
+  .fleet-manager-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .fleet-manager-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.45);
+    background-clip: padding-box;
+  }
+
+  .fleet-manager-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.7);
+    background-clip: padding-box;
+  }
+
   a {
     color: inherit;
     text-decoration: none;
@@ -493,4 +519,3 @@ html.theme-light .leaflet-container {
   bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
   right: max(1.5rem, env(safe-area-inset-right, 0px));
 }
-

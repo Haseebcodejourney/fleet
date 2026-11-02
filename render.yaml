@@ -14,3 +14,15 @@ services:
         generateValue: true
       - key: DATABASE_URL
         value: sqlite:///./truck_app.db
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: NOTIFIER_WEBHOOK_URL
+        sync: false

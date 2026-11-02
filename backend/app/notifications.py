@@ -10,15 +10,17 @@ from app.core.config import settings
 logger = logging.getLogger("notifications")
 
 
-def notify_webhook(payload: dict[str, Any]) -> None:
+def notify_webhook(payload: dict[str, Any]) -> bool:
     url = settings.NOTIFIER_WEBHOOK_URL
     if not url:
-        return
+        return False
     try:
         resp = httpx.post(url, json=payload, timeout=5.0)
         resp.raise_for_status()
+        return True
     except Exception:
         logger.exception("Failed to send webhook notification")
+        return False
 
 
 def send_verification_email(email: str, full_name: str, token: str) -> bool:
