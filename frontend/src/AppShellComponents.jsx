@@ -1,11 +1,12 @@
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { useContext, useState } from 'react'
 import { AtondaWordmark } from './atondaBrand'
-import { AccountProfileContext, LanguageContext, useT, useTheme } from './appContexts'
+import { AccountProfileContext, LanguageContext, useT } from './appContexts'
 import { getRailItems, getSiteCopy, isRailRouteActive } from './appShared'
 import { PlannerThemeIcon, LogoIcon, RailChevronIcon, RailItemIcon, WeatherCloudIcon, WeatherRainIcon, WeatherSunIcon } from './AppIcons'
+import { useAppTheme } from './useAppTheme'
 
 function ThemeToggle({ compact }) {
-  const [theme, setTheme] = useTheme()
+  const [theme, setTheme] = useAppTheme()
   const t = useT()
   const isLight = theme === 'light'
   const label = t(isLight ? 'Dark mode' : 'Light mode')

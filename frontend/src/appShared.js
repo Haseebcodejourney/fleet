@@ -6,6 +6,7 @@ import { translate } from './i18n'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 export const GOOGLE_MAPS_EMBED_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY ?? ''
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
 export const NEW_JERSEY_CENTER = { lat: 40.0583, lng: -74.4057 }
 export const NEW_JERSEY_DEFAULT_ZOOM = 8
 export const USA_CENTER = { lat: 39.8283, lng: -98.5795 }

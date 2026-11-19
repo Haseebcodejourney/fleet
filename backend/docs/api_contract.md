@@ -46,3 +46,9 @@ Notes
 - Use `GET` polling or WebSocket for real-time alerts and telemetry map updates.
 - For map display, use `telemetry_history` for playback and `alerts` for annotations.
 - Respect `company_id` scoping: API returns company-scoped results for authenticated users.
+
+Google Sign-In
+- Set the same Google OAuth Web client ID as `VITE_GOOGLE_CLIENT_ID` in the frontend and `GOOGLE_CLIENT_ID` in the backend.
+- Register the frontend's local and production origins in the Google OAuth client.
+- `POST /auth/google-login` verifies the ID token audience, then emails a one-time code; `POST /auth/verify-login-code` completes sign-in.
+- Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`) or `NOTIFIER_WEBHOOK_URL` for code delivery. Store provider credentials in deployment secrets, not source files.

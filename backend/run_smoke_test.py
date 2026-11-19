@@ -57,28 +57,39 @@ except Exception as e:
     print(f"DB Read failed: {e}")
     exit(1)
 
-# 4) POST to /auth/verify-registration-code with email + code
-verify_url = "http://127.0.0.1:8000/auth/verify-registration-code"
-verify_data = {
-    "email": email,
-    "code": token
-}
-verify_req_data = json.dumps(verify_data).encode('utf-8')
-verify_req = urllib.request.Request(
-    verify_url,
-    data=verify_req_data,
+# 4) verify by code when delivery is configured; otherwise confirm immediate login.
+if token:
+    verify_url = "http://127.0.0.1:8000/auth/verify-registration-code"
+    verify_data = {"email": email, "code": token}
+    verify_req = urllib.request.Request(
+        verify_url,
+        data=json.dumps(verify_data).encode('utf-8'),
+        headers={'Content-Type': 'application/json'}
+    )
+    print("Verifying registration...")
+    try:
+        with urllib.request.urlopen(verify_req) as resp:
+            print(f"Verify Status Code: {resp.status}")
+            print(f"Verify Response: {json.loads(resp.read().decode('utf-8'))}")
+    except Exception as e:
+        print(f"Verify failed: {e}")
+        exit(1)
+elif not reg_body.get("is_active"):
+    print("Registration is inactive but has no verification token.")
+    exit(1)
+else:
+    print("No email delivery channel is configured; registration is active without verification.")
+
+login_url = "http://127.0.0.1:8000/auth/login"
+login_req = urllib.request.Request(
+    login_url,
+    data=json.dumps({"email": email, "password": password}).encode('utf-8'),
     headers={'Content-Type': 'application/json'}
 )
-
-print("Verifying registration... ")
 try:
-    with urllib.request.urlopen(verify_req) as resp:
-        verify_status = resp.status
-        verify_body = json.loads(resp.read().decode('utf-8'))
-        print(f"Verify Status Code: {verify_status}")
-        print(f"Verify Response: {verify_body}")
-        
-    print("Flow passed successfully!")
+    with urllib.request.urlopen(login_req) as resp:
+        print(f"Login Status Code: {resp.status}")
+        print("Flow passed successfully!")
 except Exception as e:
-    print(f"Verify failed: {e}")
+    print(f"Login failed: {e}")
     exit(1)

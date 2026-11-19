@@ -9,6 +9,8 @@ from app.core.crypto import validate_credentials_encryption_key
 from app.core.security import hash_password
 from app.models.user import AccountType, User
 from app.routers import (
+    auth,
+    admin,
     trucks,
     drivers,
     trips,
@@ -101,6 +103,8 @@ async def start_background_tasks():
     asyncio.create_task(start_expiry_checker())
 
 
+app.include_router(auth.router)
+app.include_router(admin.router)
 app.include_router(trucks.router)
 app.include_router(drivers.router)
 app.include_router(trips.router)

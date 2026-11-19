@@ -3,6 +3,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     SECRET_KEY: str = "change-this-to-a-long-random-secret-key"
+    GOOGLE_CLIENT_ID: str | None = None
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     DATABASE_URL: str = "sqlite:///./truck_app.db"
     NOTIFIER_WEBHOOK_URL: str | None = None

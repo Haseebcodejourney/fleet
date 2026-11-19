@@ -1,4 +1,6 @@
 from app.routers import (
+	auth,
+	admin,
 	trucks,
 	drivers,
 	trips,
@@ -16,6 +18,8 @@ from app.routers import (
 )
 
 __all__ = [
+	"auth",
+	"admin",
 	"trucks",
 	"drivers",
 	"trips",
