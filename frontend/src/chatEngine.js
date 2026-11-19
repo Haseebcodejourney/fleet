@@ -169,15 +169,68 @@ export function suggestions(snapshot) {
   ]
 }
 
+function currentPageKnowledge() {
+  if (typeof document === 'undefined') return []
+  const root = document.querySelector('main') || document.getElementById('root')
+  if (!root) return []
+
+  const content = root.cloneNode(true)
+  content.querySelectorAll(
+    'script, style, nav, footer, [aria-label="Atonda AI chatbot"], [aria-label="Open Atonda AI chatbot"]',
+  ).forEach((node) => node.remove())
+
+  const sections = Array.from(content.querySelectorAll('section, article'))
+    .filter((node) => !node.parentElement.closest('section, article'))
+  const blocks = sections.length ? sections : [content]
+
+  return blocks.slice(0, 40).flatMap((node, index) => {
+    const text = String(node.innerText || node.textContent || '').replace(/\s+/g, ' ').trim()
+    if (text.length < 50) return []
+    const heading = node.querySelector('h1, h2, h3, h4')?.textContent?.trim() || ''
+    return [{
+      id: `current-page-${index}`,
+      topic: 'current page',
+      terms: [heading, window.location.pathname].filter(Boolean),
+      text,
+    }]
+  })
+}
+
+function knowledgeTokens(text) {
+  return tokens(text).map((word) => {
+    if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`
+    if (word.endsWith('ing') && word.length > 5) return word.slice(0, -3)
+    if (word.endsWith('ed') && word.length > 4) return word.slice(0, -2)
+    if (word.endsWith('s') && !/(ss|us|is)$/.test(word) && word.length > 4) return word.slice(0, -1)
+    return word
+  })
+}
+
 function knowledgeAnswer(question) {
-  const query = tokens(question)
-  const ranked = SITE_KNOWLEDGE
-    .map((entry) => ({ entry, score: query.reduce((sum, word) => sum + (entry.text.toLowerCase().includes(word) ? (word.length > 4 ? 2 : 1) : 0), 0) }))
+  const query = [...new Set(knowledgeTokens(question).filter((word) => word.length > 2))]
+  if (!query.length) return ''
+
+  const entries = [...SITE_KNOWLEDGE, ...currentPageKnowledge()]
+  const ranked = entries
+    .map((entry) => {
+      const textWords = new Set(knowledgeTokens(entry.text))
+      const termWords = new Set(knowledgeTokens([entry.id, entry.topic, ...(entry.terms || [])].join(' ')))
+      const phraseMatches = (entry.terms || []).filter((term) => {
+        const normalizedTerm = knowledgeTokens(term).join(' ')
+        return normalizedTerm.length > 0 && question.toLowerCase().includes(normalizedTerm)
+      }).length
+      const score = query.reduce((sum, word) => {
+        if (termWords.has(word)) return sum + 3
+        if (textWords.has(word)) return sum + 1
+        return sum
+      }, phraseMatches * 4)
+      return { entry, score }
+    })
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
-  if (!ranked.length || ranked[0].score < 2) return ''
+  if (!ranked.length || ranked[0].score < 3) return ''
   const best = ranked[0].entry.text
-  const second = ranked[1] && ranked[1].score >= ranked[0].score - 1 && ranked[1].entry.topic !== ranked[0].entry.topic
+  const second = ranked[1] && ranked[1].score >= ranked[0].score - 2 && ranked[1].entry.topic !== ranked[0].entry.topic
     ? ranked[1].entry.text
     : ''
   return second ? `${best}\n\n${second}` : best
@@ -671,6 +724,13 @@ function helpText(snapshot) {
   return 'Ask what AtondaFleet does, how it differs from a TMS, what ROI to expect, how implementation works, how to request a demo, or what is inside the portal. Sign in if you want answers from your own fleet data.'
 }
 
+function notFoundText(snapshot) {
+  if (snapshot?.signedIn) {
+    return 'I could not find that in the site content or your account data. Try asking about a site feature, driver, truck, trip, alert, or compliance record.'
+  }
+  return 'I could not find that in the site content I can access. Ask about AtondaFleet, its features, pricing, privacy policy, or contact options, or email hello@atondafleet.com.'
+}
+
 export function answerFromSite(question, snapshot) {
   const clean = String(question || '').trim()
   if (!clean) return helpText(snapshot)
@@ -682,6 +742,24 @@ export function answerFromSite(question, snapshot) {
 
   if (specific) return specific
 
+  const asksAboutSiteFeatures = /\b(?:feature|features|module|modules|product|platform|site|website|faq|policy|privacy|contact|demo)\b/i.test(clean)
+  const asksAboutDataPractices =
+    /\b(?:privacy|policy|collect(?:ed|ion)?|store(?:d|s)?|share(?:d|s)?|retain(?:ed|s)?|retention|delete|personal information|security)\b/i.test(clean) ||
+    /\b(?:use|used|sharing)\b.*\b(?:my )?(?:data|information)\b/i.test(clean)
+  const asksForAccountData =
+    !asksAboutDataPractices && (
+      /\b(?:my|our|in my fleet|in our fleet)\b/i.test(clean) ||
+      (!asksAboutSiteFeatures && /\b(?:who|which)\b.*\b(?:driver|truck|vehicle|trip|alert|risk|route|license|fault|ifta)\b/i.test(clean)) ||
+      /\b(?:who|which|how many|list|show|find)\b.*\b(?:expiring|expired|overdue|open alerts?|high risk|dangerous|available|idle|maintenance|mileage|license|fault|ifta|spending)\b/i.test(clean) ||
+      /\bhow many\b.*\b(?:drivers?|trucks?|vehicles?|trips?|alerts?)\b/i.test(clean)
+    )
+  if (asksForAccountData && intent.score > 0) {
+    return snapshot?.signedIn ? HANDLERS[intent.id](snapshot, clean) : signedOutFleetAnswer()
+  }
+
+  const fromSite = knowledgeAnswer(clean)
+  if (fromSite) return fromSite
+
   if (intent.score > 0 && productScore === 0) {
     if (!snapshot?.signedIn) return signedOutFleetAnswer()
     return HANDLERS[intent.id](snapshot, clean)
@@ -690,8 +768,6 @@ export function answerFromSite(question, snapshot) {
   const fromFacts = snapshot?.signedIn ? answerFromFacts(clean, snapshot) : ''
   if (fromFacts && productScore === 0) return fromFacts
 
-  const fromSite = knowledgeAnswer(clean)
-  if (fromSite) return fromSite
   if (snapshot?.signedIn && intent.score > 0) return HANDLERS[intent.id](snapshot, clean)
-  return helpText(snapshot)
+  return notFoundText(snapshot)
 }

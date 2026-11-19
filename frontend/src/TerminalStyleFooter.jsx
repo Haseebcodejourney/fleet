@@ -14,7 +14,7 @@ const TECH_LINKS = [
 ]
 
 const COMPANY_LINKS = [
-  { label: 'About', href: '#contact' },
+  { label: 'About', href: '/contact' },
   { label: 'Resources', href: '#faqs' },
   { label: 'Contact', href: '/contact' },
 ]
@@ -50,9 +50,6 @@ const SOCIALS = [
 ]
 
 const FOOTER_BG = '#052623'
-const FOOTER_PHONE = '+ 917 753 6663'
-const FOOTER_PHONE_HREF = 'tel:+9177536663'
-
 /** Terminal Industries top edge: high shoulders, recessed center cradle */
 function FooterNotchEdge() {
   return (
@@ -213,12 +210,12 @@ export default function TerminalStyleFooter() {
             <h2 className="text-balance text-[clamp(36px,6vw,72px)] font-semibold leading-[1.05] tracking-[-0.02em] text-white">
               The fleet of the future starts today.
             </h2>
-            <a
-              href="#contact"
+            <Link
+              to="/contact"
               className="mt-8 inline-flex items-center justify-center rounded-[6px] border border-white/25 bg-white/5 px-5 py-3 text-[12px] font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#FF4B2B]/50 hover:bg-[#FF4B2B]/10 hover:text-[#FF4B2B]"
             >
               Take charge of your fleet
-            </a>
+            </Link>
           </div>
 
           <div className="relative z-10 grid gap-12 border-t border-white/10 pt-12 lg:grid-cols-[1.1fr_1fr_1fr] lg:gap-10">
@@ -246,9 +243,15 @@ export default function TerminalStyleFooter() {
                 <ul className="space-y-3">
                   {TECH_LINKS.map((link) => (
                     <li key={`${link.label}-${link.href}`}>
-                      <a href={link.href} className="text-[14px] text-white/80 transition hover:text-white">
-                        {link.label}
-                      </a>
+                      {link.href.startsWith('/') ? (
+                        <Link to={link.href} className="text-[14px] text-white/80 transition hover:text-white">
+                          {link.label}
+                        </Link>
+                      ) : (
+                        <a href={link.href} className="text-[14px] text-white/80 transition hover:text-white">
+                          {link.label}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -275,11 +278,11 @@ export default function TerminalStyleFooter() {
             <div className="flex flex-col justify-between gap-8">
               <div>
                 <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">Reach us</p>
-                <a href="#contact" className="block text-[15px] text-white/85 transition hover:text-white">
+                <Link to="/contact" className="block text-[15px] text-white/85 transition hover:text-white">
                   Ready for your fleet of the future?
-                </a>
-                <a href={FOOTER_PHONE_HREF} className="mt-2 block text-[15px] text-white transition hover:text-[#FF4B2B]">
-                  {FOOTER_PHONE}
+                </Link>
+                <a href={BRAND.phoneHref} className="mt-2 block text-[15px] text-white transition hover:text-[#FF4B2B]">
+                  {BRAND.phone}
                 </a>
                 <a href={`mailto:${BRAND.email}`} className="mt-2 block text-[14px] text-white/55 transition hover:text-white">
                   {BRAND.email}

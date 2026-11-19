@@ -176,7 +176,9 @@ export default function ChatbotDemo({ token = '' }) {
               </div>
             ))}
             {busy ? (
-              <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-[#ffffff] px-4 py-3 text-[14px] text-[#24302e]">Checking the latest records…</div>
+              <div className="max-w-[92%] rounded-2xl rounded-bl-md bg-[#ffffff] px-4 py-3 text-[14px] text-[#24302e]">
+                {snapshot?.signedIn ? 'Searching site content and latest records…' : 'Searching site content…'}
+              </div>
             ) : null}
 
             {!busy && !gathering && messages.length <= 1 ? (
