@@ -689,11 +689,11 @@ export function AuthPage({ title, subtitle, children, message, language = 'en' }
   }
 
   return (
-    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[linear-gradient(120deg,rgba(8,12,18,.96),rgba(16,23,31,.9))] p-9">
-      <div className="relative z-10 grid w-full max-w-[960px] min-h-[610px] grid-cols-1 overflow-hidden border border-border shadow-[0_28px_80px_rgba(0,0,0,.4)] md:grid-cols-[1.03fr_0.97fr]">
-        <section className="flex flex-col justify-center bg-[rgba(12,17,23,.96)] px-7 py-11 md:px-12" aria-labelledby="auth-title">
+    <div className="relative flex min-h-svh items-center justify-center overflow-hidden bg-[linear-gradient(120deg,rgba(8,12,18,.96),rgba(16,23,31,.9))] p-4 sm:p-6 md:p-9">
+      <div className="relative z-10 grid w-full max-w-[960px] min-h-0 grid-cols-1 overflow-hidden border border-border shadow-[0_28px_80px_rgba(0,0,0,.4)] md:min-h-[610px] md:grid-cols-[1.03fr_0.97fr]">
+        <section className="flex flex-col justify-center bg-[rgba(12,17,23,.96)] px-5 py-8 sm:px-7 sm:py-10 md:px-12 md:py-11" aria-labelledby="auth-title">
           <a href="/" className="inline-flex items-center" aria-label="AtondaFleet home"><AtondaWordmark className="text-[24px]" textClass="text-ink" /></a>
-          <div className="mt-14">
+          <div className="mt-8 md:mt-14">
             <span className="font-head text-[10px] font-bold uppercase tracking-[0.14em] text-accent">{copy.authWorkspace}</span>
             <h2 id="auth-title" className="my-2.5 font-head text-[clamp(30px,3vw,40px)] font-bold leading-none text-ink">{title}</h2>
             <p className="mb-8 text-sm leading-relaxed text-body">{subtitle}</p>

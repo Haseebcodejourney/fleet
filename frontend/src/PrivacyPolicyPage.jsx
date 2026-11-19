@@ -296,7 +296,6 @@ export default function PrivacyPolicyPage({ startDemo }) {
               <h2 className="mb-2 font-head text-xl font-semibold text-[#052424]">14. Contact Us</h2>
               <p><strong>AtondaFleet</strong></p>
               <p>Attn: Privacy</p>
-              <p> 8356 scenic view drive,Breinigsville PA 18031</p>
               <p>8356 scenic view drive, Breinigsville PA 18031</p>
               <p>Email: <a className="underline" href="mailto:info@atondafleet.com">info@atondafleet.com</a></p>
               <p>Phone: <a className="underline" href="tel:+19177536653">+1 (917) 753 6653</a></p>
