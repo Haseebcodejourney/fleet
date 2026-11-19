@@ -132,20 +132,20 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
 
   return (
     <div className={`grid min-h-svh grid-cols-1 text-ink md:grid-cols-[64px_minmax(0,1fr)] ${lightTheme ? 'bg-[#e8ecf1] text-[#111827]' : 'bg-portal-deep'}`}>
-      <aside className="flex flex-col items-center gap-3 border-r border-border bg-[#0a101b] py-4">
+      <aside className="sticky top-0 z-20 flex h-14 w-full min-w-0 flex-row items-center gap-2 overflow-hidden border-b border-border bg-[#0a101b] px-2 py-1 md:static md:h-full md:w-auto md:flex-col md:gap-3 md:border-b-0 md:border-r md:px-0 md:py-4">
         <button className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-white/5 text-[#FF4B2B]" type="button" aria-label="Home" onClick={() => navigate('/')}><LogoIcon className="h-7 w-7 text-[#FF4B2B]" /></button>
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 flex-row gap-1 overflow-x-auto md:flex-col md:gap-2 md:overflow-visible">
           {getRailItems('en').slice(0, 9).map((item) => (
             <button type="button" key={item.key} className={`grid h-10 w-10 place-items-center rounded-lg transition hover:bg-white/5 ${isRailRouteActive(location.pathname, item.to) ? 'bg-accent/15 text-accent' : 'text-muted hover:text-ink'}`} aria-label={item.title} title={item.title} onClick={() => item.to && navigate(item.to)}><RailItemIcon itemKey={item.key} /></button>
           ))}
         </div>
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="flex shrink-0 flex-row gap-1 md:mt-auto md:flex-col md:gap-2">
           <button type="button" className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink" aria-label={lightTheme ? 'Use dark mode' : 'Use light mode'} title={lightTheme ? 'Use dark mode' : 'Use light mode'} onClick={toggleTheme}><PlannerThemeIcon light={lightTheme} /></button>
           <button type="button" className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink" aria-label="Compliance" title="Compliance" onClick={() => navigate('/compliance')}><RailItemIcon itemKey="support" /></button>
           <button type="button" className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink" aria-label="Logout" title="Logout" onClick={handleLogout}><RailItemIcon itemKey="logout" /></button>
         </div>
       </aside>
-      <main className="relative min-h-[50vh] md:min-h-0">
+      <main className="relative min-h-[calc(100svh-3.5rem)] md:min-h-0">
         <div ref={plannerMapElRef} className="absolute inset-0 h-full w-full" />
         {selectedDemoVehicle && (
           <article className="absolute left-4 top-4 z-10 w-64 space-y-1 rounded-xl border border-border bg-card/95 p-3 text-xs text-muted shadow-float" aria-live="polite">
@@ -783,23 +783,25 @@ export function Portal({
   }
 
   return (
-    <div className={`h-[100vh] h-svh max-h-[100vh] overflow-hidden bg-portal-deep text-ink grid ${
+    <div className={`relative h-[100vh] h-svh max-h-[100vh] overflow-hidden bg-portal-deep text-ink grid grid-cols-[minmax(0,1fr)] ${
       managerPanelOpen
-        ? 'grid-cols-[auto_400px_minmax(0,1fr)]'
-        : 'grid-cols-[auto_minmax(0,1fr)]'
+        ? 'md:grid-cols-[auto_400px_minmax(0,1fr)]'
+        : 'md:grid-cols-[auto_minmax(0,1fr)]'
     }`}>
-      <FleetPortalRail
-        railCollapsed={railCollapsed}
-        setRailCollapsed={setRailCollapsed}
-        railItems={railItems}
-        currentPath={location.pathname}
-        navigate={navigate}
-        handleLogout={handleLogout}
-      />
+      <div className="hidden md:block">
+        <FleetPortalRail
+          railCollapsed={railCollapsed}
+          setRailCollapsed={setRailCollapsed}
+          railItems={railItems}
+          currentPath={location.pathname}
+          navigate={navigate}
+          handleLogout={handleLogout}
+        />
+      </div>
 
       {managerPanelOpen ? (
-      <section className="relative flex h-full min-h-0 w-[400px] min-w-[400px] max-w-[400px] shrink-0 flex-col overflow-hidden border-r border-border bg-[linear-gradient(180deg,#121826_0%,#0d1320_100%)]">
-        <header className="shrink-0 space-y-4 border-b border-border/80 bg-[#121826] px-4 py-4">
+      <section className="absolute inset-0 z-30 flex h-full min-h-0 w-full min-w-0 max-w-full shrink-0 flex-col overflow-hidden border-r border-border bg-[linear-gradient(180deg,#121826_0%,#0d1320_100%)] md:relative md:inset-auto md:z-auto md:w-[400px] md:min-w-[400px] md:max-w-[400px]">
+        <header className="shrink-0 space-y-4 border-b border-border/80 bg-[#121826] px-4 pb-4 pt-16 md:py-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">Fleet Manager</p>
@@ -850,6 +852,25 @@ export function Portal({
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/history')}>History</button>
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/drivers')}>Profile</button>
           </div>
+          <nav className="flex gap-1 overflow-x-auto md:hidden" aria-label="Fleet navigation">
+            {railItems.map((item) => {
+              const isActive = Boolean(item.to) && isRailRouteActive(location.pathname, item.to)
+              return (
+                <button
+                  type="button"
+                  key={item.key}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 font-head text-[11px] font-semibold transition ${
+                    isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => item.to && navigate(item.to)}
+                >
+                  <span className="grid h-4 w-4 place-items-center"><RailItemIcon itemKey={item.key} /></span>
+                  {item.title}
+                </button>
+              )
+            })}
+          </nav>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
@@ -1124,8 +1145,8 @@ export function Portal({
       ) : null}
 
       <section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0d1218]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#121826]/95 py-3 pl-4 pr-16 backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#121826]/95 py-3 pl-3 pr-16 backdrop-blur-md sm:pl-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {!managerPanelOpen && (
               <button
                 type="button"
@@ -1141,7 +1162,7 @@ export function Portal({
               {mapTrucks.length} selected unit live · {localTrucks.length} company trucks
             </span>
           </div>
-          <div className="flex flex-nowrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button type="button" className="rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={() => truckResource && fetchResource(truckResource)} disabled={!token || !truckResource}>Refresh vehicles</button>
             <button type="button" className="rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={refreshAllResources} disabled={!token}>Sync all</button>
             <button type="button" className="rounded-xl border border-transparent bg-[#FF4B2B] px-3 py-2 font-head text-xs font-semibold text-white transition hover:bg-[#ff6a4d]" onClick={handleShareLocation} disabled={!selectedTruck}>Share location</button>
