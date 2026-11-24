@@ -82,7 +82,7 @@ export const SITE_KNOWLEDGE = [
     id: 'portal-map',
     topic: 'portal',
     terms: ['portal', 'dashboard', 'fleet view', 'fleet manager', 'menu', 'pages', 'eld', 'hours of service', 'hos'],
-    text: 'The signed-in portal includes:\n• **Fleet View** and **Fleet Manager**\n• **Drivers** and **Vehicles**\n• **Hours of Service** and **Vehicle Health**\n• **Safety**, **IFTA Mileage**, and **Alerts**\n• **History**, **Routes**, and **Cameras**\n• **ELD Integrations** and **Fleet Compliance**\n\n**Vehicles** store plate, make, model, year, and capacity.\n**Drivers** store license class, expiry, and truck assignment.\n**History** combines trips, maintenance, and IFTA.\n**ELD Integrations** connect a provider or a sandbox and sync hours, faults, DVIRs, safety events, and mileage.',
+    text: 'The signed-in portal includes:\n• **Fleet View** and **Fleet Manager**\n• **Drivers**, **Vehicles**, and **Routes**\n• **Hours of Service**, **Vehicle Health**, **Safety**, **IFTA Mileage**, **Alerts**, **History**, and **ELD Integrations** under **More**\n• **Fleet Compliance**\n\nSelect a vehicle in Fleet View and choose **View cameras** to open its camera section. Camera feeds are unavailable until a camera provider is connected.\n\n**Vehicles** store plate, make, model, year, and capacity.\n**Drivers** store license class, expiry, and truck assignment.\n**History** combines trips, maintenance, and IFTA.\n**ELD Integrations** connect a provider or a sandbox and sync hours, faults, DVIRs, safety events, and mileage.',
   },
   {
     id: 'pricing',

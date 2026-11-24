@@ -1,11 +1,11 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { AtondaWordmark } from './atondaBrand'
 import { AccountProfileContext, LanguageContext, useT } from './appContexts'
-import { getRailItems, getSiteCopy, isRailRouteActive } from './appShared'
+import { getRailSections, getSiteCopy, isRailRouteActive } from './appShared'
 import { PlannerThemeIcon, LogoIcon, RailChevronIcon, RailItemIcon, WeatherCloudIcon, WeatherRainIcon, WeatherSunIcon } from './AppIcons'
 import { useAppTheme } from './useAppTheme'
 
-function ThemeToggle({ compact }) {
+function ThemeToggle() {
   const [theme, setTheme] = useAppTheme()
   const t = useT()
   const isLight = theme === 'light'
@@ -13,144 +13,194 @@ function ThemeToggle({ compact }) {
   return (
     <button
       type="button"
-      className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
-        compact ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
-      }`}
+      className="flex h-9 w-9 items-center justify-center rounded text-muted transition hover:bg-white/5 hover:text-ink"
       title={label}
       aria-label={label}
       onClick={() => setTheme(isLight ? 'dark' : 'light')}
     >
-      <span className="grid h-5 w-5 shrink-0 place-items-center"><PlannerThemeIcon light={!isLight} /></span>
-      {!compact && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{label}</span>}
+      <span className="grid h-4 w-4 shrink-0 place-items-center [&_svg]:h-4 [&_svg]:w-4"><PlannerThemeIcon light={!isLight} /></span>
     </button>
   )
 }
 
 export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout }) {
-  const { language, setLanguage } = useContext(LanguageContext)
+  const { language } = useContext(LanguageContext)
   const t = useT()
   const copy = getSiteCopy(language)
-  const railItems = getRailItems(language)
+  const { primary, more } = getRailSections(language)
+  const [moreOpen, setMoreOpen] = useState(() => more.some((item) => isRailRouteActive(currentPath, item.to)))
+
+  function renderRailItem(item) {
+    const isActive = isRailRouteActive(currentPath, item.to)
+    const isManager = item.key === 'fleet-manager'
+    return (
+      <button
+        type="button"
+        key={item.key}
+        className={`flex shrink-0 items-center rounded text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+          railCollapsed
+            ? `h-9 w-9 justify-center ${isActive ? 'bg-white/10 text-accent' : isManager ? 'bg-accent/10 text-accent hover:bg-accent/20' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+            : `h-9 w-full gap-3 border-l-2 px-2.5 ${isActive ? 'border-accent bg-white/[0.08] text-ink' : isManager ? 'border-accent/50 bg-accent/10 text-ink hover:border-accent hover:bg-accent/20' : 'border-transparent text-muted hover:bg-white/5 hover:text-ink'}`
+        }`}
+        title={item.title}
+        aria-label={item.title}
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => navigate(item.to)}
+      >
+        <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center [&_svg]:h-[18px] [&_svg]:w-[18px] ${isActive || isManager ? 'text-accent' : ''}`}><RailItemIcon itemKey={item.key} /></span>
+        {!railCollapsed && <span className={`truncate text-[13px] ${isActive || isManager ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>}
+      </button>
+    )
+  }
 
   return (
     <aside
-      className={`flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[linear-gradient(180deg,#0f1727_0%,#0a101b_100%)] ${
-        railCollapsed ? 'w-[72px]' : 'w-[240px]'
+      className={`fleet-portal-rail flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[#171717] ${
+        railCollapsed ? 'w-[64px]' : 'w-[208px]'
       }`}
     >
-      {railCollapsed ? (
-        <div className="flex flex-col items-center gap-3 px-2 py-3">
-          <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-white/5 text-[#FF4B2B] transition hover:border-border-strong" aria-label="Home" onClick={() => navigate('/')}>
-            <LogoIcon className="h-7 w-7 text-[#FF4B2B]" />
+      <div className={`flex shrink-0 items-center border-b border-border ${railCollapsed ? 'flex-col gap-2 px-2 py-3' : 'h-[64px] gap-2 px-4'}`}>
+        {railCollapsed ? (
+          <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded text-[#FF4B2B] transition hover:bg-white/5" aria-label="Home" onClick={() => navigate('/')}>
+            <LogoIcon className="h-6 w-6 text-[#FF4B2B]" />
           </button>
-          <button
-            type="button"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-ink transition hover:bg-white/10"
-            aria-label="Expand sidebar"
-            onClick={() => setRailCollapsed(false)}
-          >
-            <RailChevronIcon collapsed />
-          </button>
-        </div>
-      ) : (
-        <div className="flex shrink-0 items-center gap-2 border-b border-border/80 px-3 py-3">
-          <button type="button" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg px-1 py-1 text-left transition hover:bg-white/5" aria-label="Home" onClick={() => navigate('/')}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-[#FF4B2B]">
-              <LogoIcon className="h-5 w-5 text-[#FF4B2B]" />
-            </span>
+        ) : (
+          <button type="button" className="flex min-w-0 flex-1 items-center text-left" aria-label="Home" onClick={() => navigate('/')}>
             <AtondaWordmark className="min-w-0 text-[15px]" textClass="text-ink" />
           </button>
-          <button
-            type="button"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-white/5 text-muted transition hover:bg-white/10 hover:text-ink"
-            aria-label="Collapse sidebar"
-            onClick={() => setRailCollapsed(true)}
-          >
-            <RailChevronIcon collapsed={false} />
-          </button>
-        </div>
-      )}
-
-      <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${railCollapsed ? 'items-center gap-1 px-2 py-2' : 'gap-0.5 px-2.5 py-3'}`} aria-label="Fleet navigation">
-        {railItems.map((item) => {
-          const isActive = Boolean(item.to) && isRailRouteActive(currentPath, item.to)
-          return (
-            <button
-              type="button"
-              key={item.key}
-              className={`flex items-center rounded-lg text-left transition ${
-                railCollapsed
-                  ? `h-10 w-10 justify-center ${isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'}`
-                  : `h-10 w-full gap-3 px-2.5 ${isActive ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'}`
-              }`}
-              title={item.title}
-              aria-label={item.title}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => item.to && navigate(item.to)}
-            >
-              <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey={item.key} /></span>
-              {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{item.title}</span>}
-            </button>
-          )
-        })}
-      </nav>
-
-      <div className={`mt-auto shrink-0 border-t border-border/80 ${railCollapsed ? 'flex flex-col items-center gap-1 px-2 py-3' : 'space-y-2 px-2.5 py-3'}`}>
-        {!railCollapsed && (
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-border bg-dark/30 p-1" aria-label={copy.language}>
-            {[
-              { code: 'en', label: 'EN' },
-              { code: 'fr', label: 'FR' },
-              { code: 'es', label: 'ES' },
-            ].map((option) => (
-              <button
-                type="button"
-                key={option.code}
-                className={`rounded-md px-1 py-1.5 font-head text-[10px] font-bold tracking-wide transition ${
-                  language === option.code ? 'bg-accent/20 text-accent' : 'text-muted hover:bg-white/5 hover:text-ink'
-                }`}
-                lang={option.code}
-                title={option.label}
-                onClick={() => setLanguage(option.code)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
         )}
-        <ThemeToggle compact={railCollapsed} />
         <button
           type="button"
-          className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
-            railCollapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
-          }`}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-white/30 bg-white/10 text-white transition hover:border-accent hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!railCollapsed}
+          onClick={() => setRailCollapsed((collapsed) => !collapsed)}
+        >
+          <RailChevronIcon collapsed={railCollapsed} />
+        </button>
+      </div>
+
+      <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${railCollapsed ? 'items-center gap-0.5 px-2 py-2' : 'gap-0.5 px-2 py-2'}`} aria-label="Fleet navigation">
+        {primary.map(renderRailItem)}
+        <button
+          type="button"
+          className={`flex h-9 shrink-0 items-center rounded text-muted transition hover:bg-white/5 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${railCollapsed ? 'w-9 justify-center' : 'w-full gap-3 px-3'}`}
+          title={t('More')}
+          aria-label={t('More')}
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((open) => !open)}
+        >
+          <span className="grid h-[18px] w-[18px] shrink-0 place-items-center"><RailItemIcon itemKey="more" /></span>
+          {!railCollapsed && <span className="text-[13px] font-medium">{t('More')}</span>}
+        </button>
+        {moreOpen && more.map(renderRailItem)}
+      </nav>
+
+      <div className={`mt-auto flex shrink-0 items-center gap-0.5 border-t border-border px-2 py-2 ${railCollapsed ? 'flex-col' : 'justify-around'}`}>
+        <ThemeToggle />
+        <button
+          type="button"
+          className="flex h-9 w-9 items-center justify-center rounded text-muted transition hover:bg-white/5 hover:text-ink"
           title={copy.compliance}
           aria-label={copy.compliance}
           onClick={() => navigate('/compliance')}
         >
-          <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey="support" /></span>
-          {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{copy.compliance}</span>}
+          <span className="grid h-4 w-4 shrink-0 place-items-center [&_svg]:h-4 [&_svg]:w-4"><RailItemIcon itemKey="support" /></span>
         </button>
         <button
           type="button"
-          className={`flex items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink ${
-            railCollapsed ? 'h-10 w-10 justify-center' : 'h-10 w-full gap-3 px-2.5'
-          }`}
+          className="flex h-9 w-9 items-center justify-center rounded text-muted transition hover:bg-white/5 hover:text-ink"
           title={t('Logout')}
           aria-label={t('Logout')}
           onClick={handleLogout}
         >
-          <span className="grid h-5 w-5 shrink-0 place-items-center"><RailItemIcon itemKey="logout" /></span>
-          {!railCollapsed && <span className="truncate font-head text-[13px] font-semibold tracking-[-0.01em]">{t('Logout')}</span>}
+          <span className="grid h-4 w-4 shrink-0 place-items-center [&_svg]:h-4 [&_svg]:w-4"><RailItemIcon itemKey="logout" /></span>
         </button>
       </div>
     </aside>
   )
 }
 
+export function LanguageControl() {
+  const { language, setLanguage } = useContext(LanguageContext)
+  const [open, setOpen] = useState(false)
+  const controlRef = useRef(null)
+  const buttonRef = useRef(null)
+  const menuId = useId()
+  const label = getSiteCopy(language).language
+  const options = [
+    { code: 'en', label: 'English' },
+    { code: 'fr', label: 'Français' },
+    { code: 'es', label: 'Español' },
+  ]
+
+  useEffect(() => {
+    if (!open) return undefined
+    function handlePointerDown(event) {
+      if (!controlRef.current?.contains(event.target)) setOpen(false)
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
+  return (
+    <div ref={controlRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="grid h-11 w-11 place-items-center rounded-full border border-border-strong bg-card text-ink shadow-[0_4px_20px_rgba(0,0,0,.12)] transition hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        title={label}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.5 9h17M3.5 15h17M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
+        </svg>
+      </button>
+      {open && (
+        <div id={menuId} className="absolute right-0 top-[calc(100%+10px)] w-44 rounded-xl border border-border-strong bg-card p-2 text-ink shadow-[0_16px_48px_rgba(0,0,0,.2)]" aria-label={label}>
+          {options.map((option) => (
+            <button
+              type="button"
+              key={option.code}
+              lang={option.code}
+              aria-pressed={language === option.code}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${language === option.code ? 'bg-accent/10 font-semibold text-accent' : 'text-ink hover:bg-white/5'}`}
+              onClick={() => {
+                setLanguage(option.code)
+                setOpen(false)
+                buttonRef.current?.focus()
+              }}
+            >
+              {option.label}
+              {language === option.code && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AccountProfileControl() {
   const { profile, status, error } = useContext(AccountProfileContext)
   const [open, setOpen] = useState(false)
+  const controlRef = useRef(null)
+  const buttonRef = useRef(null)
   const isCompany = profile?.account_type === 'company'
   const profileName = status === 'ready'
     ? isCompany
@@ -159,11 +209,31 @@ export function AccountProfileControl() {
     : status === 'error' ? 'Profile unavailable' : 'Loading account'
   const profileInitial = profileName.trim().charAt(0).toUpperCase() || 'A'
 
+  useEffect(() => {
+    if (!open) return undefined
+    function handlePointerDown(event) {
+      if (!controlRef.current?.contains(event.target)) setOpen(false)
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [open])
+
   return (
-    <div className="fixed right-4 top-2 z-[60] sm:top-4">
+    <div ref={controlRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
-        className="grid h-11 w-11 place-items-center rounded-full border-2 border-accent/70 bg-[#111827] font-head text-sm font-bold text-accent shadow-[0_4px_20px_rgba(0,0,0,.38)] transition hover:scale-105 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="grid h-11 w-11 place-items-center rounded-full border-2 border-accent/70 bg-card font-head text-sm font-bold text-accent shadow-[0_4px_20px_rgba(0,0,0,.18)] transition hover:scale-105 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-label={`Account profile: ${profileName}`}
         aria-expanded={open}
         aria-controls="account-profile-popover"
@@ -175,7 +245,7 @@ export function AccountProfileControl() {
       {open && (
         <section
           id="account-profile-popover"
-          className="absolute right-0 top-[calc(100%+10px)] w-64 rounded-xl border border-border-strong bg-[#101722] p-4 text-ink shadow-[0_16px_48px_rgba(0,0,0,.5)]"
+          className="absolute right-0 top-[calc(100%+10px)] w-64 rounded-xl border border-border-strong bg-card p-4 text-ink shadow-[0_16px_48px_rgba(0,0,0,.2)]"
           aria-label="Account profile"
         >
           <p className="font-head text-[10px] font-bold uppercase tracking-[0.14em] text-accent">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { RESOURCE_CONFIG, DEFAULT_REGISTER, DEFAULT_LOGIN, DEFAULT_RESOURCE_STATE, apiRequest } from './appShared'
+import { RESOURCE_CONFIG, DEFAULT_REGISTER, DEFAULT_LOGIN, DEFAULT_RESOURCE_STATE, PUBLIC_PATHS, apiRequest } from './appShared'
+import { useAppTheme } from './useAppTheme'
 
 export function useAppController() {
   const navigate = useNavigate()
@@ -77,12 +78,16 @@ export function useAppController() {
       navigate('/admin', { replace: true })
     }
   }, [accountProfile, accountProfileStatus, location.pathname, navigate])
-  /*const [theme] = useTheme()
-  const lightPortal = theme === 'light' && !PUBLIC_PATHS.includes(location.pathname)
+  const [theme] = useAppTheme()
+  const lightPortal = theme === 'light' && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy'].includes(location.pathname)
   useEffect(() => {
     document.documentElement.classList.toggle('theme-light', lightPortal)
-    document.documentElement.style.colorScheme = lightPortal ? 'light' : 'dark'
-  }, [lightPortal]) */
+    document.documentElement.style.colorScheme = lightPortal ? 'light' : ''
+    return () => {
+      document.documentElement.classList.remove('theme-light')
+      document.documentElement.style.colorScheme = ''
+    }
+  }, [lightPortal])
 
   const saveToken = useCallback((t) => {
     if (!t) {

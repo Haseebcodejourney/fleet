@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AtondaWordmark, BRAND } from './atondaBrand'
 
@@ -139,13 +139,22 @@ function PhoneIcon() {
   )
 }
 
+function ProfileIcon() {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+    </svg>
+  )
+}
+
 function CtaButton({ variant, line1, line2, href, onClick }) {
   const styles = {
   primary: 'bg-[#FF4B2B] text-[#111111] hover:bg-[#ff7a52]',
-    secondary: 'bg-white text-[#111111] hover:bg-white/92',
+    secondary: 'bg-[#FF4B2B] text-[#111111] hover:bg-[#ff7a52]',
     tertiary: 'bg-[#D9D9D9] text-[#111111] hover:bg-[#e4e4e4]',
   }
-  const className = `inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none ${styles[variant]}`
+  const className = `inline-flex h-[42px] w-[112px] shrink-0 flex-col items-center justify-center rounded-[8px] text-center text-[11px] font-extrabold uppercase leading-[1.05] tracking-[0.02em] transition select-none lg:w-[80px] xl:w-[88px] ${variant !== 'secondary' ? 'lg:hidden xl:inline-flex' : ''} ${styles[variant]}`
 
   if (onClick && !href) {
     return (
@@ -214,6 +223,10 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState(null)
   const [phoneOpen, setPhoneOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef(null)
+  const profileButtonRef = useRef(null)
+  const profileMenuId = useId()
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -222,10 +235,30 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
     }
   }, [menuOpen])
 
+  useEffect(() => {
+    if (!profileOpen) return undefined
+    function handlePointerDown(event) {
+      if (!profileRef.current?.contains(event.target)) setProfileOpen(false)
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setProfileOpen(false)
+        profileButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [profileOpen])
+
   function closeAll() {
     setMenuOpen(false)
     setOpenMenu(null)
     setPhoneOpen(false)
+    setProfileOpen(false)
   }
 
   function handleCta(cta) {
@@ -239,7 +272,7 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
 
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-50" id="top">
-      <div className="pointer-events-auto px-4 pt-4 sm:px-6 lg:px-8" data-header-shell>
+      <div className="pointer-events-auto relative z-50 px-4 pt-4 sm:px-6 lg:px-8" data-header-shell>
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center justify-between gap-4 rounded-[16px] border border-white/15 bg-[rgba(42,38,35,0.52)] px-4 shadow-[0_12px_40px_rgba(0,0,0,0.28)] backdrop-blur-[18px] sm:h-[68px] sm:px-5 lg:px-6">
           <div className="flex min-w-0 items-center gap-6 lg:gap-8">
             <a href="#top" className="flex shrink-0 items-center text-white" aria-label={`${BRAND.name} home`} onClick={closeAll}>
@@ -312,11 +345,46 @@ export default function TerminalStyleHeader({ onRequestDemo }) {
               ))}
             </div>
 
+            <div ref={profileRef} className="relative">
+              <button
+                ref={profileButtonRef}
+                type="button"
+                className="grid h-[42px] w-[42px] place-items-center rounded-[8px] bg-[#FF4B2B] text-[#111111] transition hover:bg-[#ff7a52]"
+                aria-label="Account"
+                aria-expanded={profileOpen}
+                aria-controls={profileOpen ? profileMenuId : undefined}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setOpenMenu(null)
+                  setPhoneOpen(false)
+                  setProfileOpen((current) => !current)
+                }}
+              >
+                <ProfileIcon />
+              </button>
+              {profileOpen ? (
+                <div id={profileMenuId} className="absolute right-0 top-full z-50 w-[220px] pt-3">
+                  <div className="rounded-[12px] border border-white/12 bg-[rgba(28,26,24,0.97)] p-4 shadow-[0_20px_50px_rgba(0,0,0,0.4)] backdrop-blur-xl">
+                    <Link to="/login" onClick={closeAll} className="block rounded-[8px] bg-[#FF4B2B] px-4 py-2 text-center text-sm font-semibold text-[#111111] transition hover:bg-[#ff7a52]">
+                      Log in
+                    </Link>
+                    <p className="mb-0 mt-4 text-center text-xs text-white/70">
+                      Don&apos;t have an account?{' '}
+                      <Link to="/signup" onClick={closeAll} className="font-semibold text-[#FF4B2B] hover:text-[#ff7a52]">Register</Link>
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
             <button
               type="button"
               className="grid h-[42px] w-[42px] place-items-center rounded-[8px] border border-white/20 text-white lg:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              onClick={() => setMenuOpen((v) => !v)}
+              onClick={() => {
+                setProfileOpen(false)
+                setMenuOpen((v) => !v)
+              }}
             >
               <span className="sr-only">Menu</span>
               <span className="flex flex-col gap-1.5">

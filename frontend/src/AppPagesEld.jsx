@@ -18,7 +18,7 @@ function EldPageLayout({ eyebrow, title, subtitle, actions, handleLogout, childr
         handleLogout={handleLogout}
       />
       <section className="flex min-h-0 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-border/80 bg-[#121826]/95 px-5 py-4 backdrop-blur-md md:px-6">
+        <header className="shrink-0 border-b border-border/80 bg-[#121826]/95 px-5 py-4 pr-[7.5rem] backdrop-blur-md md:px-6 md:pr-[7.5rem]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{eyebrow}</p>

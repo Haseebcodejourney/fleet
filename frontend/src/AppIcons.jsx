@@ -1,4 +1,9 @@
 import { AtondaMark } from './atondaBrand'
+import {
+  ArrowRightOnRectangleIcon, BellAlertIcon, ClockIcon, DocumentChartBarIcon,
+  EllipsisHorizontalCircleIcon, LinkIcon, MapIcon, MapPinIcon, QuestionMarkCircleIcon,
+  ShieldCheckIcon, Squares2X2Icon, TruckIcon, UsersIcon, VideoCameraIcon, WrenchScrewdriverIcon,
+} from '@heroicons/react/24/outline'
 
 export function LogoIcon({ className = 'h-8 w-8 text-[#FF4B2B]' }) {
   return <AtondaMark className={className} />
@@ -7,9 +12,8 @@ export function LogoIcon({ className = 'h-8 w-8 text-[#FF4B2B]' }) {
 export function RailChevronIcon({ collapsed }) {
   return (
     <svg
-      className={`transition-transform ${collapsed ? 'rotate-180' : ''}`}
-      width="14"
-      height="14"
+      width="20"
+      height="20"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -18,7 +22,9 @@ export function RailChevronIcon({ collapsed }) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <polyline points="15 18 9 12 15 6" />
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M8 4v16" />
+      <polyline points={collapsed ? '13 9 16 12 13 15' : '16 9 13 12 16 15'} />
     </svg>
   )
 }
@@ -40,52 +46,26 @@ export function PlannerThemeIcon({ light }) {
 }
 
 export function RailItemIcon({ itemKey }) {
-  const common = {
-    width: 18,
-    height: 18,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '1.9',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    'aria-hidden': 'true',
+  const icons = {
+    'fleet-view': MapIcon,
+    'fleet-manager': Squares2X2Icon,
+    drivers: UsersIcon,
+    vehicles: TruckIcon,
+    integrations: LinkIcon,
+    hos: ClockIcon,
+    diagnostics: WrenchScrewdriverIcon,
+    ifta: DocumentChartBarIcon,
+    history: ClockIcon,
+    safety: ShieldCheckIcon,
+    alerts: BellAlertIcon,
+    cameras: VideoCameraIcon,
+    routes: MapPinIcon,
+    support: QuestionMarkCircleIcon,
+    logout: ArrowRightOnRectangleIcon,
+    more: EllipsisHorizontalCircleIcon,
   }
-
-  switch (itemKey) {
-    case 'fleet-view':
-      return <svg {...common}><path d="M3 9.5 12 4l9 5.5v10A1.5 1.5 0 0 1 19.5 21h-15A1.5 1.5 0 0 1 3 19.5z" /><path d="M7.5 14h9" /></svg>
-    case 'fleet-manager':
-      return <svg {...common}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 10h18" /><path d="M8 4v16" /></svg>
-    case 'drivers':
-      return <svg {...common}><circle cx="9" cy="8" r="3" /><path d="M3.5 18a5.5 5.5 0 0 1 11 0" /><circle cx="17" cy="9" r="2.3" /><path d="M15 18a4 4 0 0 1 6 0" /></svg>
-    case 'vehicles':
-      return <svg {...common}><rect x="3" y="8" width="18" height="8" rx="2" /><path d="M7 8V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V8" /><circle cx="8" cy="17.5" r="1.5" /><circle cx="16" cy="17.5" r="1.5" /></svg>
-    case 'integrations':
-      return <svg {...common}><rect x="3" y="4" width="7" height="7" rx="1.5" /><rect x="14" y="4" width="7" height="7" rx="1.5" /><rect x="3" y="13" width="7" height="7" rx="1.5" /><path d="M14 16.5h7M17.5 13v7" /></svg>
-    case 'hos':
-      return <svg {...common}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 1.5" /><path d="M9.5 2.5h5" /><path d="M12 2.5V5" /></svg>
-    case 'diagnostics':
-      return <svg {...common}><path d="M3 12h4l2-5 4 10 2-5h6" /></svg>
-    case 'ifta':
-      return <svg {...common}><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M21 20H3" /></svg>
-    case 'history':
-      return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-    case 'safety':
-      return <svg {...common}><path d="M12 3 5 6v6.6c0 4.4 2.9 6.8 7 8.4 4.1-1.6 7-4 7-8.4V6z" /><path d="m9.5 12.2 1.8 1.8 3.7-3.7" /></svg>
-    case 'alerts':
-      return <svg {...common}><path d="M12 3a6 6 0 0 0-6 6v3.5L4 15h16l-2-2.5V9a6 6 0 0 0-6-6Z" /><path d="M9.5 18a2.5 2.5 0 0 0 5 0" /></svg>
-    case 'cameras':
-      return <svg {...common}><rect x="3" y="7" width="12" height="10" rx="2" /><path d="m15 10 6-2v8l-6-2" /><circle cx="9" cy="12" r="2" /></svg>
-    case 'routes':
-      return <svg {...common}><circle cx="6" cy="7" r="2" /><circle cx="18" cy="17" r="2" /><path d="M8 7h5a3 3 0 0 1 3 3v2" /><path d="M16 15H11a3 3 0 0 1-3-3v-2" /></svg>
-    case 'support':
-      return <svg {...common}><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 2.8-2 5-4.5 5H12" /><path d="M12 15v2" /><rect x="4" y="14.5" width="3" height="5" rx="1" /><rect x="17" y="14.5" width="3" height="5" rx="1" /></svg>
-    case 'logout':
-      return <svg {...common}><path d="M9 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3" /><path d="m14 16 4-4-4-4" /><path d="M18 12H9" /></svg>
-    default:
-      return <svg {...common}><circle cx="12" cy="12" r="8" /></svg>
-  }
+  const Icon = icons[itemKey] ?? QuestionMarkCircleIcon
+  return <Icon width={18} height={18} strokeWidth={1.7} aria-hidden="true" />
 }
 
 export function GpsIcon() {

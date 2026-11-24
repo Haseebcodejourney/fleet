@@ -4,7 +4,7 @@ const THEME_STORAGE_KEY = 'truckAppTheme'
 const THEME_EVENT = 'truck-app-theme'
 
 function readTheme() {
-  return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark'
+  return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
 }
 
 export function useAppTheme() {
