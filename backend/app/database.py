@@ -53,6 +53,10 @@ def ensure_sqlite_columns() -> None:
         "trucks": [
             "owner_user_id INTEGER",
             "company_id INTEGER",
+            "height_inches REAL",
+            "length_inches REAL",
+            "status VARCHAR DEFAULT 'available'",
+            "mileage_miles REAL DEFAULT 0",
             "latitude REAL",
             "longitude REAL",
             "last_telemetry_at DATETIME",

@@ -43,8 +43,13 @@ class ResendVerificationRequest(BaseModel):
     email: str
 
 
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def register(payload: UserCreate, db: Session = Depends(get_db)):
+    payload.email = normalize_email(str(payload.email))
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing:
         raise HTTPException(
@@ -132,7 +137,8 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = normalize_email(str(payload.email))
+    user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -183,6 +189,7 @@ def resend_verification(
     target_email = email or (payload.email if payload else None)
     if not target_email:
         raise HTTPException(status_code=400, detail="email is required")
+    target_email = normalize_email(target_email)
 
     now = time.time()
     last = _resend_last_sent.get(target_email)
@@ -224,7 +231,8 @@ def resend_verification(
 
 @router.post("/verify-registration-code")
 def verify_registration_code(payload: VerifyRegistrationCodeRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = normalize_email(str(payload.email))
+    user = db.query(User).filter(User.email == email).first()
     if not user or not user.email_verification_token:
         raise HTTPException(status_code=400, detail="Invalid verification code")
     if user.email_verification_token != payload.code:
@@ -257,7 +265,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid Google ID token")
 
-    email = info.get("email")
+    email = normalize_email(info.get("email", ""))
     email_verified = info.get("email_verified") in ("true", True)
     sub = info.get("sub")
 
@@ -320,7 +328,8 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/verify-login-code", response_model=Token)
 def verify_login_code(payload: VerifyLoginCodeRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = normalize_email(str(payload.email))
+    user = db.query(User).filter(User.email == email).first()
     if not user or not user.login_code:
         raise HTTPException(status_code=400, detail="Invalid code")
     if user.login_code != payload.code:

@@ -139,7 +139,7 @@ export function useAppController() {
   async function handleRegister(e) {
     e.preventDefault(); setAuthLoading(true); setAuthMessage('')
     try {
-      const email = registerForm.email.trim()
+      const email = registerForm.email.trim().toLowerCase()
       const account = await apiRequest('/auth/register', { method: 'POST', body: { ...registerForm, email } })
       if (account.is_active) {
         setLoginForm((form) => ({ ...form, email }))
@@ -199,7 +199,10 @@ export function useAppController() {
   async function handleLogin(e) {
     e.preventDefault(); setAuthLoading(true); setAuthMessage('')
     try {
-      const data = await apiRequest('/auth/login', { method: 'POST', body: loginForm })
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: { ...loginForm, email: loginForm.email.trim().toLowerCase() },
+      })
       await completeLogin(data.access_token)
     } catch (err) { setAuthMessage(err.message) }
     finally { setAuthLoading(false) }

@@ -49,6 +49,12 @@ Notes
 
 Google Sign-In
 - Set the same Google OAuth Web client ID as `VITE_GOOGLE_CLIENT_ID` in the frontend and `GOOGLE_CLIENT_ID` in the backend.
-- Register the frontend's local and production origins in the Google OAuth client.
+- In Google Cloud Console, open APIs & Services > Credentials, edit the OAuth 2.0 Web client, and add these Authorized JavaScript origins:
+  - `http://localhost:5173`
+  - `http://127.0.0.1:5173`
+  - `https://atondafleet.com`
+  - `https://www.atondafleet.com`
+- Do not add the login page path (`/login`) or API URL to Authorized JavaScript origins; only the origin scheme, host, and port are required.
+- In OAuth consent screen testing mode, add each tester email under Test users. `origin_mismatch` is a Google Console configuration error and cannot be resolved by backend code.
 - `POST /auth/google-login` verifies the ID token audience, then emails a one-time code; `POST /auth/verify-login-code` completes sign-in.
 - Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`) or `NOTIFIER_WEBHOOK_URL` for code delivery. Store provider credentials in deployment secrets, not source files.
