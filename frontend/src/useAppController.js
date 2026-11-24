@@ -18,6 +18,9 @@ export function useAppController() {
   const [rememberMe, setRememberMe] = useState(() => !sessionStorage.getItem('truckAppToken'))
   const [googleLoginEmail, setGoogleLoginEmail] = useState('')
   const [googleLoginCode, setGoogleLoginCode] = useState('')
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('')
+  const [passwordResetCode, setPasswordResetCode] = useState('')
+  const [newPassword, setNewPassword] = useState('')
   const [authMessage, setAuthMessage] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
   const demoLoading = false
@@ -234,6 +237,38 @@ export function useAppController() {
     finally { setAuthLoading(false) }
   }
 
+  async function handleForgotPassword(e) {
+    e.preventDefault(); setAuthLoading(true); setAuthMessage('')
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: { email: forgotPasswordEmail.trim().toLowerCase() },
+      })
+      setAuthMessage('If an account exists for that email, a password reset code has been sent.')
+    } catch (err) { setAuthMessage(err.message) }
+    finally { setAuthLoading(false) }
+  }
+
+  async function handleResetPassword(e) {
+    e.preventDefault(); setAuthLoading(true); setAuthMessage('')
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: {
+          email: forgotPasswordEmail.trim().toLowerCase(),
+          code: passwordResetCode.trim(),
+          password: newPassword,
+        },
+      })
+      setPasswordResetCode('')
+      setNewPassword('')
+      setLoginForm((form) => ({ ...form, email: forgotPasswordEmail.trim().toLowerCase() }))
+      setAuthMessage('Password reset successfully. Sign in with your new password.')
+      navigate('/login')
+    } catch (err) { setAuthMessage(err.message) }
+    finally { setAuthLoading(false) }
+  }
+
   async function handleCreateResource(r) {
     try {
       await apiRequest(r.path, { method: 'POST', token, body: JSON.parse(createPayloads[r.key]) })
@@ -258,6 +293,8 @@ export function useAppController() {
     token, accountProfile, accountProfileStatus, accountProfileError, isDemoSession, language, setLanguage,
     loginForm, setLoginForm, rememberMe, setRememberMe, googleLoginEmail, setGoogleLoginEmail,
     googleLoginCode, setGoogleLoginCode, handleGoogleLogin, handleVerifyGoogleLogin,
+    forgotPasswordEmail, setForgotPasswordEmail, passwordResetCode, setPasswordResetCode,
+    newPassword, setNewPassword, handleForgotPassword, handleResetPassword,
     registerForm, setRegisterForm, registrationEmail, registrationCode,
     setRegistrationEmail, setRegistrationCode, authMessage, setAuthMessage, authLoading, demoLoading, resources,
     fetchResource, refreshAllResources, handleRegister, handleVerifyRegistration,

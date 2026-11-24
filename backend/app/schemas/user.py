@@ -50,3 +50,13 @@ class VerifyLoginCodeRequest(BaseModel):
 class VerifyRegistrationCodeRequest(BaseModel):
     email: EmailStr
     code: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    code: str
+    password: str

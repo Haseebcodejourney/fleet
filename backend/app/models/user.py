@@ -37,5 +37,9 @@ class User(Base):
     # One-time login code (sent via email) and expiry as epoch seconds
     login_code = Column(String, nullable=True, index=True)
     login_code_expires = Column(Integer, nullable=True, index=True)
+    login_failed_attempts = Column(Integer, default=0, nullable=False)
+    login_locked_until = Column(Integer, nullable=True)
+    password_reset_code = Column(String, nullable=True, index=True)
+    password_reset_expires = Column(Integer, nullable=True)
 
     company = relationship("Company", back_populates="users", foreign_keys=[company_id])

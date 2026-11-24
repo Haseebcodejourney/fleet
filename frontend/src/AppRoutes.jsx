@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ContactUsPage from './ContactUsPage'
 import PrivacyPolicyPage from './PrivacyPolicyPage'
@@ -83,6 +83,53 @@ function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
   return <div ref={buttonRef} className={`flex min-h-[64px] w-full justify-center ${disabled ? 'pointer-events-none opacity-50' : ''}`} />
 }
 
+function PasswordVisibilityIcon({ visible }) {
+  if (visible) {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" />
+        <circle cx="12" cy="12" r="2.5" />
+        <path d="m4 4 16 16" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" />
+      <circle cx="12" cy="12" r="2.5" />
+    </svg>
+  )
+}
+
+function PasswordField({ id, label, placeholder, value, onChange, autoComplete, visible, onVisibilityChange }) {
+  return (
+    <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:w-full [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:pr-12 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft">
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        <input
+          id={id}
+          required
+          type={visible ? 'text' : 'password'}
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+        />
+        <button
+          type="button"
+          onClick={onVisibilityChange}
+          className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded text-body transition hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-pressed={visible}
+        >
+          <PasswordVisibilityIcon visible={visible} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function AppRoutes({
   token, accountProfile, accountProfileStatus, isDemoSession, startDemo, demoLoading, language, setLanguage, authMessage, setAuthMessage,
   handleLogin, loginForm, setLoginForm, rememberMe, setRememberMe, authLoading,
@@ -91,8 +138,12 @@ export default function AppRoutes({
   setRegisterForm, registrationEmail, registrationCode, setRegistrationEmail, setRegistrationCode,
   handleVerifyRegistration, handleResendRegistrationCode, portalProps, handleLogout,
   refreshAllResources, resources, fetchResource,
+  forgotPasswordEmail, setForgotPasswordEmail, passwordResetCode, setPasswordResetCode,
+  newPassword, setNewPassword, handleForgotPassword, handleResetPassword,
 }) {
   const location = useLocation()
+  const [loginPasswordVisible, setLoginPasswordVisible] = useState(false)
+  const [signupPasswordVisible, setSignupPasswordVisible] = useState(false)
   const copy = getSiteCopy(language)
   const authLabels = {
     en: { remember: 'Remember me', forgot: 'Forgot password?', divider: 'OR CONTINUE WITH', google: 'Continue with Google' },
@@ -126,17 +177,22 @@ export default function AppRoutes({
                   <input id="login-email" required type="email" autoComplete="email" placeholder={copy.emailPlaceholder} value={loginForm.email}
                     onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))} />
                 </div>
-                <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft">
-                  <label htmlFor="login-password">{copy.password}</label>
-                  <input id="login-password" required type="password" autoComplete="current-password" placeholder={copy.passwordPlaceholder} value={loginForm.password}
-                    onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))} />
-                </div>
+                <PasswordField
+                  id="login-password"
+                  label={copy.password}
+                  placeholder={copy.passwordPlaceholder}
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
+                  autoComplete="current-password"
+                  visible={loginPasswordVisible}
+                  onVisibilityChange={() => setLoginPasswordVisible((visible) => !visible)}
+                />
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <label className="flex cursor-pointer items-center gap-2 text-muted">
                     <input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="h-4 w-4 accent-accent" />
                     {authLabels.remember}
                   </label>
-                  <a href="mailto:atondafleet@gmail.com?subject=Password%20reset%20request" className="text-accent transition hover:text-accent-hot">{authLabels.forgot}</a>
+                  <Link to="/forgot-password" className="text-accent transition hover:text-accent-hot">{authLabels.forgot}</Link>
                 </div>
                 <button type="submit" className="inline-flex min-h-[64px] w-full items-center justify-center rounded-xl bg-accent px-6 py-3 font-head text-lg font-bold uppercase text-ink transition hover:bg-accent-hot disabled:cursor-default disabled:opacity-45" disabled={authLoading}>{authLoading ? 'Signing in...' : copy.enterPortal}</button>
                 <div className="flex items-center gap-4 text-xs text-muted"><span className="h-px flex-1 bg-border-strong" />{authLabels.divider}<span className="h-px flex-1 bg-border-strong" /></div>
@@ -145,6 +201,42 @@ export default function AppRoutes({
               </form>
             )}
             <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted [&_a]:font-semibold [&_a]:text-ink hover:[&_a]:text-accent [&_span]:text-accent">{copy.newToAtonda} <Link to="/signup">{copy.createAnAccount}</Link><span>•</span><Link to="/">{copy.home}</Link></p>
+          </AuthPage>
+        }
+      />
+
+      <Route
+        path="/forgot-password"
+        element={
+          <AuthPage title="Reset password" subtitle="Request a secure reset code by email." message={authMessage} language={language}>
+            <form className="flex flex-col gap-4" onSubmit={passwordResetCode ? handleResetPassword : handleForgotPassword}>
+              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent">
+                <label htmlFor="reset-email">{copy.workEmail}</label>
+                <input id="reset-email" required type="email" autoComplete="email" value={forgotPasswordEmail} onChange={(e) => setForgotPasswordEmail(e.target.value)} />
+              </div>
+              {authMessage.includes('reset code') || passwordResetCode ? (
+                <>
+                  <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent">
+                    <label htmlFor="reset-code">Reset code</label>
+                    <input id="reset-code" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={passwordResetCode} onChange={(e) => setPasswordResetCode(e.target.value)} />
+                  </div>
+                  <PasswordField
+                    id="reset-password"
+                    label="New password"
+                    placeholder="Enter a strong new password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    autoComplete="new-password"
+                    visible={signupPasswordVisible}
+                    onVisibilityChange={() => setSignupPasswordVisible((visible) => !visible)}
+                  />
+                </>
+              ) : null}
+              <button type="submit" disabled={authLoading} className="min-h-[54px] rounded-md bg-accent px-6 py-3 font-head text-sm font-bold uppercase text-ink transition hover:bg-accent-hot disabled:opacity-45">
+                {authLoading ? 'Please wait...' : authMessage.includes('reset code') || passwordResetCode ? 'Reset password' : 'Send reset code'}
+              </button>
+              <Link to="/login" className="self-center text-xs font-semibold text-muted hover:text-accent">Back to sign in</Link>
+            </form>
           </AuthPage>
         }
       />
@@ -204,11 +296,16 @@ export default function AppRoutes({
                 <input id="signup-name" required autoComplete="name" placeholder={copy.namePlaceholder} value={registerForm.full_name}
                   onChange={(e) => setRegisterForm((f) => ({ ...f, full_name: e.target.value }))} />
               </div>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="signup-password">{copy.createPassword}</label>
-                <input id="signup-password" required type="password" autoComplete="new-password" placeholder={copy.newPasswordPlaceholder} value={registerForm.password}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))} />
-              </div>
+              <PasswordField
+                id="signup-password"
+                label={copy.createPassword}
+                placeholder={copy.newPasswordPlaceholder}
+                value={registerForm.password}
+                onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))}
+                autoComplete="new-password"
+                visible={signupPasswordVisible}
+                onVisibilityChange={() => setSignupPasswordVisible((visible) => !visible)}
+              />
               <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
                 <label htmlFor="account-type">{copy.workspaceType}</label>
                 <select id="account-type" value={registerForm.account_type}

@@ -34,6 +34,10 @@ def ensure_sqlite_columns() -> None:
             "google_id VARCHAR",
             "login_code VARCHAR",
             "login_code_expires INTEGER",
+            "login_failed_attempts INTEGER DEFAULT 0",
+            "login_locked_until INTEGER",
+            "password_reset_code VARCHAR",
+            "password_reset_expires INTEGER",
         ],
         "drivers": [
             "owner_user_id INTEGER",
