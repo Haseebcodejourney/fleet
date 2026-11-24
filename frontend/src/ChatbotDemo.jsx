@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AtondaMark } from './atondaBrand'
 import { answerFromSite, dangerousRiskBoard, gatherFleetSnapshot, greeting, suggestions } from './chatEngine'
 
 function RiskBoard({ board }) {
@@ -72,8 +73,52 @@ export default function ChatbotDemo({ token = '' }) {
   const [gathering, setGathering] = useState(false)
   const [snapshot, setSnapshot] = useState(null)
   const [messages, setMessages] = useState([])
+  const [position, setPosition] = useState(null)
+  const widgetRef = useRef(null)
+  const dragRef = useRef(null)
+  const didDragRef = useRef(false)
   const scrollerRef = useRef(null)
   const inputRef = useRef(null)
+
+  useLayoutEffect(() => {
+    function keepInView() {
+      const rect = widgetRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const left = Math.max(0, Math.min(rect.left, window.innerWidth - rect.width))
+      const top = Math.max(0, Math.min(rect.top, window.innerHeight - rect.height))
+      if (left !== rect.left || top !== rect.top) {
+        setPosition({ right: window.innerWidth - left - rect.width, bottom: window.innerHeight - top - rect.height })
+      }
+    }
+
+    keepInView()
+    window.addEventListener('resize', keepInView)
+    return () => window.removeEventListener('resize', keepInView)
+  }, [open])
+
+  function startDrag(event) {
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('button') && event.currentTarget !== event.target.closest('button')) return
+    const rect = widgetRef.current.getBoundingClientRect()
+    dragRef.current = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+    didDragRef.current = false
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function moveDrag(event) {
+    const drag = dragRef.current
+    if (!drag) return
+    const dx = event.clientX - drag.x
+    const dy = event.clientY - drag.y
+    if (!didDragRef.current && Math.hypot(dx, dy) < 5) return
+    didDragRef.current = true
+    const left = Math.max(0, Math.min(drag.left + dx, window.innerWidth - drag.width))
+    const top = Math.max(0, Math.min(drag.top + dy, window.innerHeight - drag.height))
+    setPosition({ right: window.innerWidth - left - drag.width, bottom: window.innerHeight - top - drag.height })
+  }
+
+  function endDrag() {
+    dragRef.current = null
+  }
 
   useEffect(() => {
     if (!open) return undefined
@@ -129,16 +174,27 @@ export default function ChatbotDemo({ token = '' }) {
       : 'Using the public site'
 
   return (
-    <div className="fixed bottom-[1.25rem] right-[1.25rem] z-[10000] sm:bottom-[1.75rem] sm:right-[1.75rem]">
+    <div
+      ref={widgetRef}
+      className="fixed bottom-[1.25rem] right-[1.25rem] z-[10000] sm:bottom-[1.75rem] sm:right-[1.75rem]"
+      style={position || undefined}
+    >
       {open ? (
         <section
-          className="chat-panel-in flex h-[min(560px,calc(100vh-5rem))] w-[min(520px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[28px] text-[#052424] shadow-[0_24px_70px_rgba(5,36,36,.28)] ring-1 ring-white/70"
+          className="chat-panel-in flex h-[min(560px,calc(100vh-5rem))] w-[min(520px,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-xl text-[#052424] shadow-[0_24px_70px_rgba(5,36,36,.28)] ring-1 ring-white/70"
           aria-label="Atonda AI chatbot"
         >
-          <header className="flex items-center justify-between border-b border-[#f0e6e1] bg-[#ffffff] px-5 py-4 text-[#052424]">
+          <header
+            className="flex touch-none cursor-grab select-none items-center justify-between border-b border-[#f0e6e1] bg-[#ffffff] px-5 py-4 text-[#052424] active:cursor-grabbing"
+            title="Drag to move chatbot"
+            onPointerDown={startDrag}
+            onPointerMove={moveDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+          >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-[#FF4B2B] text-[#052424]">
-                <ChatIcon />
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#FF4B2B] text-[#052424]">
+                <AtondaMark className="h-6 w-6" />
               </span>
               <div className="min-w-0">
                 <p className="m-0 font-head text-[16px] font-bold tracking-[.01em] text-[#052424]">Atonda AI</p>
@@ -231,12 +287,20 @@ export default function ChatbotDemo({ token = '' }) {
       ) : (
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          className="group flex items-center gap-3 rounded-full bg-[#ffffff] py-2 pl-2 pr-5 text-[#052424] shadow-[0_16px_40px_rgba(5,36,36,.18)] ring-1 ring-[#f0e6e1] transition hover:-translate-y-0.5"
+          onClick={(event) => {
+            if (!didDragRef.current || event.detail === 0) setOpen(true)
+            didDragRef.current = false
+          }}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          className="group flex touch-none cursor-grab select-none items-center gap-3 rounded-xl bg-[#ffffff] py-2 pl-2 pr-5 text-[#052424] shadow-[0_16px_40px_rgba(5,36,36,.18)] ring-1 ring-[#f0e6e1] transition hover:-translate-y-0.5 active:cursor-grabbing"
           aria-label="Open Atonda AI chatbot"
+          title="Click to open or drag to move"
         >
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-[#FF4B2B] text-[#052424] transition group-hover:scale-105">
-            <ChatIcon />
+          <span className="grid h-11 w-11 place-items-center rounded-lg bg-[#FF4B2B] text-[#052424] transition group-hover:scale-105">
+            <AtondaMark className="h-6 w-6" />
           </span>
           <span className="hidden text-left sm:block">
             <strong className="block font-head text-[13px] font-bold">Ask Atonda AI</strong>

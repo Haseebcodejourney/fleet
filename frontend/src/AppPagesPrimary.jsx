@@ -127,7 +127,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
       />
       <div className="flex min-h-0 flex-col overflow-auto">
         <header className="border-b border-border bg-portal">
-          <div className="flex items-center justify-between gap-4 px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 pr-[7.5rem]">
             <a href="/" className="inline-flex items-center" aria-label="AtondaFleet home"><AtondaWordmark className="text-[22px]" textClass="text-ink" /></a>
             <div className="flex items-center gap-2.5">
               <button className="rounded-md bg-accent px-[18px] py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px disabled:cursor-default disabled:opacity-45" onClick={refreshAllResources} disabled={!token}>{t('Sync Compliance Data')}</button>

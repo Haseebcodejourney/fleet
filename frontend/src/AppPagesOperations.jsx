@@ -168,7 +168,7 @@ export function VehiclesPage({ token, resources, refreshAllResources, handleLogo
       />
 
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
             <h1>{assetType === 'vehicles' ? `${t('Vehicles')} (${visibleRows.length})` : `${t('Trailers')} (0)`}</h1>
           </div>
@@ -411,7 +411,7 @@ export function HistoryPage({ token, resources, refreshAllResources, handleLogou
       />
 
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
             <h1>{t('History')} ({filteredRows.length})</h1>
           </div>

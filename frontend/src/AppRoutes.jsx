@@ -4,7 +4,7 @@ import ContactUsPage from './ContactUsPage'
 import PrivacyPolicyPage from './PrivacyPolicyPage'
 import ChatbotDemo from './ChatbotDemo'
 import { getSiteCopy, PUBLIC_PATHS, DUMMY_LOGIN, GOOGLE_CLIENT_ID } from './appShared'
-import { AccountProfileControl } from './AppShellComponents'
+import { AccountProfileControl, LanguageControl } from './AppShellComponents'
 import { Landing, FleetCompliance } from './AppPagesPrimary'
 import { VehiclesPage, HistoryPage } from './AppPagesOperations'
 import { DriversPage, DriverDetailsPage } from './AppPagesDrivers'
@@ -232,6 +232,7 @@ export default function AppRoutes({
 
       <Route path="/demo" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/portal" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
+      <Route path="/route-planner" element={token || isDemoSession ? <Portal {...portalProps} plannerMode /> : <Navigate to="/login" replace />} />
       <Route path="/admin" element={
         !token ? <Navigate to="/login" replace /> :
           accountProfileStatus !== 'ready' ? <div className="grid min-h-screen place-items-center bg-[#0b1017] text-sm text-slate-300">Loading administrator profile...</div> :
@@ -253,7 +254,12 @@ export default function AppRoutes({
       <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
     </Routes>
-      {token && !PUBLIC_PATHS.includes(location.pathname) && location.pathname !== '/admin' && <AccountProfileControl />}
+      {(token || isDemoSession) && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy'].includes(location.pathname) && (
+        <div className="fixed right-4 top-2 z-[10000] flex items-center gap-2 sm:top-4">
+          <LanguageControl />
+          {token && <AccountProfileControl />}
+        </div>
+      )}
       <ChatbotDemo token={token} />
     </>
   )

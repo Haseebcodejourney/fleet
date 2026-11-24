@@ -186,6 +186,21 @@ html.theme-light [class~="bg-[linear-gradient(180deg,#0f1727_0%,#0a101b_100%)]"]
   background-color: #ffffff;
 }
 
+html.theme-light [class~="bg-[linear-gradient(180deg,#121826_0%,#0d1320_100%)]"] {
+  background-image: none;
+  background-color: #ffffff;
+}
+
+html.theme-light .fleet-portal-rail {
+  --color-ink: #f5f5f2;
+  --color-muted: rgba(245, 245, 242, 0.62);
+  --color-dark: #0a0a0b;
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.2);
+  --color-white: #ffffff;
+  background-color: #171717;
+}
+
 html.theme-light [class~="text-[#f5f5f2]"] {
   color: var(--color-ink);
 }
@@ -270,6 +285,7 @@ html.theme-light .leaflet-container {
   .fleet-manager-scroll::-webkit-scrollbar {
     display: block;
     width: 8px;
+    height: 8px;
   }
 
   .fleet-manager-scroll::-webkit-scrollbar-track {
@@ -320,12 +336,20 @@ html.theme-light .leaflet-container {
 }
 
 /* Leaflet map shells used across portal / landing demos */
+.fleet-portal-rail {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
 .leaflet-container {
   width: 100%;
   height: 100%;
   background: #0d1218;
   font: inherit;
   z-index: 0;
+}
+
+.fleet-portal-map img.leaflet-tile {
+  mix-blend-mode: normal;
 }
 
 .leaflet-tooltip.us-state-label {

@@ -156,6 +156,15 @@ export function getRailItems(language) {
   return STANDARD_RAIL_ITEMS.map((item, index) => ({ ...item, title: labels[index] }))
 }
 
+export function getRailSections(language) {
+  const primaryKeys = new Set(['fleet-view', 'fleet-manager', 'drivers', 'vehicles', 'routes'])
+  const items = getRailItems(language).filter((item) => item.key !== 'cameras')
+  return {
+    primary: items.filter((item) => primaryKeys.has(item.key)),
+    more: items.filter((item) => !primaryKeys.has(item.key)),
+  }
+}
+
 export const PUBLIC_PATHS = ['/', '/fleet', '/contact', '/login', '/signup']
 
 export const PLANNER_DEMO_VEHICLES = [

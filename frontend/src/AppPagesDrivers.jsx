@@ -208,7 +208,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
       />
 
       <section className="flex min-h-0 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-border/80 bg-[#121826]/95 px-5 py-4 backdrop-blur-md md:px-6">
+        <header className="shrink-0 border-b border-border/80 bg-[#121826]/95 px-5 py-4 pr-[7.5rem] backdrop-blur-md md:px-6 md:pr-[7.5rem]">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{t('Driver Center')}</p>
@@ -677,7 +677,7 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
       />
 
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
             <h1>{t('Driver Details')}</h1>
             <p className="text-sm text-muted">{t('View and edit complete information for one driver profile.')}</p>
