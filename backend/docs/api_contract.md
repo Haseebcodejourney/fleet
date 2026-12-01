@@ -42,6 +42,16 @@ Legal
 - GET /legal/privacy-policy
   - Response: { title: string, effective_date: string (YYYY-MM-DD), last_updated: string (YYYY-MM-DD) }
 
+Contact inquiries
+- POST /contact-inquiries
+  - Public; validates fleet size, contact fields, and help request, then saves a new inquiry.
+  - Body: { fleet_size, name, role, phone?, email, company, help }
+  - Response: { id, created_at } with status 201.
+- GET /admin/contact-inquiries?limit=50&offset=0
+  - Requires an administrator bearer token; returns newest inquiries first, including fleet size and submission time.
+  - Inquiries are stored in the `contact_inquiries` database table with status `new`.
+  - No email notification is sent by this flow; the team retrieves new inquiries from this endpoint for same-day follow-up.
+
 Notes
 - Use `GET` polling or WebSocket for real-time alerts and telemetry map updates.
 - For map display, use `telemetry_history` for playback and `alerts` for annotations.
