@@ -119,7 +119,7 @@ export default function DriverPortal() {
         <div className="hidden px-5 pt-7 md:block"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7890a3]">Your workspace</p><p className="mt-2 truncate text-sm font-medium text-[#dbe5ed]">{data?.driver.full_name || 'Driver dashboard'}</p></div>
         <nav aria-label="Driver dashboard sections" className="flex gap-1 overflow-x-auto px-3 py-3 md:mt-5 md:flex-col md:overflow-visible md:px-3">
           {navigation.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={`#${id}`} onClick={() => setActiveSection(id)} aria-current={activeSection === id ? 'location' : undefined} className={`flex shrink-0 items-center gap-3 rounded px-3 py-2.5 text-[13px] font-medium transition-colors ${activeSection === id ? 'bg-[#4b95d0] text-white' : 'text-[#aebfcd] hover:bg-[#2b4053] hover:text-white'}`}>
+            <a key={id} href={`#${id}`} onClick={() => setActiveSection(id)} aria-current={activeSection === id ? 'location' : undefined} className={`flex shrink-0 items-center gap-3 rounded px-3 py-2.5 text-[13px] font-medium transition-colors ${activeSection === id ? 'bg-[#d83c21] text-white' : 'text-[#aebfcd] hover:bg-[#2b4053] hover:text-white'}`}>
               <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />{label}
             </a>
           ))}
@@ -131,7 +131,7 @@ export default function DriverPortal() {
         <header className="sticky top-0 z-20 flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-b border-[#e1e6eb] bg-white px-5 py-3 sm:px-8">
           <div><p className="text-sm font-semibold text-[#253544]">Overview</p><p className="mt-0.5 text-xs text-[#83919e]">Driver dashboard</p></div>
           <div className="flex items-center gap-3 sm:gap-5">
-            <button type="button" onClick={refresh} className="flex items-center gap-1.5 text-xs font-medium text-[#4c87b6] hover:text-[#286a9c]"><ArrowPathIcon className="h-4 w-4" /> Refresh</button>
+            <button type="button" onClick={refresh} className="flex items-center gap-1.5 text-xs font-medium text-[#a93620] hover:text-[#772817]"><ArrowPathIcon className="h-4 w-4" /> Refresh</button>
             <span className="hidden h-6 w-px bg-[#e1e6eb] sm:block" />
             <div className="flex items-center gap-2"><UserCircleIcon className="h-7 w-7 text-[#a3b2bd]" /><span className="hidden max-w-36 truncate text-xs font-semibold text-[#435361] sm:block">{data?.driver.full_name || 'Driver'}</span></div>
             <button type="button" onClick={signOut} className="flex items-center gap-1 text-xs font-medium text-[#728391] hover:text-[#2e4252]"><ArrowRightOnRectangleIcon className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span></button>
@@ -145,7 +145,7 @@ export default function DriverPortal() {
           </div>
           {error && <p role="alert" className="mb-5 rounded border border-[#eec9c7] bg-[#fff4f3] px-4 py-3 text-sm text-[#a94442]">{error}</p>}
           {data && <>
-            {!vehicle && <p className="mb-6 rounded border border-[#dce8f0] bg-[#eaf4fb] px-4 py-3 text-sm text-[#53768f]">No vehicle is assigned. Contact your fleet administrator to see vehicle information.</p>}
+            {!vehicle && <p className="mb-6 rounded border border-[#f5d2c9] bg-[#fff3ef] px-4 py-3 text-sm text-[#8c3928]">No vehicle is assigned. Contact your fleet administrator to see vehicle information.</p>}
             <div className="grid gap-x-6 gap-y-7 lg:grid-cols-2">
               <Card id="hours-of-service" title="Hours of service" subtitle="Driver status" icon={ClockIcon} stamp={`Last synced: ${date(hos?.updated_at)}`}>
                 <div className="grid gap-5 sm:grid-cols-[145px_minmax(0,1fr)] sm:items-center">
@@ -202,7 +202,7 @@ export default function DriverPortal() {
 function Card({ id, title, subtitle, icon: Icon, stamp, children }) {
   return (
     <section id={id} className="min-w-0 scroll-mt-24">
-      <div className="mb-3 flex items-center gap-2"><h2 className="text-sm font-semibold text-[#344654]">{title}</h2><span className="text-[#c3cdd5]">·</span><span className="text-xs text-[#6a9ec5]">{subtitle}</span></div>
+      <div className="mb-3 flex items-center gap-2"><h2 className="text-sm font-semibold text-[#344654]">{title}</h2><span className="text-[#c3cdd5]">·</span><span className="text-xs text-[#a93620]">{subtitle}</span></div>
       <div className="min-h-[236px] rounded-sm border border-[#dce3e8] bg-white shadow-[0_1px_2px_rgba(27,46,61,0.04)]">
         <div className="flex min-h-[39px] items-center justify-between gap-3 border-b border-[#edf0f3] px-5"><Icon className="h-4 w-4 shrink-0 text-[#9cadba]" /><p className="truncate text-[10px] font-medium uppercase tracking-[0.05em] text-[#a1adb7]">{stamp}</p></div>
         <div className="p-5">{children}</div>
@@ -216,11 +216,11 @@ function Row({ label, text }) {
 }
 
 function SummaryCircle({ icon: Icon, main, label, progress = null }) {
-  const background = progress === null ? '#eaf0f4' : `conic-gradient(#4e9bd7 ${progress}%, #eaf0f4 ${progress}%)`
+  const background = progress === null ? '#eaf0f4' : `conic-gradient(#ff4b2b ${progress}%, #eaf0f4 ${progress}%)`
   return (
     <div className="flex flex-col items-center text-center">
       <div className="grid h-[86px] w-[86px] place-items-center rounded-full p-[4px]" style={{ background }}>
-        <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white"><Icon className="mb-1 h-4 w-4 text-[#69a4cf]" /><span className="max-w-[72px] break-all text-xs font-semibold text-[#405563]">{main}</span></div>
+        <div className="flex h-full w-full flex-col items-center justify-center rounded-full bg-white"><Icon className="mb-1 h-4 w-4 text-[#d83c21]" /><span className="max-w-[72px] break-all text-xs font-semibold text-[#405563]">{main}</span></div>
       </div>
       <p className="mt-2 text-xs font-semibold text-[#526675]">{label}</p>
     </div>
