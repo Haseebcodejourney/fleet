@@ -15,7 +15,7 @@ def get_current_user(
 ) -> User:
     token = credentials.credentials
     user_id = decode_access_token(token)
-    if user_id is None:
+    if user_id is None or not isinstance(user_id, str) or not user_id.isdecimal():
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",

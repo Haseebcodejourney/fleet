@@ -165,7 +165,7 @@ export function getRailSections(language) {
   }
 }
 
-export const PUBLIC_PATHS = ['/', '/fleet', '/contact', '/login', '/signup']
+export const PUBLIC_PATHS = ['/', '/fleet', '/contact', '/login', '/signup', '/driver-login', '/driver-dashboard']
 
 export const PLANNER_DEMO_VEHICLES = [
   { id: 'ATD-101', make: 'Volvo', model: 'VNL 860', driver: 'Jordan Lee', route: 'Newark to Boston', status: 'On route', speed: 61, fuel: 78, lat: 40.71, lng: -74.01, phase: 0.4 },

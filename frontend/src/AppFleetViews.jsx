@@ -58,7 +58,7 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
   function createPlannerMapLayer(isLight) {
     return isLight
       ? L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', subdomains: 'abc' })
-      : L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles &copy; Esri' })
+      : L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' })
   }
 
   useEffect(() => {
@@ -495,12 +495,12 @@ export function Portal({
 
       const layerCandidates = [
         {
-          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' },
+          url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' },
         },
         {
-          url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' },
+          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', className: 'osm-dark-tiles' },
         },
       ]
 
@@ -864,11 +864,14 @@ export function Portal({
       </div>
 
       {managerPanelOpen ? (
-      <section className="absolute inset-0 z-30 flex h-full min-h-0 w-full min-w-0 max-w-full shrink-0 flex-col overflow-hidden border-r border-border bg-[linear-gradient(180deg,#121826_0%,#0d1320_100%)] md:relative md:inset-auto md:z-auto md:w-[352px] md:min-w-[352px] md:max-w-[352px]">
-        <header className="shrink-0 space-y-3 border-b border-border/80 bg-[#121826] px-4 pb-4 pt-16 md:py-4">
+      <section className="fleet-manager-shell absolute inset-0 z-30 flex h-full min-h-0 w-full min-w-0 max-w-full shrink-0 flex-col overflow-hidden border-r border-white/10 bg-[linear-gradient(180deg,#101a2b_0%,#0b1220_100%)] shadow-[12px_0_40px_rgba(0,0,0,0.2)] md:relative md:inset-auto md:z-auto md:w-[352px] md:min-w-[352px] md:max-w-[352px]">
+        <header className="fleet-manager-header shrink-0 space-y-3 border-b border-white/10 bg-[#101a2b]/95 px-4 pb-4 pt-16 backdrop-blur md:py-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">Fleet Manager</p>
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#3ecf8e] shadow-[0_0_12px_rgba(62,207,142,0.75)]" />
+                <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#ff765b]">Live command center</p>
+              </div>
               <h1 className="mt-1 font-head text-[22px] font-semibold tracking-[-0.03em] text-ink">
                 {selectedTruck ? selectedTruck.license_plate : 'Select a unit'}
               </h1>
@@ -912,10 +915,24 @@ export function Portal({
             </label>
           )}
 
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card/60 p-1">
-            <button type="button" className="rounded-lg bg-[#FF4B2B]/18 px-2 py-2 font-head text-[11px] font-semibold text-[#FF4B2B]" onClick={() => navigate('/fleet-manager')}>Live</button>
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+            <button type="button" className="rounded-lg bg-[#FF4B2B]/20 px-2 py-2 font-head text-[11px] font-semibold text-[#ff765b] shadow-[inset_0_0_0_1px_rgba(255,75,43,0.16)]" onClick={() => navigate('/fleet-manager')}>Live</button>
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/history')}>History</button>
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/drivers')}>Profile</button>
+          </div>
+          <div className="grid grid-cols-3 gap-2" aria-label="Fleet summary">
+            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+              <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Active</p>
+              <p className="mt-0.5 font-head text-lg font-semibold text-ink">{localTrucks.length}</p>
+            </div>
+            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+              <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Moving</p>
+              <p className="mt-0.5 font-head text-lg font-semibold text-[#3ecf8e]">{localTrucks.filter((truck) => truck.speedKph > 0).length}</p>
+            </div>
+            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+              <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Alerts</p>
+              <p className="mt-0.5 font-head text-lg font-semibold text-[#ff765b]">{eldInsights.length}</p>
+            </div>
           </div>
           <nav className="lg:hidden" aria-label={translate(language, 'Fleet navigation')}>
             <select
@@ -1182,7 +1199,7 @@ export function Portal({
       ) : null}
 
       <section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0d1218]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-[#121826]/95 py-3 pl-3 pr-[7.5rem] backdrop-blur-md sm:pl-4">
+        <div className="fleet-manager-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#101a2b]/95 py-3 pl-3 pr-[7.5rem] backdrop-blur-md sm:pl-4">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {!managerPanelOpen && (
               <button
@@ -1196,8 +1213,12 @@ export function Portal({
                 <span>Show panel</span>
               </button>
             )}
-            <span className="rounded-full bg-[#FF4B2B]/15 px-3 py-1 font-head text-[11px] font-bold text-[#FF4B2B]">
-              {mapTrucks.length} selected unit live · {localTrucks.length} company trucks
+            <div>
+              <p className="font-head text-[11px] font-bold uppercase tracking-[0.14em] text-ink">Fleet overview</p>
+              <p className="text-[11px] text-muted">{mapTrucks.length} selected unit live · {localTrucks.length} company trucks</p>
+            </div>
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#3ecf8e]/25 bg-[#3ecf8e]/10 px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide text-[#3ecf8e] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3ecf8e]" /> Streaming
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">

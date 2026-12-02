@@ -2,6 +2,7 @@ from app.models.user import User
 from app.models.company import Company
 from app.models.truck import Truck
 from app.models.driver import Driver
+from app.models.driver_access import DriverAccess
 from app.models.driver_document import DriverDocument
 from app.models.trip import Trip
 from app.models.route import FleetRoute
@@ -28,6 +29,7 @@ __all__ = [
 	"Company",
 	"Truck",
 	"Driver",
+	"DriverAccess",
 	"DriverDocument",
 	"Trip",
 	"FleetRoute",

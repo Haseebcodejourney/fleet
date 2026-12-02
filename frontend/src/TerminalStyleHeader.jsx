@@ -105,6 +105,12 @@ const NAV_MENUS = [
 const CTAS = [
   {
     variant: 'primary',
+    line1: 'Get',
+    line2: 'Started',
+    href: '/signup',
+  },
+  {
+    variant: 'primary',
     line1: 'Explore',
     line2: 'Product',
     href: '#platform',

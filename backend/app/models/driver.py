@@ -43,6 +43,7 @@ class Driver(Base):
     trips = relationship("Trip", back_populates="driver")
     assigned_truck = relationship("Truck", back_populates="assigned_drivers", foreign_keys=[assigned_truck_id])
     documents = relationship("DriverDocument", back_populates="driver", cascade="all, delete-orphan")
+    access = relationship("DriverAccess", back_populates="driver", cascade="all, delete-orphan", uselist=False)
 
     @property
     def license_days_until_expiry(self) -> int | None:

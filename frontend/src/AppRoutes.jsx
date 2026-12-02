@@ -12,6 +12,8 @@ import { RoutesPage, IntegrationsPage, FeaturePlaceholderPage, AuthPage } from '
 import { SafetyPage, EldAlertsPage, HoursOfServicePage, VehicleHealthPage, IftaMileagePage } from './AppPagesEld'
 import { Portal } from './AppFleetViews'
 import { AdminConsole } from './AppAdminConsole'
+import SignupOnboarding from './SignupOnboarding'
+import DriverPortal from './DriverPortal'
 
 function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
   const buttonRef = useRef(null)
@@ -144,7 +146,7 @@ export default function AppRoutes({
                 <button type="button" className="self-center border-0 bg-transparent p-0.5 font-head text-sm text-muted transition hover:text-accent" onClick={() => setLoginForm(DUMMY_LOGIN)}>{copy.testAccount}</button>
               </form>
             )}
-            <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted [&_a]:font-semibold [&_a]:text-ink hover:[&_a]:text-accent [&_span]:text-accent">{copy.newToAtonda} <Link to="/signup">{copy.createAnAccount}</Link><span>•</span><Link to="/">{copy.home}</Link></p>
+            <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted [&_a]:font-semibold [&_a]:text-ink hover:[&_a]:text-accent [&_span]:text-accent">{copy.newToAtonda} <Link to="/signup">{copy.createAnAccount}</Link><span>•</span><Link to="/driver-login">Driver sign in</Link><span>•</span><Link to="/">{copy.home}</Link></p>
           </AuthPage>
         }
       />
@@ -193,43 +195,14 @@ export default function AppRoutes({
                 </button>
               </form>
             ) : (
-            <form className="flex flex-col gap-4" onSubmit={handleRegister}>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="signup-email">{copy.workEmail}</label>
-                <input id="signup-email" required type="email" autoComplete="email" placeholder={copy.emailPlaceholder} value={registerForm.email}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, email: e.target.value }))} />
-              </div>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="signup-name">{copy.fullName}</label>
-                <input id="signup-name" required autoComplete="name" placeholder={copy.namePlaceholder} value={registerForm.full_name}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, full_name: e.target.value }))} />
-              </div>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="signup-password">{copy.createPassword}</label>
-                <input id="signup-password" required type="password" autoComplete="new-password" placeholder={copy.newPasswordPlaceholder} value={registerForm.password}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, password: e.target.value }))} />
-              </div>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="account-type">{copy.workspaceType}</label>
-                <select id="account-type" value={registerForm.account_type}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, account_type: e.target.value }))}>
-                  <option value="individual">{copy.independentOperator}</option>
-                  <option value="company">{copy.fleetCompany}</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft [&_select]:min-h-[50px] [&_select]:rounded [&_select]:border [&_select]:border-border-strong [&_select]:bg-white/[0.045] [&_select]:px-3.5 [&_select]:text-ink">
-                <label htmlFor="company-name">{copy.companyName} {registerForm.account_type === 'company' ? '' : copy.optional}</label>
-                <input id="company-name" required={registerForm.account_type === 'company'} autoComplete="organization" placeholder={copy.companyPlaceholder} value={registerForm.company_name}
-                  onChange={(e) => setRegisterForm((f) => ({ ...f, company_name: e.target.value }))} />
-              </div>
-              <button type="submit" className="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 font-head text-sm font-bold uppercase tracking-wide text-ink transition hover:bg-accent-hot disabled:cursor-default disabled:opacity-45 mt-1 w-full uppercase tracking-wide" disabled={authLoading}>{authLoading ? 'Creating workspace...' : copy.createWorkspace}</button>
-              <p className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted [&_a]:font-semibold [&_a]:text-ink hover:[&_a]:text-accent [&_span]:text-accent">{copy.alreadyHaveAccess} <Link to="/login">{copy.signIn}</Link><span>•</span><Link to="/">{copy.home}</Link></p>
-            </form>
+            <SignupOnboarding language={language} copy={copy} registerForm={registerForm} setRegisterForm={setRegisterForm} handleRegister={handleRegister} authLoading={authLoading} setAuthMessage={setAuthMessage} />
             )}
           </AuthPage>
         }
       />
 
+      <Route path="/driver-login" element={<DriverPortal />} />
+      <Route path="/driver-dashboard" element={<DriverPortal />} />
       <Route path="/demo" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/portal" element={token || isDemoSession ? <Portal {...portalProps} managerMode={false} /> : <Navigate to="/login" replace />} />
       <Route path="/route-planner" element={token || isDemoSession ? <Portal {...portalProps} plannerMode /> : <Navigate to="/login" replace />} />
@@ -260,7 +233,7 @@ export default function AppRoutes({
           {token && <AccountProfileControl />}
         </div>
       )}
-      <ChatbotDemo token={token} />
+      {!['/driver-login', '/driver-dashboard'].includes(location.pathname) && <ChatbotDemo token={token} />}
     </>
   )
 }

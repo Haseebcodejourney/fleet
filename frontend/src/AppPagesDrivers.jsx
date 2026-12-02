@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { RESOURCE_CONFIG, apiRequest, formatDaysUntilExpiry, humanizeLicenseStatus } from './appShared'
 import { useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
+import DriverAccess from './DriverAccess'
 
 export function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
   const emptyDriverForm = {
@@ -78,7 +79,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
         })
       }
 
-      setMessage(t('Driver saved successfully.'))
+      setMessage(t('Driver saved successfully. Open the driver profile to create dashboard access.'))
       setDriverForm(emptyDriverForm)
       if (driverResource) await fetchResource(driverResource)
       if (truckResource) await fetchResource(truckResource)
@@ -740,6 +741,7 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
 
         {selectedDriver && (
           <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+            <div>
             <aside className="rounded-xl border border-border bg-card p-5 space-y-3 mb-5 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink">
               <h3>{selectedDriver.full_name}</h3>
               <p className="flex justify-between gap-3 border-b border-border/40 py-2 text-sm last:border-0 [&_span]:text-muted [&_strong]:text-ink">{t('Email')}: {selectedDriver.email}</p>
@@ -749,6 +751,8 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
               <p className="flex justify-between gap-3 border-b border-border/40 py-2 text-sm last:border-0 [&_span]:text-muted [&_strong]:text-ink">{t('Assigned Truck')}: {selectedDriver.assigned_truck_label ?? t('Unassigned')}</p>
               <p className="flex justify-between gap-3 border-b border-border/40 py-2 text-sm last:border-0 [&_span]:text-muted [&_strong]:text-ink">{t('Record ID')}: {selectedDriver.id}</p>
             </aside>
+            <DriverAccess token={token} driverId={selectedDriver.id} />
+            </div>
 
             <form className="mb-5 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink" onSubmit={handleUpdateDriver}>
               <h3>{t('Edit Driver')}</h3>

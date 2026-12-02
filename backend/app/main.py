@@ -13,6 +13,7 @@ from app.routers import (
     admin,
     trucks,
     drivers,
+    driver_portal,
     trips,
     routes,
     maintenance,
@@ -107,6 +108,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(trucks.router)
 app.include_router(drivers.router)
+app.include_router(driver_portal.router)
 app.include_router(trips.router)
 app.include_router(routes.router)
 app.include_router(maintenance.router)

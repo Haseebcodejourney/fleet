@@ -52,3 +52,9 @@ Google Sign-In
 - Register the frontend's local and production origins in the Google OAuth client.
 - `POST /auth/google-login` verifies the ID token audience, then emails a one-time code; `POST /auth/verify-login-code` completes sign-in.
 - Configure SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`) or `NOTIFIER_WEBHOOK_URL` for code delivery. Store provider credentials in deployment secrets, not source files.
+
+Driver dashboard
+- Company owners and admins (or an individual fleet owner) create a driver profile, then open its details to set or reset a username and password with `PUT /drivers/{id}/access`. `GET` returns only the username; `DELETE` revokes access. Share credentials securely outside the application.
+- Drivers sign in at `/driver-login` using `POST /driver-portal/login`. Their separate bearer token can only access `GET /driver-portal/dashboard`, not fleet management endpoints. Resetting or revoking credentials invalidates existing driver sessions.
+- The dashboard shows only the assigned vehicle, driver-specific or vehicle-wide alerts, open vehicle ELD faults, driver HOS, fuel, and service records. Missing data is shown as unavailable. HOS data depends on an ELD sync matching a unique driver name within the fleet; ambiguous names are withheld.
+- Vehicle positions and ELD values are last-reported data, not a guarantee of current location or HOS compliance. Connect and sync an ELD provider to populate these fields.

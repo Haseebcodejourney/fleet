@@ -141,11 +141,11 @@ export function useAppController() {
     navigate('/demo')
   }, [navigate, token])
 
-  async function handleRegister(e) {
+  async function handleRegister(e, overrides = {}) {
     e.preventDefault(); setAuthLoading(true); setAuthMessage('')
     try {
       const email = registerForm.email.trim()
-      const account = await apiRequest('/auth/register', { method: 'POST', body: { ...registerForm, email } })
+      const account = await apiRequest('/auth/register', { method: 'POST', body: { ...registerForm, ...overrides, email } })
       if (account.is_active) {
         setLoginForm((form) => ({ ...form, email }))
         setRegisterForm(DEFAULT_REGISTER)
