@@ -4,6 +4,7 @@ import dashboardImage from './assets/dashboardimage.png'
 import { HERO_VIDEO_URL } from './appShared'
 import { useT } from './appContexts'
 import { FleetPortalRail, EyebrowRow, ComplianceStatusPill } from './AppShellComponents'
+import { RailItemIcon } from './AppIcons'
 import { AtondaWordmark } from './atondaBrand'
 import { useLandingMotion } from './useLandingMotion'
 import TerminalStyleHeader from './TerminalStyleHeader'
@@ -139,7 +140,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
         <main className="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-8">
           <section className="rounded-2xl border border-border bg-card/60 p-6 md:p-8">
             <EyebrowRow label={t('FLEET COMPLIANCE')} />
-            <h1>{t('Stay audit-ready with a clear compliance command center')}</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="safety" /></span>{t('Stay audit-ready with a clear compliance command center')}</h1>
             <p>{t('Track driver license status, maintenance risk, and IFTA record coverage in one place.')}</p>
           </section>
 

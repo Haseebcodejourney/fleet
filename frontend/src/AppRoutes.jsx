@@ -96,6 +96,9 @@ export default function AppRoutes({
 }) {
   const location = useLocation()
   const copy = getSiteCopy(language)
+  const isFleetWorkspace = ['/demo', '/portal', '/route-planner', '/fleet-manager', '/routes', '/safety', '/alerts', '/hos', '/diagnostics', '/ifta', '/cameras', '/vehicles', '/integrations', '/drivers', '/history', '/compliance'].some(
+    (path) => location.pathname === path || (path === '/drivers' && location.pathname.startsWith('/drivers/')),
+  )
   const authLabels = {
     en: { remember: 'Remember me', forgot: 'Forgot password?', divider: 'OR CONTINUE WITH', google: 'Continue with Google' },
     fr: { remember: 'Se souvenir de moi', forgot: 'Mot de passe oublie ?', divider: 'OU CONTINUER AVEC', google: 'Continuer avec Google' },
@@ -104,6 +107,7 @@ export default function AppRoutes({
 
   return (
     <>
+    <div className={isFleetWorkspace ? 'fleet-workspace' : undefined}>
     <Routes>
       <Route path="/" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
       <Route path="/fleet" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
@@ -227,8 +231,9 @@ export default function AppRoutes({
       <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
     </Routes>
+    </div>
       {(token || isDemoSession) && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy'].includes(location.pathname) && (
-        <div className="fixed right-4 top-2 z-[10000] flex items-center gap-2 sm:top-4">
+        <div className={`${isFleetWorkspace ? 'fleet-workspace ' : ''}fixed right-4 top-2 z-[10000] flex items-center gap-2 sm:top-4`}>
           <LanguageControl />
           {token && <AccountProfileControl />}
         </div>

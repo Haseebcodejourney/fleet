@@ -396,6 +396,102 @@ html:not(.theme-light) img.osm-dark-tiles {
   mix-blend-mode: normal;
 }
 
+html .fleet-workspace .fleet-portal-rail {
+  background-color: #090a0b;
+}
+
+.fleet-workspace .fleet-portal-rail nav button[aria-current="page"] {
+  background: #241511;
+  color: #ff4b2b;
+  box-shadow: inset 2px 0 #ff4b2b;
+}
+
+.fleet-workspace :is(button, a)[class~="bg-accent"] {
+  background-color: var(--color-accent);
+  color: #fff;
+}
+
+.fleet-workspace :is(button, a)[class~="hover:bg-accent-hot"]:hover {
+  background-color: #d83c21;
+}
+
+.fleet-workspace :is(section, article, form).rounded-2xl {
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  .fleet-workspace .grid:has(> .fleet-portal-rail) {
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+  }
+
+  .fleet-workspace .grid:has(> .fleet-portal-rail) > section > header,
+  .fleet-workspace .grid:has(> .fleet-portal-rail) > div > header > div {
+    padding-left: 4rem;
+  }
+}
+
+.fleet-overview-map .leaflet-control-zoom a {
+  background: #fff !important;
+  color: #4b5563 !important;
+  border-color: #d1d5db !important;
+}
+
+.fleet-vehicle-marker,
+.fleet-marker-cluster {
+  background: transparent;
+  border: 0;
+}
+
+.fleet-vehicle-pin {
+  position: relative;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ff4b2b;
+  color: #fff;
+  box-shadow: 0 1px 4px #0005;
+}
+
+.fleet-vehicle-pin::after {
+  position: absolute;
+  bottom: -7px;
+  left: 8px;
+  width: 0;
+  height: 0;
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+  border-top: 7px solid #ff4b2b;
+  content: '';
+}
+
+.fleet-vehicle-pin svg {
+  width: 17px;
+  height: 17px;
+}
+
+.fleet-vehicle-marker-selected .fleet-vehicle-pin {
+  box-shadow: 0 0 0 3px #ff4b2b55, 0 1px 4px #0005;
+}
+
+.fleet-marker-cluster span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #282b2e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px #0005;
+}
+
 .leaflet-tooltip.us-state-label {
   background: transparent;
   border: 0;

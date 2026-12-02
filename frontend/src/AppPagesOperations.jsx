@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { BellIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { RESOURCE_CONFIG, apiRequest, buildTruckLocation } from './appShared'
 import { useLocale, useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
+import { RailItemIcon } from './AppIcons'
 
 export function VehiclesPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
   const location = useLocation()
@@ -170,13 +172,13 @@ export function VehiclesPage({ token, resources, refreshAllResources, handleLogo
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
-            <h1>{assetType === 'vehicles' ? `${t('Vehicles')} (${visibleRows.length})` : `${t('Trailers')} (0)`}</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="vehicles" /></span>{assetType === 'vehicles' ? `${t('Vehicles')} (${visibleRows.length})` : `${t('Trailers')} (0)`}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted">Liberte Trucking</button>
             <button className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted">{t('All Groups')}</button>
-            <button className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Add')}>+</button>
-            <button className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Notifications')}>o</button>
+            <button className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Add')}><PlusIcon className="h-[18px] w-[18px]" aria-hidden="true" /></button>
+            <button className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Notifications')}><BellIcon className="h-[18px] w-[18px]" aria-hidden="true" /></button>
             <span className="ml-1 font-head text-xs font-semibold text-ink">Bourlaye Coulibaly</span>
           </div>
         </header>
@@ -413,13 +415,13 @@ export function HistoryPage({ token, resources, refreshAllResources, handleLogou
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
-            <h1>{t('History')} ({filteredRows.length})</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="history" /></span>{t('History')} ({filteredRows.length})</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted" onClick={() => navigate('/portal')}>Liberte Trucking</button>
             <button type="button" className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted" onClick={() => setEventType('all')}>{t('All Groups')}</button>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Add')} onClick={() => navigate('/portal')}>+</button>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Notifications')} onClick={() => setEventType('maintenance')}>o</button>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Add')} onClick={() => navigate('/portal')}><PlusIcon className="h-[18px] w-[18px]" aria-hidden="true" /></button>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Notifications')} onClick={() => setEventType('maintenance')}><BellIcon className="h-[18px] w-[18px]" aria-hidden="true" /></button>
             <span className="ml-1 font-head text-xs font-semibold text-ink">Bourlaye Coulibaly</span>
           </div>
         </header>

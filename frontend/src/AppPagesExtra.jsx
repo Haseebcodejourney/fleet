@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { AtondaWordmark } from './atondaBrand'
 import { getSiteCopy, DEMO_ROUTES, apiRequest, getRailItems } from './appShared'
-import { LogoIcon } from './AppIcons'
+import { LogoIcon, RailItemIcon } from './AppIcons'
 import { useLocale, useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
 
@@ -36,12 +36,12 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
-            <h1>{t('Routes')} ({filteredRoutes.length})</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="routes" /></span>{t('Routes')} ({filteredRoutes.length})</h1>
             <p className="text-sm text-muted">{t('Plan, monitor, and review active fleet routes.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted">{t('Route Center')}</button>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Routes')}>RT</button>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Routes')}><RailItemIcon itemKey="routes" /></button>
             <span className="ml-1 font-head text-xs font-semibold text-ink">{t('Fleet Team')}</span>
           </div>
         </header>
@@ -335,7 +335,7 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{t('Company ELD')}</p>
-              <h1 className="mt-1 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink">{t('ELD Integrations')}</h1>
+              <h1 className="mt-1 flex items-center gap-2 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink"><span className="text-accent"><RailItemIcon itemKey="integrations" /></span>{t('ELD Integrations')}</h1>
               <p className="mt-1 max-w-2xl text-sm text-muted">
                 {t('Connect the ELD platforms your company already uses — Samsara, Motive, RockELD, Geotab, and others — so truck data appears in AtondaFleet when your team logs in.')}
               </p>
@@ -644,7 +644,7 @@ export function FeaturePlaceholderPage({ handleLogout, title, subtitle, language
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
-            <h1>{title}</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="cameras" /></span>{title}</h1>
             <p className="text-sm text-muted">{subtitle}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

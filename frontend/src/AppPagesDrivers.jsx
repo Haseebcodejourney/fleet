@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { RESOURCE_CONFIG, apiRequest, formatDaysUntilExpiry, humanizeLicenseStatus } from './appShared'
 import { useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
+import { RailItemIcon } from './AppIcons'
 import DriverAccess from './DriverAccess'
 
 export function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
@@ -213,7 +214,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{t('Driver Center')}</p>
-              <h1 className="mt-1 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink">{t('Drivers')}</h1>
+              <h1 className="mt-1 flex items-center gap-2 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink"><span className="text-accent"><RailItemIcon itemKey="drivers" /></span>{t('Drivers')}</h1>
               <p className="mt-1 max-w-xl text-sm text-muted">
                 {t('Manage profiles, license compliance, and truck assignments across the fleet.')}
               </p>
@@ -680,13 +681,13 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
       <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
-            <h1>{t('Driver Details')}</h1>
+            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="drivers" /></span>{t('Driver Details')}</h1>
             <p className="text-sm text-muted">{t('View and edit complete information for one driver profile.')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted">{t('Driver Center')}</button>
             <button type="button" className="rounded-full border border-border bg-card px-3 py-1.5 font-head text-xs font-semibold text-muted">{t('Profile Editor')}</button>
-            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Drivers')}>DR</button>
+            <button type="button" className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-ink" aria-label={t('Drivers')}><RailItemIcon itemKey="drivers" /></button>
             <span className="ml-1 font-head text-xs font-semibold text-ink">{t('Fleet Team')}</span>
           </div>
         </header>

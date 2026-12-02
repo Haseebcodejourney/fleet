@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { apiRequest } from './appShared'
 import { FleetPortalRail } from './AppShellComponents'
+import { RailItemIcon } from './AppIcons'
 import { DUTY_GRAPH_ROWS, SAFETY_TYPE_LABELS, SEVERITY_TONES, dutyMeta, formatDurationMs, formatUtc, formatRelative, formatNumber, useEldData } from './appEldShared'
 
 function EldPageLayout({ eyebrow, title, subtitle, actions, handleLogout, children }) {
@@ -22,7 +23,7 @@ function EldPageLayout({ eyebrow, title, subtitle, actions, handleLogout, childr
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{eyebrow}</p>
-              <h1 className="mt-1 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink">{title}</h1>
+              <h1 className="mt-1 flex items-center gap-2 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink"><span className="text-accent"><RailItemIcon itemKey={location.pathname.slice(1)} /></span>{title}</h1>
               {subtitle && <div className="mt-1 max-w-3xl text-sm text-muted">{subtitle}</div>}
             </div>
             <div className="flex flex-wrap items-center gap-2">{actions}</div>

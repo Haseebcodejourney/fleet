@@ -1,15 +1,30 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  ArrowPathIcon, ChartBarIcon, ChevronDownIcon, ClockIcon, Cog6ToothIcon, MapIcon, MapPinIcon,
+  PlusIcon, ShareIcon, SparklesIcon, TruckIcon, VideoCameraIcon, XMarkIcon,
+} from '@heroicons/react/24/outline'
 import dashboardImage from './assets/dashboardimage.png'
 import { AtondaWordmark } from './atondaBrand'
 import { GOOGLE_MAPS_EMBED_API_KEY, NEW_JERSEY_CENTER, NEW_JERSEY_DEFAULT_ZOOM, USA_CENTER, USA_DEFAULT_ZOOM, createUsStatesLayer, RESOURCE_CONFIG, PLANNER_DEMO_VEHICLES, FLEET_VIEW_DEMO_SEEDS, ROUTE_SUGGESTIONS, FLEET_VIEW_DEMO_DRIVERS, isRailRouteActive, apiRequest, buildTruckLocation, distanceInKm, metersToFeet, getRailItems, getRailSections } from './appShared'
 import { LogoIcon, PlannerPanelIcon, PlannerThemeIcon, RailItemIcon } from './AppIcons'
-import { FleetPortalRail, WeatherConditionIcon, AiCapabilityIcon } from './AppShellComponents'
+import { FleetPortalRail, WeatherConditionIcon } from './AppShellComponents'
 import { useAppTheme } from './useAppTheme'
 import { dutyMeta, buildEldInsights, useEldData } from './appEldShared'
 import FleetOverview from './FleetOverview'
 import { translate } from './i18n'
+
+function fleetVehicleIcon(selected) {
+  return L.divIcon({
+    className: `fleet-vehicle-marker${selected ? ' fleet-vehicle-marker-selected' : ''}`,
+    html: '<span class="fleet-vehicle-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h11v11H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>',
+    iconSize: [30, 36],
+    iconAnchor: [15, 36],
+  })
+}
 
 export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true, fleetVehicles = null }) {
   const location = useLocation()
@@ -55,16 +70,18 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
   }, [Boolean(liveFleet)])
   const selectedDemoVehicle = plannerVehicles.find((vehicle) => vehicle.id === selectedDemoVehicleId) ?? null
 
-  function createPlannerMapLayer(isLight) {
-    return isLight
-      ? L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', subdomains: 'abc' })
-      : L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' })
+  function createPlannerMapLayer() {
+    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+      className: 'osm-dark-tiles',
+    })
   }
 
   useEffect(() => {
     if (!plannerMapElRef.current || plannerMapRef.current) return undefined
     const map = L.map(plannerMapElRef.current, { zoomControl: false, worldCopyJump: true, minZoom: 2 }).setView([USA_CENTER.lat, USA_CENTER.lng], USA_DEFAULT_ZOOM)
-    plannerMapLayerRef.current = createPlannerMapLayer(lightTheme).addTo(map)
+    plannerMapLayerRef.current = createPlannerMapLayer().addTo(map)
     plannerStatesLayerRef.current = createUsStatesLayer(lightTheme).addTo(map)
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     plannerMapRef.current = map
@@ -82,7 +99,7 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
     const map = plannerMapRef.current
     if (!map) return
     plannerMapLayerRef.current?.remove()
-    plannerMapLayerRef.current = createPlannerMapLayer(lightTheme).addTo(map)
+    plannerMapLayerRef.current = createPlannerMapLayer().addTo(map)
     plannerStatesLayerRef.current?.remove()
     plannerStatesLayerRef.current = createUsStatesLayer(lightTheme).addTo(map)
   }, [lightTheme])
@@ -99,12 +116,7 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
     plannerMarkersRef.current = plannerVehicles.map((vehicle) => {
       const selected = vehicle.id === selectedDemoVehicleId
       const marker = L.marker([vehicle.lat, vehicle.lng], {
-        icon: L.divIcon({
-          className: 'planner-vehicle-marker-wrap',
-          html: `<span class="planner-vehicle-marker${selected ? ' selected' : ''}${vehicle.speed === 0 ? ' stopped' : ''}" style="--vehicle-heading:${vehicle.heading}deg"><i></i></span>`,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
-        }),
+        icon: fleetVehicleIcon(selected),
         keyboard: true,
         title: `${vehicle.id} · ${vehicle.make} ${vehicle.model}`,
       }).addTo(map)
@@ -159,7 +171,7 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
         <div ref={plannerMapElRef} className="absolute inset-0 h-full w-full" />
         {selectedDemoVehicle && (
           <article className="absolute left-4 top-4 z-10 w-64 space-y-1 rounded-xl border border-border bg-card/95 p-3 text-xs text-muted shadow-float" aria-live="polite">
-            <button type="button" className="absolute right-2 top-2" aria-label="Close vehicle details" onClick={() => setSelectedDemoVehicleId(null)}>&times;</button>
+            <button type="button" className="absolute right-2 top-2" aria-label="Close vehicle details" onClick={() => setSelectedDemoVehicleId(null)}><XMarkIcon className="h-4 w-4" aria-hidden="true" /></button>
             <div className="flex items-center justify-between"><span className={selectedDemoVehicle.speed === 0 ? 'text-accent-hot' : 'text-green'}>{selectedDemoVehicle.status}</span><strong className="text-ink">{selectedDemoVehicle.id}</strong></div>
             <p>{selectedDemoVehicle.make} {selectedDemoVehicle.model}</p>
             <dl className="grid grid-cols-2 gap-1">
@@ -220,13 +232,13 @@ export function RoutePlannerDashboard({ handleLogout, defaultPlannerOpen = true,
               </article>
               <label className="font-head text-[11px] font-semibold uppercase tracking-wider" htmlFor="planner-origin">Origin</label>
               <div><input id="planner-origin" value={origin} onChange={(event) => { setOrigin(event.target.value); setRouteReady(false) }} placeholder="Search origin location..." /></div>
-              <div className="flex items-center justify-between"><label className="font-head text-[11px] font-semibold uppercase tracking-wider" htmlFor="planner-destination">Destinations</label><button type="button" onClick={() => setDestination((value) => value ? `${value}; ` : value)}>+ Add Stop</button></div>
+              <div className="flex items-center justify-between"><label className="font-head text-[11px] font-semibold uppercase tracking-wider" htmlFor="planner-destination">Destinations</label><button type="button" className="inline-flex items-center gap-1" onClick={() => setDestination((value) => value ? `${value}; ` : value)}><PlusIcon className="h-4 w-4" aria-hidden="true" />Add Stop</button></div>
               <div><input id="planner-destination" value={destination} onChange={(event) => { setDestination(event.target.value); setRouteReady(false) }} placeholder="Search destination..." /></div>
               <label className="font-head text-[11px] font-semibold uppercase tracking-wider" htmlFor="planner-departure">Departure</label>
               <div className="flex gap-2"><input id="planner-departure" type="datetime-local" value={departure} onChange={(event) => setDeparture(event.target.value)} /><button type="button" onClick={() => setDeparture(new Date().toISOString().slice(0, 16))}>Now</button></div>
               <label className="font-head text-[11px] font-semibold uppercase tracking-wider" htmlFor="planner-profile">Optimization profile</label>
               <div><select id="planner-profile" value={routeProfile} onChange={(event) => setRouteProfile(event.target.value)}><option>Balanced</option><option>Lowest cost</option><option>Fastest arrival</option><option>Lowest emissions</option></select></div>
-              <button type="button" onClick={() => setMoreOptions((visible) => !visible)}>⚙ {moreOptions ? 'Hide Options' : 'More Options'}</button>
+              <button type="button" className="inline-flex items-center gap-1" onClick={() => setMoreOptions((visible) => !visible)}><Cog6ToothIcon className="h-4 w-4" aria-hidden="true" />{moreOptions ? 'Hide Options' : 'More Options'}</button>
               {moreOptions && <div className="space-y-2 rounded-lg border border-white/10 bg-black/30 p-3 text-xs text-white/80"><label className="flex items-center gap-2"><input type="checkbox" defaultChecked /> Prefer commercial routes</label><label className="flex items-center gap-2"><input type="checkbox" /> Avoid tolls</label></div>}
               <div className="rounded-xl border border-white/10 bg-[#17171a] p-3 text-sm"><span className="text-white/55">Estimated trip</span><strong className="mt-1 block font-head text-white">{routeProfile === 'Fastest arrival' ? '6h 18m' : routeProfile === 'Lowest cost' ? '$184.60' : '482 mi'}</strong><small className="text-white/45">{routeProfile} routing is ready when locations are added.</small></div>
               <button type="button" className="!border-0 !bg-[#FF4B2B] !py-3 font-head text-sm font-bold uppercase tracking-wide !text-white transition hover:!bg-[#ff6a4d]" disabled={!origin.trim() || !destination.trim()} onClick={optimizeRoute}>Optimize Route</button>
@@ -266,6 +278,7 @@ export function Portal({
   const mapElRef = useRef(null)
   const mapRef = useRef(null)
   const markersRef = useRef([])
+  const markerClusterRef = useRef(null)
   const geofenceRef = useRef(null)
   const mapViewportInitializedRef = useRef(false)
   const lastMapSelectionRef = useRef(null)
@@ -486,21 +499,22 @@ export function Portal({
     let resizeTimer
     try {
       const map = L.map(mapElRef.current, {
-        zoomControl: true,
+        zoomControl: managerMode,
         zoomAnimation: false,
         attributionControl: true,
         worldCopyJump: true,
         minZoom: 2,
       }).setView([NEW_JERSEY_CENTER.lat, NEW_JERSEY_CENTER.lng], NEW_JERSEY_DEFAULT_ZOOM)
+      if (!managerMode) L.control.zoom({ position: 'topright' }).addTo(map)
 
       const layerCandidates = [
         {
-          url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors &copy; CARTO' },
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', className: 'osm-dark-tiles' },
         },
         {
-          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', className: 'osm-dark-tiles' },
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          options: { maxZoom: 19, maxNativeZoom: 16, attribution: 'Tiles &copy; Esri' },
         },
       ]
 
@@ -555,13 +569,14 @@ export function Portal({
         mapRef.current.remove()
         mapRef.current = null
       }
+      markerClusterRef.current = null
       mapViewportInitializedRef.current = false
       lastMapSelectionRef.current = null
     }
   }, [token, plannerMode, managerMode])
 
   useEffect(() => {
-    if (!managerMode || !mapRef.current) return undefined
+    if (!mapRef.current) return undefined
     const resizeMap = window.setTimeout(() => mapRef.current?.invalidateSize({ pan: false }), 280)
     return () => window.clearTimeout(resizeMap)
   }, [managerMode, managerPanelOpen, railCollapsed])
@@ -591,6 +606,7 @@ export function Portal({
   useEffect(() => {
     if (!mapRef.current) return
 
+    markerClusterRef.current?.clearLayers()
     markersRef.current.forEach((marker) => marker.remove())
     markersRef.current = []
     if (geofenceRef.current) {
@@ -619,17 +635,27 @@ export function Portal({
       ).addTo(mapRef.current)
     }
 
+    if (!managerMode && !markerClusterRef.current) {
+      markerClusterRef.current = L.markerClusterGroup({
+        showCoverageOnHover: false,
+        maxClusterRadius: 45,
+        iconCreateFunction: (cluster) => L.divIcon({
+          className: 'fleet-marker-cluster',
+          html: `<span>${cluster.getChildCount()}</span>`,
+          iconSize: [36, 36],
+        }),
+      }).addTo(mapRef.current)
+    }
+
     mapTrucks.forEach((truck) => {
       const isSelected = selectedTruckId === truck.id
-      const marker = L.circleMarker([truck.location.lat, truck.location.lng], {
-        radius: isSelected ? 9 : 7,
-        color: '#0f1628',
-        weight: 2,
-        fillColor: isSelected ? '#ff4b2b' : truck.eld?.duty_status ? dutyMeta(truck.eld.duty_status).color : '#ff4b2b',
-        fillOpacity: 1,
+      const marker = L.marker([truck.location.lat, truck.location.lng], {
+        title: `${truck.license_plate} · ${truck.make} ${truck.model}`,
+        icon: fleetVehicleIcon(isSelected),
       })
 
-      marker.addTo(mapRef.current)
+      if (managerMode) marker.addTo(mapRef.current)
+      else markerClusterRef.current.addLayer(marker)
       marker.bindTooltip(`${truck.license_plate} · ${truck.make} ${truck.model}${truck.eld ? `<br>${truck.statusLabel}${truck.speedKph == null ? '' : ` · ${truck.speedKph} km/h`}` : ''}`, {
         direction: 'top',
         offset: [0, -8],
@@ -739,6 +765,7 @@ export function Portal({
     const target = filteredTrucks.find((truck) => String(truck.id) === String(location.state.truckId))
     if (!target) return
     handledCameraNavigationRef.current = location.key
+    setManagerPanelOpen(true)
     setSelectedTruckId(target.id)
     setCameraTargetId(target.id)
   }, [managerMode, location.key, location.state, filteredTrucks])
@@ -847,12 +874,8 @@ export function Portal({
   }
 
   return (
-    <div className={`relative h-[100vh] h-svh max-h-[100vh] overflow-hidden bg-portal-deep text-ink grid grid-cols-[minmax(0,1fr)] ${
-      managerPanelOpen
-        ? 'md:grid-cols-[352px_minmax(0,1fr)] lg:grid-cols-[auto_352px_minmax(0,1fr)]'
-        : 'md:grid-cols-[minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]'
-    }`}>
-      <div className="hidden lg:block">
+    <div className="flex h-svh min-h-0 overflow-hidden bg-portal-deep font-body text-ink">
+      <div className="hidden h-full lg:block">
         <FleetPortalRail
           railCollapsed={railCollapsed}
           setRailCollapsed={setRailCollapsed}
@@ -863,23 +886,132 @@ export function Portal({
         />
       </div>
 
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="z-10 flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 pr-[7.5rem] sm:px-8 sm:pr-[8rem]">
+          <div><p className="text-sm font-semibold text-ink">Fleet manager</p><p className="mt-0.5 text-xs text-muted">Fleet workspace</p></div>
+          <nav className="lg:hidden" aria-label={translate(language, 'Fleet navigation')}>
+            <select className="max-w-[155px] rounded border border-border bg-card px-2 py-2 text-xs text-ink" aria-label={translate(language, 'Fleet navigation')} value={location.pathname} onChange={(event) => navigate(event.target.value)}>
+              {railSections.primary.map((item) => <option key={item.key} value={item.to}>{item.title}</option>)}
+              <optgroup label={translate(language, 'More')}>
+                {railSections.more.map((item) => <option key={item.key} value={item.to}>{item.title}</option>)}
+              </optgroup>
+            </select>
+          </nav>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-[1500px] flex-col gap-6 px-4 py-6 sm:px-8 lg:px-10 lg:py-8">
+        <div className="order-first">
+          <p className="font-head text-[10px] font-semibold uppercase tracking-[0.17em] text-accent">Fleet operations</p>
+          <h1 className="mt-1 flex items-center gap-2 font-head text-[26px] font-semibold tracking-[-0.02em]"><span className="text-accent"><RailItemIcon itemKey="fleet-manager" /></span>Fleet manager</h1>
+          <p className="mt-1 text-sm text-muted">Monitor a vehicle, its location, and its operational details.</p>
+          {useDemoFleetView && <p className="mt-4 rounded border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-body">Sample fleet shown because no tracked vehicles are available.</p>}
+        </div>
+
+      <section className="order-1 min-w-0" aria-label="Fleet map">
+        <div className="mb-3 flex items-center gap-2"><h2 className="font-head text-sm font-semibold text-ink">Fleet map</h2><span className="text-muted">·</span><span className="text-xs text-accent">{useDemoFleetView ? 'Sample location' : 'Selected vehicle'}</span></div>
+        <div className="overflow-hidden rounded-sm border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {!managerPanelOpen && (
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-xl border border-[#FF4B2B]/50 bg-[#FF4B2B]/15 px-3 py-2 font-head text-xs font-bold uppercase tracking-wide text-[#FF4B2B] transition hover:bg-[#FF4B2B]/25"
+                aria-label="Open fleet manager"
+                title="Open fleet manager"
+                onClick={() => setManagerPanelOpen(true)}
+              >
+                <PlannerPanelIcon open={false} />
+                <span>Show panel</span>
+              </button>
+            )}
+            <div>
+              <p className="flex items-center gap-2 font-head text-xs font-semibold text-ink"><MapIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Vehicle tracking</p>
+              <p className="text-[11px] text-muted">{mapTrucks.length} selected unit · {localTrucks.length} {useDemoFleetView ? 'sample vehicles' : 'tracked vehicles'}</p>
+            </div>
+            {!useDemoFleetView && <span className="hidden items-center gap-1.5 rounded-full border border-[#3ecf8e]/25 bg-[#3ecf8e]/10 px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide text-[#3ecf8e] sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#3ecf8e]" /> Streaming
+            </span>}
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button type="button" className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={() => truckResource && fetchResource(truckResource)} disabled={!token || !truckResource}><ArrowPathIcon className="h-4 w-4" aria-hidden="true" />Refresh vehicles</button>
+            <button type="button" className="flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={refreshAllResources} disabled={!token}><ArrowPathIcon className="h-4 w-4" aria-hidden="true" />Sync all</button>
+            <button type="button" className="flex items-center gap-1.5 rounded-xl border border-transparent bg-[#FF4B2B] px-3 py-2 font-head text-xs font-semibold text-white transition hover:bg-[#ff6a4d]" onClick={handleShareLocation} disabled={!selectedTruck}><ShareIcon className="h-4 w-4" aria-hidden="true" />Share location</button>
+          </div>
+        </div>
+
+        <div className="relative flex h-[380px] flex-col sm:h-[440px]">
+          {mapError && (
+            <div className="relative h-full min-h-[240px] overflow-hidden rounded-xl border border-border bg-[#101820]" aria-label="Dummy map">
+              <div className="absolute inset-0 opacity-30" />
+              <div className="absolute bg-border/40 left-[10%] top-1/2 h-0.5 w-[80%]" />
+              <div className="absolute bg-border/40 left-1/3 top-[15%] h-[70%] w-0.5" />
+              <div className="absolute bg-border/40 left-[55%] top-[20%] h-[55%] w-0.5" />
+              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[28%] top-[42%] bg-accent" />
+              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[48%] top-[58%] bg-green" />
+              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[68%] top-[35%] bg-accent-hot" />
+              <div className="absolute left-3 top-3 rounded bg-dark/80 px-2 py-1 font-head text-[10px] font-bold text-ink">New Jersey Demo Map</div>
+            </div>
+          )}
+          <div ref={mapElRef} className="fleet-portal-map relative min-h-0 flex-1" />
+          {selectedTruck && (
+            <div className="fleet-manager-scroll absolute right-3 top-3 z-[500] max-h-[calc(100%-1.5rem)] w-[240px] max-w-[calc(100%-4.5rem)] overflow-y-auto rounded-xl border border-border bg-card shadow-[0_8px_24px_rgba(0,0,0,0.16)]" aria-live="polite">
+              <button
+                type="button"
+                className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-dark/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                aria-label="Weather details"
+                aria-expanded={weatherOpen}
+                aria-controls={weatherOpen ? weatherDetailsId : undefined}
+                onClick={() => setWeatherOpen((open) => !open)}
+              >
+                {weatherDetails && <span className="shrink-0 text-accent"><WeatherConditionIcon weatherDetails={weatherDetails} /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block font-head text-xs font-semibold text-ink">Weather</span>
+                  <span className="block truncate text-[11px] text-muted">{selectedTruck.license_plate} · {weatherLoading ? 'Updating' : truckLocalTime}</span>
+                </span>
+                <strong className="shrink-0 font-head text-base text-ink">{weatherDetails?.temp_c != null ? `${Math.round(weatherDetails.temp_c)}°C` : 'N/A'}</strong>
+                <ChevronDownIcon className={`h-4 w-4 shrink-0 text-muted transition-transform ${weatherOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              {weatherOpen && (
+                <div id={weatherDetailsId} className="border-t border-border px-3 py-3">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+                    <div><dt className="text-muted">Feels like</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.feels_like_c != null ? `${Math.round(weatherDetails.feels_like_c)}°C` : 'N/A'}</dd></div>
+                    <div><dt className="text-muted">Humidity</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.humidity_pct != null ? `${weatherDetails.humidity_pct}%` : 'N/A'}</dd></div>
+                    <div><dt className="text-muted">Precipitation</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.precip_mm != null ? `${weatherDetails.precip_mm} mm` : 'N/A'}</dd></div>
+                    <div><dt className="text-muted">Cloud cover</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.cloud_cover_pct != null ? `${weatherDetails.cloud_cover_pct}%` : 'N/A'}</dd></div>
+                  </dl>
+                  <p className="mt-3 border-t border-border pt-2 text-[10px] text-muted">{weatherDetails?.provider ?? 'Provider unavailable'} · {truckTimezone}</p>
+                </div>
+              )}
+              {weatherError && <p className="border-t border-border px-3 py-2 text-[11px] text-accent-hot" role="status">{weatherError}</p>}
+            </div>
+          )}
+          {mapError && (
+            <div className="absolute bottom-3 left-3 z-[500] max-w-sm rounded-xl border border-border bg-card/95 p-3 text-[10px] text-muted">
+              <strong className="text-ink">Fallback map active</strong>
+              <p className="mt-1">{mapError}. Showing built-in dummy map until map tiles are reachable.</p>
+            </div>
+          )}
+        </div>
+        </div>
+      </section>
+
       {managerPanelOpen ? (
-      <section className="fleet-manager-shell absolute inset-0 z-30 flex h-full min-h-0 w-full min-w-0 max-w-full shrink-0 flex-col overflow-hidden border-r border-white/10 bg-[linear-gradient(180deg,#101a2b_0%,#0b1220_100%)] shadow-[12px_0_40px_rgba(0,0,0,0.2)] md:relative md:inset-auto md:z-auto md:w-[352px] md:min-w-[352px] md:max-w-[352px]">
-        <header className="fleet-manager-header shrink-0 space-y-3 border-b border-white/10 bg-[#101a2b]/95 px-4 pb-4 pt-16 backdrop-blur md:py-4">
+      <section className="order-2 min-w-0" aria-label="Fleet manager details">
+        <header className="space-y-4 rounded-sm border border-border bg-card p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#3ecf8e] shadow-[0_0_12px_rgba(62,207,142,0.75)]" />
-                <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#ff765b]">Live command center</p>
+                <span className="h-2 w-2 rounded-full bg-accent" />
+                <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Selected vehicle</p>
               </div>
-              <h1 className="mt-1 font-head text-[22px] font-semibold tracking-[-0.03em] text-ink">
+              <h2 className="mt-1 font-head text-[22px] font-semibold tracking-[-0.03em] text-ink">
                 {selectedTruck ? selectedTruck.license_plate : 'Select a unit'}
-              </h1>
+              </h2>
               <p className="mt-1 text-xs text-muted">
                 {selectedTruck ? `${selectedTruck.make} ${selectedTruck.model}` : 'Focused unit monitoring'}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
               <span className={`rounded-full px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide ${selectedTruck && selectedTruck.speedKph > 0 ? 'bg-green/15 text-green' : 'bg-white/10 text-muted'}`}>
                 {selectedTruck && selectedTruck.speedKph > 0 ? 'In motion' : 'Idle'}
               </span>
@@ -897,7 +1029,7 @@ export function Portal({
           </div>
 
           {filteredTrucks.length > 0 && (
-            <label className="block space-y-1.5" htmlFor="fleet-manager-unit">
+            <label className="block max-w-lg space-y-1.5" htmlFor="fleet-manager-unit">
               <span className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">Managed fleet unit</span>
               <select
                 id="fleet-manager-unit"
@@ -915,47 +1047,34 @@ export function Portal({
             </label>
           )}
 
-          <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
-            <button type="button" className="rounded-lg bg-[#FF4B2B]/20 px-2 py-2 font-head text-[11px] font-semibold text-[#ff765b] shadow-[inset_0_0_0_1px_rgba(255,75,43,0.16)]" onClick={() => navigate('/fleet-manager')}>Live</button>
+          <div className="grid max-w-lg grid-cols-3 gap-1 rounded border border-border bg-dark/20 p-1">
+            <button type="button" className="rounded-lg bg-[#FF4B2B]/20 px-2 py-2 font-head text-[11px] font-semibold text-[#FF4B2B] shadow-[inset_0_0_0_1px_rgba(255,75,43,0.16)]" onClick={() => navigate('/fleet-manager')}>Live</button>
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/history')}>History</button>
             <button type="button" className="rounded-lg px-2 py-2 font-head text-[11px] font-semibold text-muted transition hover:bg-white/5 hover:text-ink" onClick={() => navigate('/drivers')}>Profile</button>
           </div>
-          <div className="grid grid-cols-3 gap-2" aria-label="Fleet summary">
-            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Fleet summary">
+            <div className="rounded border border-border bg-dark/20 px-3 py-3">
               <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Active</p>
               <p className="mt-0.5 font-head text-lg font-semibold text-ink">{localTrucks.length}</p>
             </div>
-            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+            <div className="rounded border border-border bg-dark/20 px-3 py-3">
               <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Moving</p>
-              <p className="mt-0.5 font-head text-lg font-semibold text-[#3ecf8e]">{localTrucks.filter((truck) => truck.speedKph > 0).length}</p>
+              <p className="mt-0.5 font-head text-lg font-semibold text-green">{liveTrucks.filter((truck) => truck.speedKph > 0).length}</p>
             </div>
-            <div className="fleet-manager-summary-card rounded-xl border border-white/10 bg-white/[0.045] px-2.5 py-2">
+            <div className="rounded border border-border bg-dark/20 px-3 py-3">
               <p className="font-head text-[9px] font-semibold uppercase tracking-wider text-muted">Alerts</p>
-              <p className="mt-0.5 font-head text-lg font-semibold text-[#ff765b]">{eldInsights.length}</p>
+              <p className="mt-0.5 font-head text-lg font-semibold text-[#FF4B2B]">{eldInsights.length}</p>
             </div>
           </div>
-          <nav className="lg:hidden" aria-label={translate(language, 'Fleet navigation')}>
-            <select
-              className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-ink"
-              aria-label={translate(language, 'Fleet navigation')}
-              value={location.pathname}
-              onChange={(event) => navigate(event.target.value)}
-            >
-              {railSections.primary.map((item) => <option key={item.key} value={item.to}>{item.title}</option>)}
-              <optgroup label={translate(language, 'More')}>
-                {railSections.more.map((item) => <option key={item.key} value={item.to}>{item.title}</option>)}
-              </optgroup>
-            </select>
-          </nav>
         </header>
 
-        <div className="fleet-manager-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" tabIndex={0} role="region" aria-label="Fleet manager details">
-          <div className="flex flex-col gap-4 pb-6">
+        <div className="pt-6">
+          <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
           {selectedTruck ? (
             <>
               <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_rgba(0,0,0,0.18)]">
                 <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-                  <h3 className="font-head text-sm font-semibold text-ink">Live status</h3>
+                  <h3 className="flex items-center gap-2 font-head text-sm font-semibold text-ink"><ClockIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Live status</h3>
                   <span className="font-head text-[10px] font-bold uppercase tracking-wider text-muted">Now · {truckLocalTime}</span>
                 </div>
                 <div className="space-y-4 p-4">
@@ -1020,7 +1139,7 @@ export function Portal({
 
               <article className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-                  <h3 className="font-head text-sm font-semibold text-ink">Suggested routes</h3>
+                  <h3 className="flex items-center gap-2 font-head text-sm font-semibold text-ink"><MapPinIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Suggested routes</h3>
                   <span className="rounded-full bg-green/10 px-2 py-0.5 font-head text-[10px] font-bold uppercase tracking-wide text-green">Clearance checked</span>
                 </div>
                 <div className="space-y-2 p-3">
@@ -1050,7 +1169,7 @@ export function Portal({
                 <div className="flex items-start justify-between gap-3 border-b border-border/70 px-4 py-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#FF4B2B]/15 text-[#FF4B2B]"><AiCapabilityIcon type="ai" /></span>
+                      <SparklesIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />
                       <h3 className="font-head text-sm font-semibold text-ink">AI fleet insights</h3>
                     </div>
                     <p className="mt-1 text-[11px] text-muted">Actionable signals from synced ELD data</p>
@@ -1105,7 +1224,7 @@ export function Portal({
 
               <article className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-                  <h3 className="font-head text-sm font-semibold text-ink">Telematics</h3>
+                  <h3 className="flex items-center gap-2 font-head text-sm font-semibold text-ink"><ChartBarIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Telematics</h3>
                   <span className="font-head text-[10px] font-bold uppercase tracking-wider text-muted">Updated now</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 p-3">
@@ -1124,7 +1243,7 @@ export function Portal({
 
               <article ref={cameraSectionRef} className="overflow-hidden rounded-2xl border border-border bg-card">
                 <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-                  <h3 className="font-head text-sm font-semibold text-ink">Cameras</h3>
+                  <h3 className="flex items-center gap-2 font-head text-sm font-semibold text-ink"><VideoCameraIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Cameras</h3>
                   <span className="text-xs text-muted">{selectedTruck.license_plate}</span>
                 </div>
                 <div className="space-y-3 p-3">
@@ -1162,7 +1281,7 @@ export function Portal({
 
           <article className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-              <h3 className="font-head text-sm font-semibold text-ink">Fleet units</h3>
+              <h3 className="flex items-center gap-2 font-head text-sm font-semibold text-ink"><TruckIcon className="h-[18px] w-[18px] text-accent" aria-hidden="true" />Fleet units</h3>
               <span className="rounded-full bg-white/5 px-2 py-0.5 font-head text-[10px] font-bold uppercase tracking-wide text-muted">{filteredTrucks.length} active</span>
             </div>
             <div className="space-y-3 p-3">
@@ -1198,90 +1317,9 @@ export function Portal({
       </section>
       ) : null}
 
-      <section className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#0d1218]">
-        <div className="fleet-manager-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#101a2b]/95 py-3 pl-3 pr-[7.5rem] backdrop-blur-md sm:pl-4">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {!managerPanelOpen && (
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-xl border border-[#FF4B2B]/50 bg-[#FF4B2B]/15 px-3 py-2 font-head text-xs font-bold uppercase tracking-wide text-[#FF4B2B] transition hover:bg-[#FF4B2B]/25"
-                aria-label="Open fleet manager"
-                title="Open fleet manager"
-                onClick={() => setManagerPanelOpen(true)}
-              >
-                <PlannerPanelIcon open={false} />
-                <span>Show panel</span>
-              </button>
-            )}
-            <div>
-              <p className="font-head text-[11px] font-bold uppercase tracking-[0.14em] text-ink">Fleet overview</p>
-              <p className="text-[11px] text-muted">{mapTrucks.length} selected unit live · {localTrucks.length} company trucks</p>
-            </div>
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#3ecf8e]/25 bg-[#3ecf8e]/10 px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide text-[#3ecf8e] sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#3ecf8e]" /> Streaming
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className="rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={() => truckResource && fetchResource(truckResource)} disabled={!token || !truckResource}>Refresh vehicles</button>
-            <button type="button" className="rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B]" onClick={refreshAllResources} disabled={!token}>Sync all</button>
-            <button type="button" className="rounded-xl border border-transparent bg-[#FF4B2B] px-3 py-2 font-head text-xs font-semibold text-white transition hover:bg-[#ff6a4d]" onClick={handleShareLocation} disabled={!selectedTruck}>Share location</button>
-          </div>
         </div>
-
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          {mapError && (
-            <div className="relative h-full min-h-[240px] overflow-hidden rounded-xl border border-border bg-[#101820]" aria-label="Dummy map">
-              <div className="absolute inset-0 opacity-30" />
-              <div className="absolute bg-border/40 left-[10%] top-1/2 h-0.5 w-[80%]" />
-              <div className="absolute bg-border/40 left-1/3 top-[15%] h-[70%] w-0.5" />
-              <div className="absolute bg-border/40 left-[55%] top-[20%] h-[55%] w-0.5" />
-              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[28%] top-[42%] bg-accent" />
-              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[48%] top-[58%] bg-green" />
-              <div className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink left-[68%] top-[35%] bg-accent-hot" />
-              <div className="absolute left-3 top-3 rounded bg-dark/80 px-2 py-1 font-head text-[10px] font-bold text-ink">New Jersey Demo Map</div>
-            </div>
-          )}
-          <div ref={mapElRef} className="fleet-portal-map relative min-h-0 flex-1" />
-          {selectedTruck && (
-            <div className="fleet-manager-scroll absolute right-3 top-3 z-[500] max-h-[calc(100%-1.5rem)] w-[240px] max-w-[calc(100%-4.5rem)] overflow-y-auto rounded-xl border border-border bg-card shadow-[0_8px_24px_rgba(0,0,0,0.16)]" aria-live="polite">
-              <button
-                type="button"
-                className="flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left transition hover:bg-dark/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
-                aria-label="Weather details"
-                aria-expanded={weatherOpen}
-                aria-controls={weatherOpen ? weatherDetailsId : undefined}
-                onClick={() => setWeatherOpen((open) => !open)}
-              >
-                {weatherDetails && <span className="shrink-0 text-accent"><WeatherConditionIcon weatherDetails={weatherDetails} /></span>}
-                <span className="min-w-0 flex-1">
-                  <span className="block font-head text-xs font-semibold text-ink">Weather</span>
-                  <span className="block truncate text-[11px] text-muted">{selectedTruck.license_plate} · {weatherLoading ? 'Updating' : truckLocalTime}</span>
-                </span>
-                <strong className="shrink-0 font-head text-base text-ink">{weatherDetails?.temp_c != null ? `${Math.round(weatherDetails.temp_c)}°C` : 'N/A'}</strong>
-                <svg className={`h-4 w-4 shrink-0 text-muted transition-transform ${weatherOpen ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-              {weatherOpen && (
-                <div id={weatherDetailsId} className="border-t border-border px-3 py-3">
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
-                    <div><dt className="text-muted">Feels like</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.feels_like_c != null ? `${Math.round(weatherDetails.feels_like_c)}°C` : 'N/A'}</dd></div>
-                    <div><dt className="text-muted">Humidity</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.humidity_pct != null ? `${weatherDetails.humidity_pct}%` : 'N/A'}</dd></div>
-                    <div><dt className="text-muted">Precipitation</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.precip_mm != null ? `${weatherDetails.precip_mm} mm` : 'N/A'}</dd></div>
-                    <div><dt className="text-muted">Cloud cover</dt><dd className="mt-0.5 font-semibold text-ink">{weatherDetails?.cloud_cover_pct != null ? `${weatherDetails.cloud_cover_pct}%` : 'N/A'}</dd></div>
-                  </dl>
-                  <p className="mt-3 border-t border-border pt-2 text-[10px] text-muted">{weatherDetails?.provider ?? 'Provider unavailable'} · {truckTimezone}</p>
-                </div>
-              )}
-              {weatherError && <p className="border-t border-border px-3 py-2 text-[11px] text-accent-hot" role="status">{weatherError}</p>}
-            </div>
-          )}
-          {mapError && (
-            <div className="absolute bottom-3 left-3 z-[500] max-w-sm rounded-xl border border-border bg-card/95 p-3 text-[10px] text-muted">
-              <strong className="text-ink">Fallback map active</strong>
-              <p className="mt-1">{mapError}. Showing built-in dummy map until map tiles are reachable.</p>
-            </div>
-          )}
         </div>
-      </section>
+      </main>
     </div>
   )
 }

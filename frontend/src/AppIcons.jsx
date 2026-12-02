@@ -1,8 +1,9 @@
 import { AtondaMark } from './atondaBrand'
 import {
-  ArrowRightOnRectangleIcon, BellAlertIcon, ClockIcon, DocumentChartBarIcon,
-  EllipsisHorizontalCircleIcon, LinkIcon, MapIcon, MapPinIcon, QuestionMarkCircleIcon,
-  ShieldCheckIcon, Squares2X2Icon, TruckIcon, UsersIcon, VideoCameraIcon, WrenchScrewdriverIcon,
+  ArrowRightOnRectangleIcon, BellAlertIcon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon,
+  ClockIcon, DocumentChartBarIcon, EllipsisHorizontalCircleIcon, LinkIcon, MapIcon, MapPinIcon,
+  MinusIcon, MoonIcon, PlusIcon, QuestionMarkCircleIcon, ShieldCheckIcon, Squares2X2Icon,
+  SunIcon, TruckIcon, UserGroupIcon, VideoCameraIcon, WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline'
 
 export function LogoIcon({ className = 'h-8 w-8 text-[#FF4B2B]' }) {
@@ -10,46 +11,25 @@ export function LogoIcon({ className = 'h-8 w-8 text-[#FF4B2B]' }) {
 }
 
 export function RailChevronIcon({ collapsed }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M8 4v16" />
-      <polyline points={collapsed ? '13 9 16 12 13 15' : '16 9 13 12 16 15'} />
-    </svg>
-  )
+  const Icon = collapsed ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon
+  return <Icon width={20} height={20} aria-hidden="true" />
 }
 
 export function PlannerPanelIcon({ open }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="4" y="4" width="16" height="16" rx="2" />
-      <path d="M10 4v16" />
-      <path d={open ? 'm13 9 3 3-3 3' : 'm16 9-3 3 3 3'} />
-    </svg>
-  )
+  const Icon = open ? MinusIcon : PlusIcon
+  return <Icon width={18} height={18} aria-hidden="true" />
 }
 
 export function PlannerThemeIcon({ light }) {
-  return light ? (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-  ) : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M20 15.4A8.5 8.5 0 0 1 8.6 4 8.5 8.5 0 1 0 20 15.4Z" /></svg>
+  const Icon = light ? SunIcon : MoonIcon
+  return <Icon width={18} height={18} aria-hidden="true" />
 }
 
 export function RailItemIcon({ itemKey }) {
   const icons = {
-    'fleet-view': MapIcon,
-    'fleet-manager': Squares2X2Icon,
-    drivers: UsersIcon,
+    'fleet-view': Squares2X2Icon,
+    'fleet-manager': MapIcon,
+    drivers: UserGroupIcon,
     vehicles: TruckIcon,
     integrations: LinkIcon,
     hos: ClockIcon,
@@ -65,7 +45,7 @@ export function RailItemIcon({ itemKey }) {
     more: EllipsisHorizontalCircleIcon,
   }
   const Icon = icons[itemKey] ?? QuestionMarkCircleIcon
-  return <Icon width={18} height={18} strokeWidth={1.7} aria-hidden="true" />
+  return <Icon width={18} height={18} aria-hidden="true" />
 }
 
 export function GpsIcon() {

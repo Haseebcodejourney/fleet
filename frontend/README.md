@@ -1,5 +1,13 @@
 # React + Vite
 
+## Fleet maps
+
+The fleet map and route planner use OpenStreetMap tiles. The fleet map falls back
+to Esri's dark basemap if the primary tiles fail to load. Google Street View is
+separate: to embed it in Fleet Manager, set `VITE_GOOGLE_MAPS_EMBED_API_KEY` in
+`frontend/.env` and restart Vite. Restrict the browser key to your site's
+referrers and enable the Maps Embed API.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

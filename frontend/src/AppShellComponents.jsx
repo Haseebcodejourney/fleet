@@ -1,4 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { Bars3Icon, CheckIcon, LanguageIcon, UserIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { AtondaWordmark } from './atondaBrand'
 import { AccountProfileContext, LanguageContext, useT } from './appContexts'
 import { getRailSections, getSiteCopy, isRailRouteActive } from './appShared'
@@ -23,39 +24,48 @@ function ThemeToggle() {
   )
 }
 
-export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout }) {
+export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout, mobileDrawer = true }) {
   const { language } = useContext(LanguageContext)
   const t = useT()
   const copy = getSiteCopy(language)
   const { primary, more } = getRailSections(language)
   const [moreOpen, setMoreOpen] = useState(() => more.some((item) => isRailRouteActive(currentPath, item.to)))
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   function renderRailItem(item) {
     const isActive = isRailRouteActive(currentPath, item.to)
-    const isManager = item.key === 'fleet-manager'
     return (
       <button
         type="button"
         key={item.key}
         className={`flex shrink-0 items-center rounded text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
           railCollapsed
-            ? `h-9 w-9 justify-center ${isActive ? 'bg-white/10 text-accent' : isManager ? 'bg-accent/10 text-accent hover:bg-accent/20' : 'text-muted hover:bg-white/5 hover:text-ink'}`
-            : `h-9 w-full gap-3 border-l-2 px-2.5 ${isActive ? 'border-accent bg-white/[0.08] text-ink' : isManager ? 'border-accent/50 bg-accent/10 text-ink hover:border-accent hover:bg-accent/20' : 'border-transparent text-muted hover:bg-white/5 hover:text-ink'}`
+            ? `h-9 w-9 justify-center ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+            : `h-9 w-full gap-3 px-3 ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
         }`}
         title={item.title}
         aria-label={item.title}
         aria-current={isActive ? 'page' : undefined}
-        onClick={() => navigate(item.to)}
+        onClick={() => { setMobileOpen(false); navigate(item.to) }}
       >
-        <span className={`grid h-[18px] w-[18px] shrink-0 place-items-center [&_svg]:h-[18px] [&_svg]:w-[18px] ${isActive || isManager ? 'text-accent' : ''}`}><RailItemIcon itemKey={item.key} /></span>
-        {!railCollapsed && <span className={`truncate text-[13px] ${isActive || isManager ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>}
+        <span className="grid h-[18px] w-[18px] shrink-0 place-items-center [&_svg]:h-[18px] [&_svg]:w-[18px]"><RailItemIcon itemKey={item.key} /></span>
+        {!railCollapsed && <span className={`truncate text-[13px] ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>}
       </button>
     )
   }
 
   return (
+    <>
+    {mobileDrawer && (
+      <>
+        <button type="button" className="absolute left-4 top-4 z-[999] grid h-9 w-9 place-items-center rounded border border-border bg-card text-ink md:hidden" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
+          <Bars3Icon className="h-5 w-5" aria-hidden="true" />
+        </button>
+        {mobileOpen && <button type="button" className="fixed inset-0 z-[1000] bg-black/50 md:hidden" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+      </>
+    )}
     <aside
-      className={`fleet-portal-rail flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[#171717] ${
+      className={`fleet-portal-rail flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[#171717] ${mobileDrawer ? `max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-[1001] max-md:transition-transform ${mobileOpen ? 'max-md:visible max-md:translate-x-0' : 'max-md:invisible max-md:-translate-x-full'}` : ''} ${
         railCollapsed ? 'w-[64px]' : 'w-[208px]'
       }`}
     >
@@ -79,6 +89,7 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         >
           <RailChevronIcon collapsed={railCollapsed} />
         </button>
+        {mobileDrawer && <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded text-white md:hidden" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><XMarkIcon className="h-5 w-5" aria-hidden="true" /></button>}
       </div>
 
       <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${railCollapsed ? 'items-center gap-0.5 px-2 py-2' : 'gap-0.5 px-2 py-2'}`} aria-label="Fleet navigation">
@@ -119,6 +130,7 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         </button>
       </div>
     </aside>
+    </>
   )
 }
 
@@ -159,17 +171,14 @@ export function LanguageControl() {
       <button
         ref={buttonRef}
         type="button"
-        className="grid h-11 w-11 place-items-center rounded-full border border-border-strong bg-card text-ink shadow-[0_4px_20px_rgba(0,0,0,.12)] transition hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="grid h-9 w-9 place-items-center rounded border border-border bg-card text-muted transition hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         title={label}
         onClick={() => setOpen((current) => !current)}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M3.5 9h17M3.5 15h17M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" />
-        </svg>
+        <LanguageIcon className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
       {open && (
         <div id={menuId} className="absolute right-0 top-[calc(100%+10px)] w-44 rounded-xl border border-border-strong bg-card p-2 text-ink shadow-[0_16px_48px_rgba(0,0,0,.2)]" aria-label={label}>
@@ -187,7 +196,7 @@ export function LanguageControl() {
               }}
             >
               {option.label}
-              {language === option.code && <span aria-hidden="true">✓</span>}
+              {language === option.code && <CheckIcon className="h-4 w-4" aria-hidden="true" />}
             </button>
           ))}
         </div>
@@ -207,7 +216,6 @@ export function AccountProfileControl() {
       ? profile.company_name || 'Company workspace'
       : profile.company_name || profile.full_name || 'Personal account'
     : status === 'error' ? 'Profile unavailable' : 'Loading account'
-  const profileInitial = profileName.trim().charAt(0).toUpperCase() || 'A'
 
   useEffect(() => {
     if (!open) return undefined
@@ -233,14 +241,14 @@ export function AccountProfileControl() {
       <button
         ref={buttonRef}
         type="button"
-        className="grid h-11 w-11 place-items-center rounded-full border-2 border-accent/70 bg-card font-head text-sm font-bold text-accent shadow-[0_4px_20px_rgba(0,0,0,.18)] transition hover:scale-105 hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="grid h-9 w-9 place-items-center rounded border border-border bg-card text-muted transition hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-label={`Account profile: ${profileName}`}
         aria-expanded={open}
         aria-controls="account-profile-popover"
         title={status === 'error' ? error : profileName}
         onClick={() => setOpen((current) => !current)}
       >
-        {status === 'ready' ? profileInitial : <RailItemIcon itemKey="fleet-manager" />}
+        <UserIcon className="h-[18px] w-[18px]" aria-hidden="true" />
       </button>
       {open && (
         <section

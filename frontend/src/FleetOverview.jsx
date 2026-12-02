@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowPathIcon, Bars3Icon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline'
 import { FleetPortalRail } from './AppShellComponents'
 
 export default function FleetOverview({
@@ -14,8 +15,13 @@ export default function FleetOverview({
     navigate(path)
   }
 
+  function openPage(path) {
+    navigate(token ? path : '/login')
+  }
+
   const rail = (
     <FleetPortalRail
+      mobileDrawer={false}
       railCollapsed={railCollapsed}
       setRailCollapsed={setRailCollapsed}
       currentPath={currentPath}
@@ -24,12 +30,8 @@ export default function FleetOverview({
     />
   )
 
-  function openPage(path) {
-    navigate(token ? path : '/login')
-  }
-
   return (
-    <div className="flex h-svh min-h-0 overflow-hidden bg-portal-deep text-ink">
+    <div className="fleet-overview-shell flex h-svh min-h-0 overflow-hidden bg-card font-body text-ink">
       <div className="hidden h-full md:block">{rail}</div>
       {mobileNavOpen && (
         <div className="fixed inset-0 z-[1000] flex md:hidden">
@@ -39,82 +41,71 @@ export default function FleetOverview({
       )}
 
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="shrink-0 border-b border-border bg-card">
-          <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-3 pr-[7.5rem] sm:px-6 sm:pr-[8rem]">
+        <header className="z-10 shrink-0 border-b border-border bg-card">
+          <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-3 pr-[7.5rem] sm:px-5 sm:pr-[8rem]">
             <div className="flex items-center gap-3">
-              <button type="button" className="rounded border border-border px-2.5 py-1.5 text-sm md:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}>☰</button>
-              <h1 className="font-head text-lg font-semibold">Fleet View</h1>
+              <button type="button" className="grid h-9 w-9 place-items-center rounded border border-border md:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Bars3Icon className="h-5 w-5" aria-hidden="true" /></button>
+              <h1 className="font-head text-base font-semibold">Fleet View</h1>
+              <span className="hidden text-xs text-muted sm:inline">{sampleFleet ? 'Sample fleet' : 'All vehicles'}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => navigate('/route-planner')} className="rounded border border-border bg-card px-3 py-2 text-xs font-semibold transition hover:border-accent">Route planner</button>
-              <button type="button" onClick={() => openPage('/vehicles')} className="rounded bg-accent px-3 py-2 text-xs font-semibold text-white transition hover:bg-accent-hot">+ Add vehicle</button>
+              <button type="button" onClick={() => navigate('/route-planner')} className="rounded border border-border px-3 py-2 text-xs font-semibold transition hover:border-[#FF4B2B]">Route planner</button>
+              <button type="button" onClick={() => openPage('/vehicles')} className="rounded border border-border px-3 py-2 text-xs font-semibold transition hover:border-[#FF4B2B]">+ Add vehicle</button>
             </div>
           </div>
-          <nav className="flex gap-6 px-4 text-sm sm:px-6" aria-label="Fleet view">
-            <span className="border-b-2 border-accent pb-3 font-semibold text-accent" aria-current="page">Map</span>
-            <button type="button" className="pb-3 text-muted transition hover:text-ink" onClick={() => openPage('/vehicles')}>Vehicles</button>
-            <button type="button" className="pb-3 text-muted transition hover:text-ink" onClick={() => openPage('/drivers')}>Drivers</button>
+          <nav className="flex gap-6 overflow-x-auto px-4 text-xs sm:px-5" aria-label="Fleet view">
+            <span className="shrink-0 border-b-2 border-[#FF4B2B] py-3 font-semibold text-[#FF4B2B]" aria-current="page">Live</span>
+            <button type="button" className="shrink-0 py-3 text-muted hover:text-[#FF4B2B]" onClick={() => openPage('/history')}>History</button>
+            <button type="button" className="shrink-0 py-3 text-muted hover:text-[#FF4B2B]" onClick={() => openPage('/vehicles')}>Vehicles</button>
+            <button type="button" className="shrink-0 py-3 text-muted hover:text-[#FF4B2B]" onClick={() => openPage('/drivers')}>Drivers</button>
+            <button type="button" className="shrink-0 py-3 text-muted hover:text-[#FF4B2B]" onClick={() => openPage('/routes')}>Routes</button>
           </nav>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <section className="flex h-[42%] min-h-[180px] shrink-0 flex-col overflow-hidden border-b border-border bg-card md:h-full md:w-[320px] md:border-b-0 md:border-r" aria-label="Fleet vehicles">
-            <div className="shrink-0 space-y-3 border-b border-border p-3">
-              <div className="flex gap-2">
-                <label className="sr-only" htmlFor="fleet-search">Search fleet vehicles</label>
-                <input id="fleet-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search vehicles" className="min-w-0 flex-1 rounded border border-border bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-accent" />
-                <label className="sr-only" htmlFor="fleet-status">Vehicle status</label>
-                <select id="fleet-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="max-w-[115px] rounded border border-border bg-card px-2 py-2 text-xs text-ink outline-none focus:border-accent">
-                  <option value="all">All status</option>
-                  <option value="moving">Moving</option>
-                  <option value="stopped">Stopped</option>
-                </select>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-3 sm:px-5">
+          <label className="relative min-w-[180px] flex-1 sm:max-w-[300px]">
+            <span className="sr-only">Search fleet vehicles</span>
+            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search vehicles" className="w-full rounded border border-border bg-card py-2 pl-9 pr-3 text-xs text-ink outline-none placeholder:text-muted focus:border-[#FF4B2B]" />
+          </label>
+          <label className="sr-only" htmlFor="fleet-status">Vehicle status</label>
+          <select id="fleet-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="rounded border border-border bg-card px-3 py-2 text-xs text-ink outline-none focus:border-[#FF4B2B]">
+            <option value="all">All status</option>
+            <option value="moving">Moving</option>
+            <option value="stopped">Stopped</option>
+          </select>
+          <button type="button" disabled={!token} onClick={refreshVehicles} className="flex items-center gap-1.5 rounded border border-border px-3 py-2 text-xs text-ink transition hover:border-[#FF4B2B] disabled:opacity-50"><ArrowPathIcon className="h-4 w-4" aria-hidden="true" /> Refresh</button>
+          <span className="ml-auto text-xs text-muted">{trucks.length} {trucks.length === 1 ? 'vehicle' : 'vehicles'}</span>
+        </div>
+
+        {resourceError && <p className="shrink-0 border-b border-border bg-card px-4 py-2 text-xs text-red-600" role="alert">Vehicles unavailable: {resourceError}</p>}
+        {sampleFleet && <p className="shrink-0 border-b border-border bg-card px-4 py-2 text-xs text-muted">Sample fleet shown because no tracked vehicles are available.</p>}
+
+        <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto lg:flex-row lg:overflow-hidden">
+          <section aria-label="Fleet vehicles" className="flex h-[320px] shrink-0 flex-col border-r border-border bg-card lg:h-auto lg:w-[320px] xl:w-[360px]">
+            {selectedTruck && (
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2">
+                <span className="truncate text-xs font-semibold">{selectedTruck.license_plate}</span>
+                <button type="button" className="shrink-0 text-xs font-semibold text-[#FF4B2B] hover:underline" onClick={() => token ? navigate('/fleet-manager', { state: { truckId: selectedTruck.id, view: 'cameras' } }) : navigate('/login')}>View cameras</button>
               </div>
-              <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                <span>{sampleFleet ? 'Sample fleet · no tracked vehicles' : `${trucks.length} vehicles`}</span>
-                <button type="button" disabled={!token} onClick={refreshVehicles} className="font-semibold text-accent hover:underline disabled:opacity-50">Refresh</button>
-              </div>
-              {resourceError && <p className="text-xs text-accent-hot" role="alert">Vehicles unavailable: {resourceError}</p>}
-              {selectedTruck && (
-                <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-dark/20 px-3 py-2">
-                  <span className="truncate text-xs font-semibold text-ink">{selectedTruck.license_plate}</span>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hot"
-                    onClick={() => token
-                      ? navigate('/fleet-manager', { state: { truckId: selectedTruck.id, view: 'cameras' } })
-                      : navigate('/login')}
-                  >
-                    View cameras
-                  </button>
-                </div>
-              )}
-            </div>
+            )}
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {trucks.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-muted">No vehicles match your search.</p>
-              ) : trucks.map((truck) => (
-                <button
-                  type="button"
-                  key={truck.id}
-                  onClick={() => focusTruck(truck.id)}
-                  aria-pressed={selectedTruckId === truck.id}
-                  className={`flex w-full items-start gap-3 border-b border-border px-4 py-4 text-left transition hover:bg-accent/5 ${selectedTruckId === truck.id ? 'bg-accent/10' : ''}`}
-                >
-                  <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${truck.speedKph > 0 ? 'bg-green' : 'bg-muted'}`} />
+              {trucks.length === 0 ? <p className="px-4 py-8 text-center text-sm text-muted">No vehicles match your search.</p> : trucks.map((truck) => (
+                <button type="button" key={truck.id} onClick={() => focusTruck(truck.id)} aria-pressed={selectedTruckId === truck.id} className={`flex w-full items-start gap-2.5 border-b border-border px-4 py-3.5 text-left transition hover:bg-[#FF4B2B]/5 ${selectedTruckId === truck.id ? 'bg-[#FF4B2B]/10' : ''}`}>
+                  <UserCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-ink">{truck.license_plate} <span className="font-normal text-muted">{truck.make} {truck.model}</span></span>
-                    <span className="mt-1 block truncate text-xs text-muted">{driverByTruckId.get(truck.id)?.full_name ?? truck.eld?.driver_name ?? 'Unassigned driver'}</span>
-                    <span className="mt-1 block truncate text-xs text-muted">{truck.statusLabel}</span>
+                    <span className="block truncate text-xs font-semibold">{driverByTruckId.get(truck.id)?.full_name ?? truck.eld?.driver_name ?? 'Unassigned driver'}</span>
+                    <span className="mt-1 block truncate text-[11px] text-muted">{truck.license_plate} · {truck.make} {truck.model}</span>
+                    <span className="mt-1 block truncate text-[11px] text-muted">{truck.statusLabel}</span>
                   </span>
-                  <span className="shrink-0 text-xs text-muted">{truck.speedKph == null ? '—' : `${Math.round(truck.speedKph * 0.621371)} mph`}</span>
+                  <span className="shrink-0 text-[11px] text-muted">{truck.speedKph == null ? '—' : `${Math.round(truck.speedKph * 0.621371)} mph`}</span>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="relative min-h-[200px] min-w-0 flex-1 bg-band" aria-label="Fleet map">
-            <div ref={mapElRef} className="fleet-portal-map absolute inset-0" />
+          <section aria-label="Fleet map" className="relative min-h-[360px] min-w-0 flex-1 bg-band lg:min-h-0">
+            <div ref={mapElRef} className="fleet-portal-map fleet-overview-map absolute inset-0" />
             {mapError && <p role="alert" className="absolute bottom-4 left-4 z-[500] max-w-sm rounded border border-border bg-card p-3 text-xs text-ink shadow-float">Map unavailable: {mapError}</p>}
           </section>
         </div>
