@@ -5,6 +5,7 @@ import { useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
 import { RailItemIcon } from './AppIcons'
 import DriverAccess from './DriverAccess'
+import ReceiptHistory from './ReceiptHistory'
 
 export function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
   const emptyDriverForm = {
@@ -753,6 +754,9 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
               <p className="flex justify-between gap-3 border-b border-border/40 py-2 text-sm last:border-0 [&_span]:text-muted [&_strong]:text-ink">{t('Record ID')}: {selectedDriver.id}</p>
             </aside>
             <DriverAccess token={token} driverId={selectedDriver.id} />
+            <div className="rounded-xl border border-border bg-card px-5 pb-5">
+              <ReceiptHistory key={selectedDriver.id} token={token} driverId={selectedDriver.id} />
+            </div>
             </div>
 
             <form className="mb-5 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink" onSubmit={handleUpdateDriver}>

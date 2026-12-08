@@ -8,12 +8,14 @@ import {
   ClockIcon,
   Cog6ToothIcon,
   MapPinIcon,
+  ReceiptPercentIcon,
   Squares2X2Icon,
   TruckIcon,
   UserCircleIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline'
 import { apiRequest } from './appShared'
+import DriverReceiptForm from './DriverReceiptForm'
 import { AuthPage } from './AppPagesExtra'
 import { AtondaWordmark } from './atondaBrand'
 
@@ -106,6 +108,7 @@ export default function DriverPortal() {
     { id: 'vehicle', label: 'My vehicle', icon: TruckIcon },
     { id: 'fuel', label: 'Fuel consumption', icon: ChartBarIcon },
     { id: 'service', label: 'Service & maintenance', icon: WrenchScrewdriverIcon },
+    { id: 'receipts', label: 'Receipts', icon: ReceiptPercentIcon },
   ]
   const fuelLevel = vehicle?.fuel_level_pct
   const hasFuelLevel = typeof fuelLevel === 'number' && Number.isFinite(fuelLevel) && fuelLevel >= 0 && fuelLevel <= 100
@@ -188,6 +191,10 @@ export default function DriverPortal() {
               <Card id="service" title="Upcoming service" subtitle="Maintenance schedule" icon={WrenchScrewdriverIcon} stamp="ACTIVE SCHEDULES">
                 {data.schedules.length ? <div className="max-h-56 overflow-y-auto">{data.schedules.map((item) => <Notice key={item.id} title={item.service_type} detail={`Due: ${date(item.next_due_date)} · ${value(item.next_due_km, ' km')}`} />)}</div> : <Empty text="No scheduled services available." />}
               </Card>
+              <Card id="receipts" title="Receipts" subtitle="Scan or enter details" icon={ReceiptPercentIcon}>
+                <DriverReceiptForm token={token} />
+              </Card>
+
               <Card id="service-history" title="Recent service" subtitle="Maintenance history" icon={Cog6ToothIcon} stamp="LATEST RECORDS">
                 {data.services.length ? <div className="max-h-56 overflow-y-auto">{data.services.map((item) => <Notice key={item.id} title={item.service_type} detail={`${date(item.service_date)} · ${item.vendor || 'Vendor unavailable'}${item.notes ? ` · ${item.notes}` : ''}`} />)}</div> : <Empty text="No service history available." />}
               </Card>

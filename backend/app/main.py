@@ -8,6 +8,7 @@ from app.database import engine, Base, ensure_sqlite_columns, SessionLocal
 from app.core.crypto import validate_credentials_encryption_key
 from app.core.security import hash_password
 from app.models.user import AccountType, User
+from app.routers import receipts
 from app.routers import (
     auth,
     admin,
@@ -109,6 +110,8 @@ app.include_router(admin.router)
 app.include_router(trucks.router)
 app.include_router(drivers.router)
 app.include_router(driver_portal.router)
+app.include_router(receipts.router)
+app.include_router(receipts.review_router)
 app.include_router(trips.router)
 app.include_router(routes.router)
 app.include_router(maintenance.router)
