@@ -1,4 +1,3 @@
-import subprocess
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -15,7 +14,12 @@ from app.models.driver import Driver
 from app.models.user import User
 from app.models.receipt import Receipt, ReceiptReview
 from app.routers.driver_portal import current_driver, managed_driver
-from app.services.receipt_ocr import ReceiptImageError, extract_receipt_fields, read_receipt_text, render_receipt_pdf
+from app.services.receipt_vision import (
+    ReceiptImageError,
+    ReceiptVisionError,
+    extract_receipt_fields,
+    render_receipt_pdf,
+)
 
 
 router = APIRouter(prefix="/driver-portal/receipts", tags=["receipts"])
@@ -105,18 +109,11 @@ def extract_receipt(
 ):
     image, _ = read_photo(photo)
     try:
-        text = read_receipt_text(image)
+        return extract_receipt_fields(image, date_order=date_order)
     except ReceiptImageError as exc:
         raise HTTPException(422, str(exc)) from exc
-    except OSError as exc:
-        raise HTTPException(503, "Receipt scanning is unavailable. You can enter the details manually.") from exc
-    except subprocess.TimeoutExpired as exc:
-        raise HTTPException(504, "Scanning took too long. Try a clearer photo or enter the details manually.") from exc
-    except subprocess.CalledProcessError as exc:
-        raise HTTPException(422, "Could not read the photo. Try another image or enter the details manually.") from exc
-    if not text.strip():
-        raise HTTPException(422, "No readable text found. Try a clearer receipt photo or enter the details manually.")
-    return extract_receipt_fields(text, date_order=date_order)
+    except ReceiptVisionError as exc:
+        raise HTTPException(exc.status_code, str(exc)) from exc
 
 
 @router.get("")
