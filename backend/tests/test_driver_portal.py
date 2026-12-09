@@ -1,7 +1,11 @@
+import io
+
 from datetime import date, datetime, timedelta
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -18,6 +22,7 @@ from app.models.maintenance import MaintenanceService
 from app.models.maintenance_schedule import MaintenanceSchedule
 from app.models.truck import Truck
 from app.models.user import AccountType, User, UserRole
+from app.services import receipt_vision
 
 
 @pytest.fixture
@@ -150,3 +155,57 @@ def test_dashboard_only_shows_assigned_driver_and_vehicle_data(portal):
     other_driver.full_name = driver.full_name
     db.commit()
     assert client.get("/driver-portal/dashboard", headers=access).json()["hos"] is None
+
+
+@pytest.mark.parametrize("decision", ["verified", "rejected"])
+def test_receipt_scan_submit_and_review(portal, monkeypatch, decision):
+    client, db, owner, member, other, driver, _, _, _ = portal
+    driver.assigned_truck_id = None
+    db.commit()
+    access = client.put(
+        f"/drivers/{driver.id}/access",
+        headers=headers(owner),
+        json={"username": "driver.one", "password": "Password123"},
+    )
+    assert access.status_code == 200, access.text
+    driver_auth = driver_headers(client)
+    driver_path = "/driver-portal/receipts"
+    review_path = f"/drivers/{driver.id}/receipts"
+    photo = io.BytesIO()
+    image = Image.new("RGB", (400, 300), "white")
+    ImageDraw.Draw(image).text((20, 20), "Fuel Depot\nTOTAL 45.90", fill="black")
+    image.save(photo, format="JPEG")
+    files = {"photo": ("fuel.jpg", photo.getvalue(), "image/jpeg")}
+
+    monkeypatch.setattr(receipt_vision.settings, "OPENAI_API_KEY", "")
+    scan = client.post(f"{driver_path}/extract", headers=driver_auth, files=files)
+    assert scan.status_code == 503, scan.text
+    fields = {"vendor": "Fuel Depot", "amount": "45.90", "receipt_date": "2026-12-02", "expense_type": "Fuel"}
+    if decision == "verified":
+        def vision_response(*args, **kwargs):
+            import json
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(fields)}}]})
+
+        monkeypatch.setattr(receipt_vision.settings, "OPENAI_API_KEY", "test-key")
+        monkeypatch.setattr(receipt_vision.httpx, "post", vision_response)
+        scan = client.post(f"{driver_path}/extract", headers=driver_auth, files=files)
+        assert scan.status_code == 200, scan.text
+        fields = {name: scan.json()[name] for name in fields}
+
+    submit = client.post(driver_path, headers=driver_auth, data=fields, files=files)
+    assert submit.status_code == 201, submit.text
+    assert submit.json()["status"] == "pending"
+    receipt_path = f"{review_path}/{submit.json()['id']}"
+    assert client.get(f"{receipt_path}/photo", headers=headers(owner)).content == photo.getvalue()
+    assert client.get(review_path, headers=headers(member)).status_code == 403
+    assert client.get(f"{receipt_path}/photo", headers=headers(other)).status_code == 404
+
+    reason = "Amount is unreadable" if decision == "rejected" else None
+    review = client.patch(receipt_path, headers=headers(owner), json={"status": decision, "reason": reason})
+    assert review.status_code == 200, review.text
+    assert client.patch(receipt_path, headers=headers(owner), json={"status": decision, "reason": reason}).status_code == 409
+    history = client.get(driver_path, headers=driver_auth)
+    assert history.status_code == 200, history.text
+    assert history.json()[0]["status"] == decision
+    assert history.json()[0]["reason"] == reason
+    assert history.json()[0]["truck_number"] is None
