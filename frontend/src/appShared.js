@@ -221,10 +221,11 @@ function buildHeaders(token, withJson = true) {
 }
 
 export async function apiRequest(path, { method = 'GET', token, body } = {}) {
+  const isFormData = body instanceof FormData
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
-    headers: buildHeaders(token, body !== undefined),
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: buildHeaders(token, body !== undefined && !isFormData),
+    body: isFormData ? body : JSON.stringify(body),
   })
   if (res.status === 204) return null
   const payload = await res.json().catch(() => null)
