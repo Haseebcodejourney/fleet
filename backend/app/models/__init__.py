@@ -13,6 +13,7 @@ from app.models.geofence import Geofence
 from app.models.maintenance_schedule import MaintenanceSchedule
 from app.models.telemetry_event import TelemetryEvent
 from app.models.eld_connection import EldConnection
+from app.models.contact_inquiry import ContactInquiry
 from app.models.eld_data import (
 	EldDvir,
 	EldFaultCode,
@@ -40,6 +41,7 @@ __all__ = [
 	"MaintenanceSchedule",
 	"TelemetryEvent",
 	"EldConnection",
+	"ContactInquiry",
 	"EldHosLog",
 	"EldHosClock",
 	"EldVehicleStat",

@@ -41,3 +41,27 @@ class Truck(Base):
     assigned_drivers = relationship("Driver", back_populates="assigned_truck")
     maintenance_services = relationship("MaintenanceService", back_populates="truck")
     ifta_records = relationship("IFTARecord", back_populates="truck")
+
+    @property
+    def height_m(self) -> float | None:
+        return None if self.height_inches is None else self.height_inches * 0.0254
+
+    @height_m.setter
+    def height_m(self, value: float | None) -> None:
+        self.height_inches = None if value is None else value / 0.0254
+
+    @property
+    def length_m(self) -> float | None:
+        return None if self.length_inches is None else self.length_inches * 0.0254
+
+    @length_m.setter
+    def length_m(self, value: float | None) -> None:
+        self.length_inches = None if value is None else value / 0.0254
+
+    @property
+    def mileage_km(self) -> float:
+        return self.mileage_miles or 0.0
+
+    @mileage_km.setter
+    def mileage_km(self, value: float | None) -> None:
+        self.mileage_miles = value

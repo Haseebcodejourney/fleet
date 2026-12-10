@@ -34,6 +34,10 @@ def ensure_sqlite_columns() -> None:
             "google_id VARCHAR",
             "login_code VARCHAR",
             "login_code_expires INTEGER",
+            "login_failed_attempts INTEGER DEFAULT 0",
+            "login_locked_until INTEGER",
+            "password_reset_code VARCHAR",
+            "password_reset_expires INTEGER",
         ],
         "drivers": [
             "owner_user_id INTEGER",
@@ -53,6 +57,10 @@ def ensure_sqlite_columns() -> None:
         "trucks": [
             "owner_user_id INTEGER",
             "company_id INTEGER",
+            "height_inches REAL",
+            "length_inches REAL",
+            "status VARCHAR DEFAULT 'available'",
+            "mileage_miles REAL DEFAULT 0",
             "latitude REAL",
             "longitude REAL",
             "last_telemetry_at DATETIME",

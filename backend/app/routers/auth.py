@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,8 @@ from app.schemas.user import (
     GoogleLoginRequest,
     VerifyLoginCodeRequest,
     VerifyRegistrationCodeRequest,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
 )
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.config import settings
@@ -20,6 +22,7 @@ from app.dependencies import get_current_user
 from app.notifications import notify_webhook
 from app.notifications import send_login_code_email
 from app.notifications import send_registration_code_email
+from app.notifications import send_password_reset_code_email
 from secrets import token_urlsafe
 import secrets
 import httpx
@@ -31,6 +34,57 @@ from pydantic import BaseModel
 # simple in-memory rate limiter for resend endpoint: email -> last_sent_timestamp
 _resend_last_sent: dict[str, float] = {}
 _RESEND_WINDOW_SECONDS = 60
+_login_windows: dict[str, list[float]] = {}
+_registration_windows: dict[str, list[float]] = {}
+_reset_windows: dict[str, list[float]] = {}
+
+TEMP_EMAIL_DOMAINS = {
+    "10minutemail.com", "guerrillamail.com", "mailinator.com", "temp-mail.org",
+    "tempmail.com", "throwaway.email", "yopmail.com", "getnada.com",
+}
+
+
+def client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",", 1)[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def is_rate_limited(bucket: dict[str, list[float]], key: str, limit: int, window_seconds: int) -> bool:
+    now = time.time()
+    recent = [timestamp for timestamp in bucket.get(key, []) if now - timestamp < window_seconds]
+    if len(recent) >= limit:
+        bucket[key] = recent
+        return True
+    recent.append(now)
+    bucket[key] = recent
+    return False
+
+
+def validate_password(password: str) -> None:
+    if (
+        len(password) < 12
+        or not re.search(r"[a-z]", password)
+        or not re.search(r"[A-Z]", password)
+        or not re.search(r"[0-9]", password)
+        or not re.search(r"[^A-Za-z0-9]", password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 12 characters and include uppercase, lowercase, number, and symbol",
+        )
+
+
+def validate_text(value: str, field_name: str, max_length: int) -> str:
+    cleaned = " ".join(value.strip().split())
+    if len(cleaned) < 2:
+        raise HTTPException(status_code=400, detail=f"{field_name} is required")
+    if len(cleaned) > max_length:
+        raise HTTPException(status_code=400, detail=f"{field_name} is too long")
+    if re.search(r"[<>`{}]|(?:--|/\\*|\\*/)", cleaned):
+        raise HTTPException(status_code=400, detail=f"{field_name} contains invalid characters")
+    return cleaned
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -43,8 +97,22 @@ class ResendVerificationRequest(BaseModel):
     email: str
 
 
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-def register(payload: UserCreate, db: Session = Depends(get_db)):
+def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
+    payload.email = normalize_email(str(payload.email))
+    ip = client_ip(request)
+    if is_rate_limited(_registration_windows, ip, 5, 3600):
+        raise HTTPException(status_code=429, detail="Too many registration attempts. Try again later.")
+    domain = payload.email.rsplit("@", 1)[-1] if "@" in payload.email else ""
+    if domain in TEMP_EMAIL_DOMAINS:
+        raise HTTPException(status_code=400, detail="Temporary or disposable email addresses are not allowed")
+    payload.full_name = validate_text(payload.full_name, "Full name", 100)
+    if payload.company_name:
+        payload.company_name = validate_text(payload.company_name, "Company name", 150)
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing:
         raise HTTPException(
@@ -63,9 +131,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
             detail="company_name is required for company accounts",
         )
 
-    # basic password strength check
-    if len(payload.password) < 8 or not re.search(r"[A-Za-z]", payload.password) or not re.search(r"[0-9]", payload.password):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be >=8 chars and include letters and digits")
+    validate_password(payload.password)
 
     verification_code = f"{secrets.randbelow(900000) + 100000}"
     user = User(
@@ -131,9 +197,22 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=Token)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    email = normalize_email(str(payload.email))
+    ip = client_ip(request)
+    if is_rate_limited(_login_windows, f"ip:{ip}", 20, 900):
+        raise HTTPException(status_code=429, detail="Too many login attempts. Try again later.")
+    user = db.query(User).filter(User.email == email).first()
+    if user and user.login_locked_until and int(time.time()) < int(user.login_locked_until):
+        raise HTTPException(status_code=429, detail="Account temporarily locked. Try again later.")
     if not user or not verify_password(payload.password, user.hashed_password):
+        if user:
+            user.login_failed_attempts = int(user.login_failed_attempts or 0) + 1
+            if user.login_failed_attempts >= 5:
+                user.login_locked_until = int(time.time()) + 900
+                user.login_failed_attempts = 0
+            db.add(user)
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -143,6 +222,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive. Verify your email first, then try again.",
         )
+    user.login_failed_attempts = 0
+    user.login_locked_until = None
+    db.add(user)
+    db.commit()
     token = create_access_token(subject=user.id)
     return {"access_token": token, "token_type": "bearer"}
 
@@ -178,11 +261,15 @@ def verify_email(
 def resend_verification(
     email: Optional[str] = None,
     payload: Optional[ResendVerificationRequest] = None,
+    request: Request = None,
     db: Session = Depends(get_db),
 ):
     target_email = email or (payload.email if payload else None)
     if not target_email:
         raise HTTPException(status_code=400, detail="email is required")
+    target_email = normalize_email(target_email)
+    if request and is_rate_limited(_reset_windows, f"verify:{client_ip(request)}", 10, 3600):
+        raise HTTPException(status_code=429, detail="Too many verification requests. Try again later.")
 
     now = time.time()
     last = _resend_last_sent.get(target_email)
@@ -224,10 +311,14 @@ def resend_verification(
 
 @router.post("/verify-registration-code")
 def verify_registration_code(payload: VerifyRegistrationCodeRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = normalize_email(str(payload.email))
+    user = db.query(User).filter(User.email == email).first()
     if not user or not user.email_verification_token:
         raise HTTPException(status_code=400, detail="Invalid verification code")
-    if user.email_verification_token != payload.code:
+    code = payload.code.strip()
+    if len(code) != 6 or not code.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid verification code")
+    if not secrets.compare_digest(user.email_verification_token, code):
         raise HTTPException(status_code=400, detail="Invalid verification code")
 
     user.email_verified = True
@@ -238,10 +329,66 @@ def verify_registration_code(payload: VerifyRegistrationCodeRequest, db: Session
     return {"status": "verified"}
 
 
+@router.post("/forgot-password")
+def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+    email = normalize_email(str(payload.email))
+    ip = client_ip(request)
+    if is_rate_limited(_reset_windows, f"forgot:{ip}", 5, 3600):
+        raise HTTPException(status_code=429, detail="Too many password reset requests. Try again later.")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return {"status": "ok"}
+
+    code = f"{secrets.randbelow(900000) + 100000}"
+    user.password_reset_code = code
+    user.password_reset_expires = int(time.time()) + 900
+    db.add(user)
+    db.commit()
+
+    sent = send_password_reset_code_email(user.email, user.full_name, code)
+    if not sent:
+        sent = notify_webhook({"type": "password_reset_code", "email": user.email, "code": code})
+    if not sent:
+        user.password_reset_code = None
+        user.password_reset_expires = None
+        db.add(user)
+        db.commit()
+        raise HTTPException(status_code=503, detail="Password reset email could not be delivered")
+    return {"status": "ok"}
+
+
+@router.post("/reset-password")
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    email = normalize_email(str(payload.email))
+    code = payload.code.strip()
+    user = db.query(User).filter(User.email == email).first()
+    if not user or not user.password_reset_code:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+    if len(code) != 6 or not code.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+    if not secrets.compare_digest(user.password_reset_code, code):
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+    if not user.password_reset_expires or int(time.time()) > int(user.password_reset_expires):
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+
+    validate_password(payload.password)
+    user.hashed_password = hash_password(payload.password)
+    user.password_reset_code = None
+    user.password_reset_expires = None
+    user.login_failed_attempts = 0
+    user.login_locked_until = None
+    user.login_code = None
+    user.login_code_expires = None
+    db.add(user)
+    db.commit()
+    return {"status": "password_reset"}
 
 
 @router.post("/google-login")
-def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
+def google_login(payload: GoogleLoginRequest, request: Request, db: Session = Depends(get_db)):
+    if is_rate_limited(_login_windows, f"google:{client_ip(request)}", 20, 900):
+        raise HTTPException(status_code=429, detail="Too many sign-in attempts. Try again later.")
     if not settings.GOOGLE_CLIENT_ID:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -257,7 +404,7 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid Google ID token")
 
-    email = info.get("email")
+    email = normalize_email(info.get("email", ""))
     email_verified = info.get("email_verified") in ("true", True)
     sub = info.get("sub")
 
@@ -320,10 +467,14 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/verify-login-code", response_model=Token)
 def verify_login_code(payload: VerifyLoginCodeRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email).first()
+    email = normalize_email(str(payload.email))
+    user = db.query(User).filter(User.email == email).first()
     if not user or not user.login_code:
         raise HTTPException(status_code=400, detail="Invalid code")
-    if user.login_code != payload.code:
+    code = payload.code.strip()
+    if len(code) != 6 or not code.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid code")
+    if not secrets.compare_digest(user.login_code, code):
         raise HTTPException(status_code=400, detail="Invalid code")
     if not user.login_code_expires or int(time.time()) > int(user.login_code_expires):
         raise HTTPException(status_code=400, detail="Code expired")

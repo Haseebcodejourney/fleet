@@ -26,6 +26,7 @@ from app.routers import (
     integrations,
     eld,
     legal,
+    contact,
 )
 import asyncio
 from app.tasks.expiry_checker import start_expiry_checker
@@ -121,6 +122,7 @@ app.include_router(hazards.router)
 app.include_router(integrations.router)
 app.include_router(eld.router)
 app.include_router(legal.router)
+app.include_router(contact.router)
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
 

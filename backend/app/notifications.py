@@ -105,3 +105,32 @@ def send_registration_code_email(email: str, full_name: str, code: str) -> bool:
     except Exception:
         logger.exception("Failed to send registration code email")
         return False
+
+
+def send_password_reset_code_email(email: str, full_name: str, code: str) -> bool:
+    if not settings.SMTP_HOST or not settings.MAIL_FROM or not settings.SMTP_PORT:
+        return False
+
+    subject = "Reset your AtondaFleet password"
+    body = (
+        f"Hi {full_name},\n\n"
+        f"Use this code to reset your password: {code}\n\n"
+        "The code expires in 15 minutes. If you did not request a password reset, ignore this message.\n"
+    )
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = settings.MAIL_FROM
+    msg["To"] = email
+    msg.set_content(body)
+
+    try:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as smtp:
+            if settings.SMTP_USER and settings.SMTP_PASSWORD:
+                smtp.starttls()
+                smtp.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+            smtp.send_message(msg)
+        return True
+    except Exception:
+        logger.exception("Failed to send password reset code email")
+        return False

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -337,6 +338,15 @@ export default function TerminalStyleHero() {
               <Title key={block.lines[0]} block={block} index={index} />
             ))}
           </div>
+        </div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-[2] flex justify-center lg:bottom-[5rem]">
+          <Link
+            to="/contact"
+            className="pointer-events-auto inline-flex items-center justify-center rounded-[6px] border border-white/25 bg-[#0a1212] px-5 py-3 text-xs font-bold uppercase tracking-[0.08em] text-white transition hover:border-[#FF4B2B] hover:text-[#FF4B2B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Get Started
+          </Link>
         </div>
 
         <div
