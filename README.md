@@ -51,6 +51,39 @@ In development, Vite serves the frontend on port `5173` and proxies `/api` reque
 
 Commands below use PowerShell on Windows. Run the backend and frontend in separate terminals from the project directory (the directory containing this README).
 
+## Run with Docker
+
+Install Docker Desktop with Compose and start Docker. From the project directory:
+
+```powershell
+Copy-Item .\backend\.env.example .\backend\.env
+```
+
+Skip the copy if `backend\.env` already exists. Edit it and set distinct,
+random `SECRET_KEY` and `CREDENTIALS_ENCRYPTION_KEY` values as described below.
+Then run:
+
+```powershell
+docker compose up --build -d
+```
+
+Open <http://127.0.0.1:8080/>. The frontend proxies `/api` to the backend;
+the API is not exposed separately. Stop the containers with `docker compose down`.
+The `fleet_data` Docker volume persists the SQLite database and uploads across
+container restarts and rebuilds. It starts empty: existing local database and
+uploads are not automatically imported. Back up the volume and encryption key;
+`docker compose down -v` deletes the volume and its data.
+
+The Compose setup uses its own SQLite database and uploads paths regardless of
+those settings in `backend\.env`. To enable optional Google sign-in or Maps,
+set `VITE_GOOGLE_CLIENT_ID` or `VITE_GOOGLE_MAPS_EMBED_API_KEY` in the shell
+before building and rebuild the frontend. Google sign-in also requires the
+matching `GOOGLE_CLIENT_ID` in `backend\.env`. Vite variables are public and
+embedded in the frontend image; do not put secrets in them.
+
+This configuration binds to localhost and is intended for local use, not as a
+production deployment. See **Deployment and data** before hosting real data.
+
 ## Run locally
 
 ### 1. Configure and start the backend
