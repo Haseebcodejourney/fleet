@@ -81,5 +81,6 @@ class DriverDocumentRead(BaseModel):
     content_type: str
     uploaded_at: datetime | None
     expiry_date: date | None
+    verification_status: str = "pending"
 
     model_config = {"from_attributes": True}

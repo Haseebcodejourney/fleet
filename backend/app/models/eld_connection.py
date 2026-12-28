@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, Enum, ForeignKey, Index, Integer, String, Text, text
 
 from app.database import Base
 
@@ -24,10 +24,20 @@ class EldConnectionStatus(str, enum.Enum):
 
 class EldConnection(Base):
     __tablename__ = "eld_connections"
+    __table_args__ = (
+        Index("uq_eld_company_vehicle", "company_id", "provider", "external_vehicle_id", unique=True,
+              sqlite_where=text("truck_id IS NOT NULL AND company_id IS NOT NULL"),
+              postgresql_where=text("truck_id IS NOT NULL AND company_id IS NOT NULL")),
+        Index("uq_eld_owner_vehicle", "owner_user_id", "provider", "external_vehicle_id", unique=True,
+              sqlite_where=text("truck_id IS NOT NULL AND company_id IS NULL"),
+              postgresql_where=text("truck_id IS NOT NULL AND company_id IS NULL")),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     owner_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=True, index=True)
+    truck_id = Column(Integer, ForeignKey("trucks.id"), nullable=True, unique=True)
+    external_vehicle_id = Column(String, nullable=True)
     provider = Column(Enum(EldProvider), nullable=False, index=True)
     label = Column(String, nullable=True)
     status = Column(Enum(EldConnectionStatus), default=EldConnectionStatus.pending, nullable=False)

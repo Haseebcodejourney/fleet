@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.crypto import decrypt_secret
@@ -73,6 +75,17 @@ async def fetch_bundle(db: Session, connection: EldConnection, current_user: Use
 
 async def sync_connection_data(db: Session, connection: EldConnection, current_user: User) -> EldSyncResult:
     if connection.auth_method == "simulator":
+        if (connection.account_id or "").startswith("atonda-test-"):
+            return EldSyncResult(
+                connection_id=connection.id,
+                status=connection.status,
+                vehicle_count=connection.vehicle_count,
+                message=(
+                    "Simulation-only Atonda test feed; no provider API was called. "
+                    "Run scripts/seed_atonda_test_fleet.py --simulate to advance it."
+                ),
+                last_sync_at=connection.last_sync_at,
+            )
         return EldSyncResult(
             connection_id=connection.id,
             status=connection.status,
@@ -87,6 +100,52 @@ async def sync_connection_data(db: Session, connection: EldConnection, current_u
 def ingest_bundle(db: Session, connection: EldConnection, bundle: EldBundle, current_user: User) -> EldSyncResult:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     provider = connection.provider.value
+    records = ("hos_logs", "hos_clocks", "vehicle_stats", "faults", "dvirs", "safety_events", "ifta")
+    if connection.truck_id is not None:
+        if not connection.external_vehicle_id:
+            raise ValueError("This vehicle connection has no provider vehicle ID.")
+        if not scope_filter(db.query(Truck).filter(Truck.id == connection.truck_id), Truck, current_user).first():
+            raise ValueError("The vehicle for this ELD connection no longer exists.")
+        vehicles = [v for v in bundle.vehicles if v.external_id == connection.external_vehicle_id]
+        if len(vehicles) != 1:
+            raise ValueError("The provider vehicle ID was not found uniquely in this ELD account.")
+        filtered = {
+            name: [row for row in getattr(bundle, name) if row.get("vehicle_external_id") == connection.external_vehicle_id]
+            for name in records
+        }
+        omitted = sum(len(getattr(bundle, name)) - len(filtered[name]) for name in records)
+        warnings = list(bundle.warnings)
+        if omitted:
+            warnings.append("Records without this vehicle's provider ID were excluded.")
+        bundle = replace(bundle, vehicles=vehicles, warnings=warnings, **filtered)
+    else:
+        reserved = scope_filter(
+            db.query(EldConnection).filter(EldConnection.truck_id.isnot(None)),
+            EldConnection,
+            current_user,
+        ).all()
+        reserved_trucks = {c.truck_id for c in reserved}
+        reserved_ids = {c.external_vehicle_id for c in reserved if c.provider == connection.provider}
+        claimed_trucks = [
+            t for t in scope_filter(db.query(Truck), Truck, current_user).all()
+            if t.id in reserved_trucks
+        ]
+        reserved_plates = {t.license_plate for t in claimed_trucks}
+        reserved_ids.update(
+            t.external_vehicle_id for t in claimed_trucks
+            if t.eld_provider == provider and t.external_vehicle_id
+        )
+        excluded = {
+            v.external_id for v in bundle.vehicles
+            if v.external_id in reserved_ids or v.license_plate in reserved_plates
+        }
+        if excluded:
+            bundle = replace(
+                bundle,
+                vehicles=[v for v in bundle.vehicles if v.external_id not in excluded],
+                warnings=[*bundle.warnings, "Vehicles with their own ELD connection were excluded."],
+                **{name: [r for r in getattr(bundle, name) if r.get("vehicle_external_id") not in excluded] for name in records},
+            )
     owner = {
         "owner_user_id": None if current_user.company_id else current_user.id,
         "company_id": current_user.company_id,
@@ -182,17 +241,35 @@ def _upsert_trucks(db, connection, bundle, current_user, owner, now):
     imported = updated = 0
     truck_map: dict[str, int] = {}
     for vehicle in bundle.vehicles:
-        truck = scope_filter(
-            db.query(Truck).filter(Truck.external_vehicle_id == vehicle.external_id, Truck.eld_provider == provider),
-            Truck,
-            current_user,
-        ).first()
-        if not truck and vehicle.license_plate:
+        if connection.truck_id is not None:
             truck = scope_filter(
-                db.query(Truck).filter(Truck.license_plate == vehicle.license_plate, Truck.external_vehicle_id.is_(None)),
+                db.query(Truck).filter(Truck.id == connection.truck_id),
                 Truck,
                 current_user,
             ).first()
+        else:
+            truck = scope_filter(
+                db.query(Truck).filter(Truck.external_vehicle_id == vehicle.external_id, Truck.eld_provider == provider),
+                Truck,
+                current_user,
+            ).first()
+            if not truck and vehicle.license_plate:
+                truck = scope_filter(
+                    db.query(Truck).filter(Truck.license_plate == vehicle.license_plate, Truck.external_vehicle_id.is_(None)),
+                    Truck,
+                    current_user,
+                ).first()
+            if not truck and vehicle.vin:
+                vin_matches = scope_filter(
+                    db.query(Truck).filter(
+                        Truck.external_vehicle_id.is_(None),
+                        func.upper(Truck.vin) == vehicle.vin.strip().upper(),
+                    ),
+                    Truck,
+                    current_user,
+                ).limit(2).all()
+                if len(vin_matches) == 1:
+                    truck = vin_matches[0]
 
         if truck:
             if vehicle.latitude is not None:

@@ -1,9 +1,69 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from './appShared'
 import { FleetPortalRail } from './AppShellComponents'
 import { RailItemIcon } from './AppIcons'
 import { DUTY_GRAPH_ROWS, SAFETY_TYPE_LABELS, SEVERITY_TONES, dutyMeta, formatDurationMs, formatUtc, formatRelative, formatNumber, useEldData } from './appEldShared'
+import { ProfileDetails, RecordCard } from './RecordProfiles'
+
+function eldProfilePath(type, key, filters = {}) {
+  const query = new URLSearchParams({ key: String(key), ...filters })
+  return `/eld-records/${type}?${query}`
+}
+
+function EldCards({ type, entries, identity, title, description, meta, filters }) {
+  const navigate = useNavigate()
+  return <div className="grid gap-3 p-4 sm:grid-cols-2 2xl:hidden">
+    {entries.map((item) => <RecordCard key={String(identity(item))} title={title(item)} description={description(item)} meta={meta?.(item)} onClick={() => navigate(eldProfilePath(type, identity(item), filters))} />)}
+  </div>
+}
+
+export function EldRecordProfile({ token, handleLogout }) {
+  const { recordType } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const query = new URLSearchParams(location.search)
+  const key = query.get('key')
+  const driver = query.get('driver') ?? ''
+  const day = query.get('day') ?? ''
+  const days = query.get('days') ?? '30'
+  const quarter = query.get('quarter') ?? ''
+  const settings = {
+    'duty-log': { title: 'Duty log', back: '/hos', path: `/eld/hos/logs?${new URLSearchParams({ driver, day })}`, list: (data) => data.logs, id: (item) => item.id },
+    fault: { title: 'Fault code', back: '/diagnostics', path: '/eld/faults?status=all', list: (data) => data, id: (item) => item.id },
+    inspection: { title: 'Vehicle inspection', back: '/diagnostics', path: '/eld/dvirs?days=14', list: (data) => data, id: (item) => item.id },
+    scorecard: { title: 'Driver scorecard', back: '/safety', path: `/eld/safety?${new URLSearchParams({ days })}`, list: (data) => data.scorecards, id: (item) => item.driver_name },
+    'safety-event': { title: 'Safety event', back: '/safety', path: `/eld/safety?${new URLSearchParams({ days })}`, list: (data) => data.events, id: (item) => item.id },
+    jurisdiction: { title: 'Jurisdiction mileage', back: '/ifta', path: `/eld/ifta?${new URLSearchParams({ quarter })}`, list: (data) => data.jurisdictions, id: (item) => item.jurisdiction },
+    'vehicle-mileage': { title: 'Vehicle mileage', back: '/ifta', path: `/eld/ifta?${new URLSearchParams({ quarter })}`, list: (data) => data.vehicles, id: (item) => item.truck_id ?? 'unassigned' },
+  }[recordType]
+  const path = settings?.path
+  const [result, setResult] = useState({ data: null, error: '', loading: true })
+  useEffect(() => {
+    let active = true
+    if (!path || key === null) {
+      setResult({ data: null, error: 'Invalid record profile.', loading: false })
+      return () => { active = false }
+    }
+    setResult({ data: null, error: '', loading: true })
+    apiRequest(path, { token }).then((data) => {
+      if (active) setResult({ data, error: '', loading: false })
+    }).catch((err) => {
+      if (active) setResult({ data: null, error: err.message, loading: false })
+    })
+    return () => { active = false }
+  }, [path, key, token])
+  const item = result.data && settings?.list(result.data)?.find((entry) => String(settings.id(entry)) === key)
+  const fields = item ? Object.entries(item).map(([name, value]) => [name.replaceAll('_', ' '), value]) : []
+
+  return <EldPageLayout eyebrow="ELD records" title={settings?.title ?? 'Record'} handleLogout={handleLogout}>
+    <button type="button" className="self-start text-sm font-semibold text-accent" onClick={() => navigate(settings?.back ?? '/portal')}>&larr; Back to records</button>
+    {result.loading && <p className="text-sm text-muted">Loading record...</p>}
+    {result.error && <p role="alert" className="text-sm text-red-300">{result.error}</p>}
+    {!result.loading && !result.error && !item && <p role="status" className="text-sm text-muted">Record not found or no longer accessible.</p>}
+    {item && <ProfileDetails fields={fields} />}
+  </EldPageLayout>
+}
 
 function EldPageLayout({ eyebrow, title, subtitle, actions, handleLogout, children }) {
   const location = useLocation()
@@ -402,7 +462,9 @@ export function HoursOfServicePage({ token, handleLogout }) {
               )}
             </div>
             {(logs.data?.logs?.length ?? 0) > 0 && (
-              <div className="overflow-x-auto border-t border-border/60">
+              <>
+              <EldCards type="duty-log" entries={logs.data.logs} identity={(log) => log.id} title={(log) => formatUtc(log.started_at)} description={(log) => dutyMeta(log.status).label} meta={(log) => log.location_name || 'Location not recorded'} filters={{ driver: selectedDriver, day }} />
+              <div className="hidden overflow-x-auto border-t border-border/60 2xl:block">
                 <table className="w-full min-w-[860px] text-left text-xs">
                   <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                     <tr>
@@ -435,6 +497,7 @@ export function HoursOfServicePage({ token, handleLogout }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </EldPanel>
         </>
@@ -581,7 +644,9 @@ export function VehicleHealthPage({ token, handleLogout }) {
               (faults.data ?? []).length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-muted">{faults.loading ? 'Loading fault codes…' : 'No fault codes for this filter.'}</p>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                <EldCards type="fault" entries={faults.data} identity={(fault) => fault.id} title={(fault) => fault.code} description={(fault) => fault.description || 'Description not recorded'} meta={(fault) => `${fault.truck_label || 'Truck not recorded'} · ${fault.status}`} />
+                <div className="hidden overflow-x-auto 2xl:block">
                   <table className="w-full min-w-[900px] text-left text-xs">
                     <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                       <tr>
@@ -609,13 +674,16 @@ export function VehicleHealthPage({ token, handleLogout }) {
                     </tbody>
                   </table>
                 </div>
+                </>
               )
             ) : (dvirs.data ?? []).length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-muted">
                 {dvirs.loading ? 'Loading inspections…' : 'No DVIRs in the last 14 days. Rock ELD via Terminal does not expose DVIRs; Samsara and Motive do.'}
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <EldCards type="inspection" entries={dvirs.data} identity={(dvir) => dvir.id} title={(dvir) => `${dvir.truck_label || 'Truck not recorded'} · ${formatUtc(dvir.inspected_at)}`} description={(dvir) => dvir.driver_name || 'Driver not recorded'} meta={(dvir) => dvir.status} />
+              <div className="hidden overflow-x-auto 2xl:block">
                 <table className="w-full min-w-[900px] text-left text-xs">
                   <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                     <tr>
@@ -651,6 +719,7 @@ export function VehicleHealthPage({ token, handleLogout }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </EldPanel>
         </>
@@ -719,7 +788,9 @@ export function SafetyPage({ token, handleLogout }) {
               {(data?.scorecards ?? []).length === 0 ? (
                 <p className="px-4 py-10 text-center text-sm text-muted">No drivers reporting yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <>
+                <EldCards type="scorecard" entries={data.scorecards} identity={(card) => card.driver_name} title={(card) => card.driver_name} description={(card) => `Score ${card.score} · ${card.events} events`} filters={{ days: String(days) }} />
+                <div className="hidden overflow-x-auto 2xl:block">
                   <table className="w-full min-w-[640px] text-left text-xs">
                     <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                       <tr>
@@ -750,6 +821,7 @@ export function SafetyPage({ token, handleLogout }) {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </EldPanel>
           </div>
@@ -766,7 +838,9 @@ export function SafetyPage({ token, handleLogout }) {
             {events.length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-muted">{safety.loading ? 'Loading events…' : 'No events for this filter.'}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <EldCards type="safety-event" entries={events} identity={(event) => event.id} title={(event) => SAFETY_TYPE_LABELS[event.event_type] ?? event.event_type} description={(event) => `${event.driver_name || 'Driver not recorded'} · ${event.truck_label || 'Truck not recorded'}`} meta={(event) => formatUtc(event.occurred_at)} filters={{ days: String(days) }} />
+              <div className="hidden overflow-x-auto 2xl:block">
                 <table className="w-full min-w-[920px] text-left text-xs">
                   <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                     <tr>
@@ -799,6 +873,7 @@ export function SafetyPage({ token, handleLogout }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </EldPanel>
 
@@ -909,7 +984,9 @@ export function IftaMileagePage({ token, handleLogout }) {
             {(data?.jurisdictions ?? []).length === 0 ? (
               <p className="px-4 py-10 text-center text-sm text-muted">{ifta.loading ? 'Loading IFTA miles…' : 'No jurisdiction miles reported for this quarter yet.'}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <EldCards type="jurisdiction" entries={data.jurisdictions} identity={(item) => item.jurisdiction} title={(item) => item.jurisdiction} description={(item) => `${formatNumber(item.miles, 1)} miles · ${item.pct}%`} filters={{ quarter: data.quarter }} />
+              <div className="hidden overflow-x-auto 2xl:block">
                 <table className="w-full min-w-[760px] text-left text-xs">
                   <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                     <tr>
@@ -944,6 +1021,7 @@ export function IftaMileagePage({ token, handleLogout }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </EldPanel>
 
@@ -951,7 +1029,9 @@ export function IftaMileagePage({ token, handleLogout }) {
             {(data?.vehicles ?? []).length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-muted">No vehicle mileage yet.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <EldCards type="vehicle-mileage" entries={data.vehicles} identity={(vehicle) => vehicle.truck_id ?? 'unassigned'} title={(vehicle) => vehicle.truck_label || 'Unassigned vehicle'} description={(vehicle) => `${formatNumber(vehicle.total_miles)} miles`} filters={{ quarter: data.quarter }} />
+              <div className="hidden overflow-x-auto 2xl:block">
                 <table className="w-full min-w-[760px] text-left text-xs">
                   <thead className="bg-dark/30 font-head text-[10px] uppercase tracking-[0.12em] text-muted">
                     <tr>
@@ -978,6 +1058,7 @@ export function IftaMileagePage({ token, handleLogout }) {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </EldPanel>
         </>

@@ -17,6 +17,8 @@ import TerminalStyleCalculator, { IFTACalculator } from './TerminalStyleCalculat
 import TerminalStyleProductGrid from './TerminalStyleProductGrid'
 import TerminalStyleHero from './TerminalStyleHero'
 import TerminalStyleYOSIntro from './TerminalStyleYOSIntro'
+import ComplianceDashboard from './ComplianceDashboard'
+import { FleetReportProfile } from './FleetReports'
 
 export function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLanguage }) {
   const landingRef = useRef(null)
@@ -81,6 +83,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
   const navigate = useNavigate()
   const location = useLocation()
   const [railCollapsed, setRailCollapsed] = useState(false)
+  const [compliancePermissions, setCompliancePermissions] = useState(null)
 
   const trucks = resources.trucks?.items ?? []
   const drivers = resources.drivers?.items ?? []
@@ -118,7 +121,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
   const t = useT()
 
   return (
-    <div className="min-h-svh overflow-hidden bg-portal-deep text-ink grid md:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="relative grid h-svh min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-portal-deep text-ink md:grid-cols-[auto_minmax(0,1fr)]">
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
@@ -126,18 +129,21 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
         navigate={navigate}
         handleLogout={handleLogout}
       />
-      <div className="flex min-h-0 flex-col overflow-auto">
-        <header className="border-b border-border bg-portal">
-          <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 pr-[7.5rem]">
-            <a href="/" className="inline-flex items-center" aria-label="AtondaFleet home"><AtondaWordmark className="text-[22px]" textClass="text-ink" /></a>
-            <div className="flex items-center gap-2.5">
-              <button className="rounded-md bg-accent px-[18px] py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px disabled:cursor-default disabled:opacity-45" onClick={refreshAllResources} disabled={!token}>{t('Sync Compliance Data')}</button>
-              <button className="rounded-md bg-accent px-[18px] py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px disabled:cursor-default disabled:opacity-45 border border-border-strong bg-white/10 text-ink" onClick={() => navigate('/portal')}>{t('Back to Portal')}</button>
+      <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
+        <header className="border-b border-border bg-portal max-md:sticky max-md:top-0 max-md:z-[998] max-md:bg-portal/95 max-md:shadow-sm max-md:backdrop-blur-md">
+          <div className="compliance-header flex flex-col items-stretch gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:pr-[7.5rem]">
+            <a href="/" className="ml-12 mr-24 inline-flex min-h-9 min-w-0 items-center sm:mr-0 md:ml-0" aria-label="AtondaFleet home"><AtondaWordmark className="text-[15px] sm:text-[22px]" textClass="text-ink" /></a>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+              <button className="min-h-10 rounded-md bg-accent px-2 py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px disabled:cursor-default disabled:opacity-45 sm:px-[18px]" onClick={refreshAllResources} disabled={!token}>{t('Sync Compliance Data')}</button>
+              <button className="min-h-10 rounded-md border border-border-strong bg-white/10 px-2 py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px sm:px-[18px]" onClick={() => navigate('/portal')}>{t('Back to Portal')}</button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl space-y-6 p-6 md:p-8">
+        <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 break-words p-4 pb-28 sm:p-6 md:p-8">
+          {location.pathname.startsWith('/compliance/reports/') ? <FleetReportProfile token={token} /> : <ComplianceDashboard token={token} onPermissions={setCompliancePermissions} />}
+          {location.pathname === '/compliance' && compliancePermissions?.manage && <>
+          <h2 className="font-head text-xl font-semibold">{t('Existing fleet overview')}</h2>
           <section className="rounded-2xl border border-border bg-card/60 p-6 md:p-8">
             <EyebrowRow label={t('FLEET COMPLIANCE')} />
             <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="safety" /></span>{t('Stay audit-ready with a clear compliance command center')}</h1>
@@ -244,6 +250,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
               </div>
             </article>
           </section>
+          </>}
         </main>
       </div>
     </div>

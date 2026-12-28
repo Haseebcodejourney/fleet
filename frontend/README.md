@@ -8,6 +8,40 @@ separate: to embed it in Fleet Manager, set `VITE_GOOGLE_MAPS_EMBED_API_KEY` in
 `frontend/.env` and restart Vite. Restrict the browser key to your site's
 referrers and enable the Maps Embed API.
 
+## Vehicle ELD connections
+
+On Vehicles, each truck card shows its ELD connection status and a **Connect
+ELD** or **Manage ELD** button. Select the button or the truck's vehicle ID to
+open its **ELD integration** section. Choose its provider and enter the provider's vehicle ID (not the
+hardware serial number) and developer API credentials.
+Rock ELD uses Terminal authorization instead of an API token. Each vehicle has
+its own connection; existing fleet-wide integrations remain available. Sync
+imports only records explicitly referencing that vehicle ID, so driver records
+without a vehicle reference are excluded. The connection reports missing IDs
+and partial-data warnings. To change providers, disconnect the current
+connection first; this removes its imported ELD data. API credentials for the
+current provider can be updated without disconnecting. Disconnect a vehicle's
+ELD before deleting it.
+
+The **Integrations** page (`/integrations`) lists fleet-level provider status,
+last sync, errors, and supported data. Workspace operators can connect, test,
+sync, or disconnect providers, and map provider vehicle IDs to existing fleet
+records before syncing. Provider credentials remain server-side and encrypted;
+the sandbox feed is for testing only and does not verify a live provider account.
+
+## Organisation overview and read-only access
+
+The **Organisation Overview** page (`/organisation`) summarizes fleet and
+document-compliance status by active depot, links to accessible vehicle/driver
+records, and opens depot-filtered compliance, exception, driver-compliance and
+maintenance reports. Workspace owners/admins can assign Executive
+(workspace-wide read-only compliance/reporting) or External Auditor
+(read-only, assigned-depot scoped) permissions in Compliance administration.
+Auditors require at least one assigned active depot and a future expiration
+date; access ends automatically at that time. This role is scoped to compliance
+and reporting, not every fleet module. Existing fleet-operation permissions
+remain in effect outside the compliance/reporting APIs.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

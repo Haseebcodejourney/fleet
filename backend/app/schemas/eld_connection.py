@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class EldProviderName(str, Enum):
@@ -53,6 +53,18 @@ class TerminalExchangeRequest(BaseModel):
     provider: EldProviderName = EldProviderName.rockeld
     label: str | None = Field(default=None, max_length=120)
     state: str | None = None
+    truck_id: int | None = Field(default=None, gt=0)
+    external_vehicle_id: str | None = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def validate_vehicle(self):
+        if (self.truck_id is None) != (self.external_vehicle_id is None):
+            raise ValueError("truck_id and external_vehicle_id must be provided together")
+        if self.external_vehicle_id is not None:
+            self.external_vehicle_id = self.external_vehicle_id.strip()
+            if not self.external_vehicle_id:
+                raise ValueError("Provider vehicle ID cannot be blank")
+        return self
 
 
 class EldConnectionCreate(BaseModel):
@@ -61,6 +73,18 @@ class EldConnectionCreate(BaseModel):
     label: str | None = Field(default=None, max_length=120)
     account_id: str | None = Field(default=None, max_length=120)
     api_base_url: str | None = Field(default=None, max_length=300)
+    truck_id: int | None = Field(default=None, gt=0)
+    external_vehicle_id: str | None = Field(default=None, min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def validate_vehicle(self):
+        if (self.truck_id is None) != (self.external_vehicle_id is None):
+            raise ValueError("truck_id and external_vehicle_id must be provided together")
+        if self.external_vehicle_id is not None:
+            self.external_vehicle_id = self.external_vehicle_id.strip()
+            if not self.external_vehicle_id:
+                raise ValueError("Provider vehicle ID cannot be blank")
+        return self
 
 
 class EldConnectionUpdate(BaseModel):
@@ -70,8 +94,22 @@ class EldConnectionUpdate(BaseModel):
     api_base_url: str | None = Field(default=None, max_length=300)
 
 
+class EldVehicleMapRequest(BaseModel):
+    external_vehicle_id: str = Field(min_length=1, max_length=200)
+    truck_id: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def validate_external_vehicle_id(self):
+        self.external_vehicle_id = self.external_vehicle_id.strip()
+        if not self.external_vehicle_id:
+            raise ValueError("Provider vehicle ID cannot be blank")
+        return self
+
+
 class EldConnectionRead(BaseModel):
     id: int
+    truck_id: int | None = None
+    external_vehicle_id: str | None = None
     provider: EldProviderName
     label: str | None
     status: EldConnectionStatusName

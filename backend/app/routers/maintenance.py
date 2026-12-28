@@ -11,6 +11,7 @@ from app.schemas.maintenance import (
     MaintenanceServiceRead,
     MaintenanceServiceUpdate,
 )
+from app.services.compliance_access import require_compliance_write
 
 router = APIRouter(prefix="/maintenance-services", tags=["maintenance-services"])
 
@@ -38,6 +39,7 @@ def create_maintenance_service(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         truck = db.query(Truck).filter(Truck.id == payload.truck_id, Truck.company_id == current_user.company_id).first()
     else:
@@ -74,6 +76,7 @@ def update_maintenance_service(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         service = (
             db.query(MaintenanceService)
@@ -103,6 +106,7 @@ def delete_maintenance_service(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         service = (
             db.query(MaintenanceService)

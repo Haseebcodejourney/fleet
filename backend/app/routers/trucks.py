@@ -5,8 +5,16 @@ from sqlalchemy import or_
 
 from app.database import get_db
 from app.models.ifta import IFTARecord
+from app.models.eld_connection import EldConnection
 from app.models.maintenance import MaintenanceService
 from app.models.truck import Truck
+from app.models.compliance_access import VehicleDepot
+from app.models.compliance_document import ComplianceRequirement, VehicleDocument
+from app.services.compliance_access import (
+    accessible_depot_ids, has_workspace_access, is_depot_scoped_compliance_reader,
+    require_compliance_write, require_fleet_record_read_access, require_record_access,
+)
+from app.services.compliance_audit import preserve_legacy_document, record_audit
 from app.models.user import User
 from app.schemas.truck import TruckCreate, TruckRead, TruckSpendingSummary, TruckUpdate
 from app.dependencies import get_current_user
@@ -67,7 +75,7 @@ def get_truck_spending_summary(
     if current_user.company_id:
         truck_filter = Truck.company_id == current_user.company_id
     else:
-        truck_filter = Truck.owner_user_id == current_user.id
+        truck_filter = (Truck.owner_user_id == current_user.id) & Truck.company_id.is_(None)
 
     rows = (
         db.query(
@@ -107,7 +115,11 @@ def list_trucks(
     if current_user.company_id:
         base_q = db.query(Truck).filter(Truck.company_id == current_user.company_id)
     else:
-        base_q = db.query(Truck).filter(Truck.owner_user_id == current_user.id)
+        base_q = db.query(Truck).filter(Truck.owner_user_id == current_user.id, Truck.company_id.is_(None))
+    if is_depot_scoped_compliance_reader(db, current_user):
+        base_q = base_q.filter(Truck.id.in_(
+            db.query(VehicleDepot.truck_id).filter(VehicleDepot.depot_id.in_(accessible_depot_ids(db, current_user)))
+        ))
     return base_q.offset(skip).limit(limit).all()
 
 
@@ -117,6 +129,7 @@ def create_truck(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     existing = db.query(Truck).filter(Truck.license_plate == payload.license_plate).first()
     if existing:
         raise HTTPException(status_code=409, detail="License plate already registered")
@@ -133,10 +146,12 @@ def get_truck(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if is_depot_scoped_compliance_reader(db, current_user):
+        return require_fleet_record_read_access(db, current_user, "vehicle", truck_id)
     if current_user.company_id:
         truck = db.query(Truck).filter(Truck.id == truck_id, Truck.company_id == current_user.company_id).first()
     else:
-        truck = db.query(Truck).filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id).first()
+        truck = db.query(Truck).filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id, Truck.company_id.is_(None)).first()
     if not truck:
         raise HTTPException(status_code=404, detail="Truck not found")
     return truck
@@ -149,6 +164,7 @@ def update_truck(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         truck = (
             db.query(Truck)
@@ -158,7 +174,7 @@ def update_truck(
     else:
         truck = (
             db.query(Truck)
-            .filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id)
+            .filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id, Truck.company_id.is_(None))
             .first()
         )
     if not truck:
@@ -176,6 +192,7 @@ def delete_truck(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         truck = (
             db.query(Truck)
@@ -185,10 +202,33 @@ def delete_truck(
     else:
         truck = (
             db.query(Truck)
-            .filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id)
+            .filter(Truck.id == truck_id, Truck.owner_user_id == current_user.id, Truck.company_id.is_(None))
             .first()
         )
     if not truck:
         raise HTTPException(status_code=404, detail="Truck not found")
+    if db.query(EldConnection).filter(EldConnection.truck_id == truck_id).first():
+        raise HTTPException(status_code=409, detail="Disconnect this vehicle's ELD before deleting it.")
+    documents = db.query(VehicleDocument).filter(VehicleDocument.truck_id == truck_id).all()
+    if (documents
+            or db.query(ComplianceRequirement).filter(ComplianceRequirement.truck_id == truck_id).first()
+            or db.get(VehicleDepot, truck_id)):
+        require_record_access(db, current_user, "vehicle", truck_id)
+        if not has_workspace_access(db, current_user):
+            raise HTTPException(status_code=403, detail="Compliance management privileges required")
+    for document in documents:
+        preserve_legacy_document(db, "vehicle", truck, document, user=current_user)
+        record_audit(db, "vehicle", truck, "document_removed", user=current_user, document=document,
+                     details={"record_deleted": True})
+    requirements = db.query(ComplianceRequirement).filter(ComplianceRequirement.truck_id == truck_id).all()
+    if requirements:
+        record_audit(db, "vehicle", truck, "requirements_changed", user=current_user, details={
+            "before": [{"doc_type": item.doc_type, "warning_days": item.warning_days,
+                        "expiry_required": item.expiry_required} for item in requirements],
+            "after": [], "record_deleted": True,
+        })
+    db.query(VehicleDocument).filter(VehicleDocument.truck_id == truck_id).delete(synchronize_session=False)
+    db.query(ComplianceRequirement).filter(ComplianceRequirement.truck_id == truck_id).delete(synchronize_session=False)
+    db.query(VehicleDepot).filter(VehicleDepot.truck_id == truck_id).delete(synchronize_session=False)
     db.delete(truck)
     db.commit()

@@ -9,6 +9,7 @@ export function useAppController() {
   const [accountProfile, setAccountProfile] = useState(null)
   const [accountProfileStatus, setAccountProfileStatus] = useState('idle')
   const [accountProfileError, setAccountProfileError] = useState('')
+  const [profileRetry, setProfileRetry] = useState(0)
   const [isDemoSession, setIsDemoSession] = useState(() => sessionStorage.getItem('truckAppDemoSession') === 'true')
   const [language, setLanguage] = useState(() => localStorage.getItem('truckAppLanguage') ?? 'en')
   const authResetRef = useRef(false)
@@ -33,6 +34,23 @@ export function useAppController() {
   )
   const [spendingSummary, setSpendingSummary] = useState([])
   const [summaryError, setSummaryError] = useState('')
+  const tokenRef = useRef(token)
+
+  const saveToken = useCallback((t) => {
+    tokenRef.current = t
+    if (!t) {
+      localStorage.removeItem('truckAppToken')
+      sessionStorage.removeItem('truckAppToken')
+      sessionStorage.removeItem('truckAppDemoSession')
+      setIsDemoSession(false)
+      setToken('')
+      return
+    }
+    localStorage.removeItem('truckAppToken')
+    sessionStorage.removeItem('truckAppToken')
+    ;(rememberMe ? localStorage : sessionStorage).setItem('truckAppToken', t)
+    setToken(t)
+  }, [rememberMe])
 
   const fleetCount = useMemo(
     () => RESOURCE_CONFIG.reduce((n, r) => n + (resources[r.key]?.items?.length ?? 0), 0),
@@ -57,19 +75,25 @@ export function useAppController() {
     setAccountProfileError('')
     apiRequest('/auth/me', { token })
       .then((profile) => {
-        if (!active) return
+        if (!active || token !== tokenRef.current) return
         setAccountProfile(profile)
         setAccountProfileStatus('ready')
       })
       .catch((err) => {
-        if (!active) return
+        if (!active || token !== tokenRef.current) return
         setAccountProfile(null)
+        if (err.status === 401) {
+          saveToken('')
+          setAuthMessage('Your session expired. Please sign in again.')
+          navigate('/login', { replace: true })
+          return
+        }
         setAccountProfileError(err.message)
         setAccountProfileStatus('error')
       })
 
     return () => { active = false }
-  }, [token])
+  }, [token, profileRetry, navigate, saveToken])
 
   const location = useLocation()
 
@@ -89,30 +113,17 @@ export function useAppController() {
     }
   }, [lightPortal])
 
-  const saveToken = useCallback((t) => {
-    if (!t) {
-      localStorage.removeItem('truckAppToken')
-      sessionStorage.removeItem('truckAppToken')
-      sessionStorage.removeItem('truckAppDemoSession')
-      setIsDemoSession(false)
-      setToken('')
-      return
-    }
-    localStorage.removeItem('truckAppToken')
-    sessionStorage.removeItem('truckAppToken')
-    ;(rememberMe ? localStorage : sessionStorage).setItem('truckAppToken', t)
-    setToken(t)
-  }, [rememberMe])
-
   const updRes = useCallback((key, partial) => {
     setResources((c) => ({ ...c, [key]: { ...c[key], ...partial } }))
   }, [])
 
-  const fetchResource = useCallback(async (r) => {
+  const fetchResource = useCallback(async (r, requestToken = token) => {
     updRes(r.key, { loading: true, error: '' })
     try {
-      updRes(r.key, { items: (await apiRequest(r.path, { token })) ?? [], loading: false, error: '' })
+      const items = await apiRequest(r.path, { token: requestToken })
+      if (requestToken === tokenRef.current) updRes(r.key, { items: items ?? [], loading: false, error: '' })
     } catch (err) {
+      if (requestToken !== tokenRef.current) return
       updRes(r.key, { loading: false, error: err.message })
       if (err.status === 401 && !authResetRef.current) {
         authResetRef.current = true
@@ -124,18 +135,24 @@ export function useAppController() {
     }
   }, [navigate, saveToken, token, updRes])
 
-  const fetchSpendingSummary = useCallback(async () => {
+  const fetchSpendingSummary = useCallback(async (requestToken = token) => {
     setSummaryError('')
-    try { setSpendingSummary((await apiRequest('/trucks/spending/summary', { token })) ?? []) }
-    catch (err) { setSummaryError(err.message) }
+    try {
+      const summary = await apiRequest('/trucks/spending/summary', { token: requestToken })
+      if (requestToken === tokenRef.current) setSpendingSummary(summary ?? [])
+    } catch (err) {
+      if (requestToken === tokenRef.current) setSummaryError(err.message)
+    }
   }, [token])
 
-  const refreshAllResources = useCallback(async () => {
-    if (!token) return
-    await Promise.all(RESOURCE_CONFIG.map(fetchResource))
-    await fetchSpendingSummary()
-    setAuthMessage('Data synced.')
-  }, [fetchResource, fetchSpendingSummary, token])
+  const syncResources = useCallback(async (requestToken) => {
+    if (!requestToken) return
+    await Promise.all(RESOURCE_CONFIG.map((resource) => fetchResource(resource, requestToken)))
+    await fetchSpendingSummary(requestToken)
+    if (requestToken === tokenRef.current) setAuthMessage('Data synced.')
+  }, [fetchResource, fetchSpendingSummary])
+
+  const refreshAllResources = useCallback(() => syncResources(token), [syncResources, token])
 
   const startDemo = useCallback(() => {
     if (token) { navigate('/demo'); return }
@@ -199,9 +216,12 @@ export function useAppController() {
     setAccountProfile(profile)
     setAccountProfileStatus('ready')
     sessionStorage.removeItem('truckAppDemoSession'); setIsDemoSession(false)
+    setResources(RESOURCE_CONFIG.reduce((a, r) => { a[r.key] = DEFAULT_RESOURCE_STATE; return a }, {}))
+    setSpendingSummary([])
+    setSummaryError('')
     saveToken(accessToken); setAuthMessage('Login successful.')
     navigate(profile.is_admin ? '/admin' : '/portal')
-    if (!profile.is_admin) await refreshAllResources()
+    if (!profile.is_admin) await syncResources(accessToken)
   }
 
   async function handleLogin(e) {
@@ -295,7 +315,7 @@ export function useAppController() {
 
 
   return {
-    token, accountProfile, accountProfileStatus, accountProfileError, isDemoSession, language, setLanguage,
+    token, accountProfile, accountProfileStatus, accountProfileError, retryAccountProfile: () => setProfileRetry((value) => value + 1), isDemoSession, language, setLanguage,
     loginForm, setLoginForm, rememberMe, setRememberMe, googleLoginEmail, setGoogleLoginEmail,
     googleLoginCode, setGoogleLoginCode, handleGoogleLogin, handleVerifyGoogleLogin,
     forgotPasswordEmail, setForgotPasswordEmail, passwordResetCode, setPasswordResetCode,

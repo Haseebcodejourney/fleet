@@ -1,4 +1,6 @@
-from sqlalchemy import Column, Date, ForeignKey, Integer, LargeBinary, Numeric, String
+from datetime import datetime
+
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text
 
 from app.database import Base
 
@@ -8,6 +10,9 @@ class Receipt(Base):
 
     id = Column(Integer, primary_key=True)
     driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=False, index=True)
+    truck_id = Column(Integer, ForeignKey("trucks.id"), nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=True)
+    extracted_data = Column(Text, nullable=True)
     vendor = Column(String(160), nullable=False)
     amount = Column(Numeric(12, 2), nullable=False)
     receipt_date = Column(Date, nullable=False)

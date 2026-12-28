@@ -6,6 +6,7 @@ primary_region = "iad"
 
 [env]
   DATABASE_URL = "sqlite:////data/truck_app.db"
+  DOCUMENT_UPLOADS_DIR = "/data/uploads"
   PORT = "8080"
   # Set CREDENTIALS_ENCRYPTION_KEY with `fly secrets set`; never store it in this file.
 

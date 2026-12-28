@@ -14,6 +14,7 @@ const PHRASES = {
   Status: ['Statut', 'Estado'],
   Vehicle: ['Vehicule', 'Vehiculo'],
   Vehicles: ['Vehicules', 'Vehiculos'],
+  'Fleet Compliance': ['Conformite flotte', 'Cumplimiento de flota'],
   Driver: ['Conducteur', 'Conductor'],
   Drivers: ['Conducteurs', 'Conductores'],
   Truck: ['Camion', 'Camion'],

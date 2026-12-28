@@ -11,6 +11,7 @@ from app.models.truck import Truck
 from app.models.user import User
 from app.schemas.geofence import GeofenceCreate, GeofenceRead, GeofenceUpdate
 from app.services.alerts import create_alert
+from app.services.compliance_access import require_compliance_write
 
 router = APIRouter(prefix="/geofences", tags=["geofences"])
 
@@ -53,6 +54,7 @@ def create_geofence(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if payload.truck_id is not None:
         truck = _scoped_truck_query(db, current_user).filter(Truck.id == payload.truck_id).first()
         if not truck:
@@ -76,6 +78,7 @@ def update_geofence(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         geofence = db.query(Geofence).filter(Geofence.id == geofence_id, Geofence.company_id == current_user.company_id).first()
     else:
@@ -103,6 +106,7 @@ def evaluate_geofences(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     truck = _scoped_truck_query(db, current_user).filter(Truck.id == truck_id).first()
     if not truck:
         raise HTTPException(status_code=404, detail="Truck not found")

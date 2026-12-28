@@ -63,7 +63,7 @@ def test_telemetry_geofence_and_alerts_flow():
     db = SessionLocal()
     try:
         user, truck = _create_user_and_truck(db)
-        token = create_access_token(user.id)
+        token = create_access_token(user.id, session_version=user.session_version)
         headers = {"Authorization": f"Bearer {token}"}
 
         geofence_payload = {
@@ -98,7 +98,7 @@ def test_maintenance_schedule_and_route_hazards():
     try:
         user, truck = _create_user_and_truck(db)
         driver = _create_driver(db, user.id)
-        token = create_access_token(user.id)
+        token = create_access_token(user.id, session_version=user.session_version)
         headers = {"Authorization": f"Bearer {token}"}
 
         schedule_payload = {

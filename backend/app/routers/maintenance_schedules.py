@@ -15,6 +15,7 @@ from app.schemas.maintenance_schedule import (
     MaintenanceScheduleUpdate,
 )
 from app.services.alerts import create_alert
+from app.services.compliance_access import require_compliance_write
 
 router = APIRouter(prefix="/maintenance-schedules", tags=["maintenance-schedules"])
 
@@ -67,6 +68,7 @@ def create_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     truck = _resolve_truck(db, payload.truck_id, current_user)
     if not truck:
         raise HTTPException(status_code=404, detail="Truck not found")
@@ -96,6 +98,7 @@ def update_schedule(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         schedule = db.query(MaintenanceSchedule).filter(MaintenanceSchedule.id == schedule_id, MaintenanceSchedule.company_id == current_user.company_id).first()
     else:
@@ -121,6 +124,7 @@ def check_due_schedules(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if current_user.company_id:
         schedules = db.query(MaintenanceSchedule).filter(MaintenanceSchedule.company_id == current_user.company_id, MaintenanceSchedule.is_active == True).all()
     else:

@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -49,11 +51,34 @@ def ingest_heartbeat(
     if not truck:
         raise HTTPException(status_code=404, detail="Truck not found")
 
-    recorded_at = _as_utc(payload.recorded_at) if payload.recorded_at else datetime.now(timezone.utc)
+    # Lock the truck row before comparing timestamps, including on SQLite.
+    db.execute(update(Truck).where(Truck.id == truck.id).values(id=Truck.id))
+    db.refresh(truck)
+
+    recorded_at = (_as_utc(payload.recorded_at) if payload.recorded_at else datetime.now(timezone.utc)).replace(tzinfo=None)
+    packet_key = f"device:{payload.device_id}" if payload.device_id is not None else f"truck:{truck.id}"
+    duplicate_query = db.query(TelemetryEvent).filter(TelemetryEvent.recorded_at == recorded_at)
+    if current_user.company_id:
+        duplicate_query = duplicate_query.filter(TelemetryEvent.company_id == current_user.company_id)
+    else:
+        duplicate_query = duplicate_query.filter(
+            TelemetryEvent.company_id.is_(None), TelemetryEvent.owner_user_id == current_user.id
+        )
+    if payload.device_id is not None:
+        duplicate_query = duplicate_query.filter(TelemetryEvent.packet_key == packet_key)
+    else:
+        duplicate_query = duplicate_query.filter(
+            TelemetryEvent.truck_id == truck.id, TelemetryEvent.device_id.is_(None)
+        )
+    if duplicate_query.first():
+        raise HTTPException(status_code=409, detail="Duplicate telemetry packet")
+
     event = TelemetryEvent(
         owner_user_id=current_user.id,
         company_id=current_user.company_id,
         truck_id=truck.id,
+        device_id=payload.device_id,
+        packet_key=packet_key,
         latitude=payload.latitude,
         longitude=payload.longitude,
         speed_kph=payload.speed_kph,
@@ -63,6 +88,18 @@ def ingest_heartbeat(
         recorded_at=recorded_at,
     )
     db.add(event)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        if duplicate_query.first():
+            raise HTTPException(status_code=409, detail="Duplicate telemetry packet")
+        raise
+
+    if truck.last_telemetry_at is not None and _as_utc(recorded_at) <= _as_utc(truck.last_telemetry_at):
+        db.commit()
+        db.refresh(event)
+        return event
 
     truck.latitude = payload.latitude
     truck.longitude = payload.longitude
@@ -76,7 +113,7 @@ def ingest_heartbeat(
     else:
         idle_minutes = settings.IDLE_ALERT_MINUTES or IDLE_MINUTES_DEFAULT
         if truck.last_movement_at and _in_working_hours(recorded_at):
-            idle_duration = recorded_at - _as_utc(truck.last_movement_at)
+            idle_duration = _as_utc(recorded_at) - _as_utc(truck.last_movement_at)
             if idle_duration >= timedelta(minutes=idle_minutes):
                 create_alert(
                     db,

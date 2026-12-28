@@ -1,6 +1,6 @@
 import { AtondaMark } from './atondaBrand'
 import {
-  ArrowRightOnRectangleIcon, BellAlertIcon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon,
+  ArrowRightOnRectangleIcon, BellAlertIcon, BuildingOffice2Icon, ChevronDoubleLeftIcon, ChevronDoubleRightIcon,
   ClockIcon, DocumentChartBarIcon, EllipsisHorizontalCircleIcon, LinkIcon, MapIcon, MapPinIcon,
   MinusIcon, MoonIcon, PlusIcon, QuestionMarkCircleIcon, ShieldCheckIcon, Squares2X2Icon,
   SunIcon, TruckIcon, UserGroupIcon, VideoCameraIcon, WrenchScrewdriverIcon,
@@ -29,6 +29,7 @@ export function RailItemIcon({ itemKey }) {
   const icons = {
     'fleet-view': Squares2X2Icon,
     'fleet-manager': MapIcon,
+    organisation: BuildingOffice2Icon,
     drivers: UserGroupIcon,
     vehicles: TruckIcon,
     integrations: LinkIcon,
@@ -37,6 +38,7 @@ export function RailItemIcon({ itemKey }) {
     ifta: DocumentChartBarIcon,
     history: ClockIcon,
     safety: ShieldCheckIcon,
+    compliance: ShieldCheckIcon,
     alerts: BellAlertIcon,
     cameras: VideoCameraIcon,
     routes: MapPinIcon,

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, Date, DateTime, Float, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -8,6 +8,10 @@ from app.database import Base
 
 class IFTARecord(Base):
     __tablename__ = "ifta_records"
+    __table_args__ = (
+        Index("ix_ifta_records_company_period_start", "company_id", "period_start"),
+        Index("ix_ifta_records_owner_period_start", "owner_user_id", "period_start"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     owner_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)

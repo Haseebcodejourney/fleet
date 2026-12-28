@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     DATABASE_URL: str = "sqlite:///./truck_app.db"
+    DOCUMENT_UPLOADS_DIR: str | None = None
     NOTIFIER_WEBHOOK_URL: str | None = None
     WORKDAY_START_HOUR: int = 8
     WORKDAY_END_HOUR: int = 18

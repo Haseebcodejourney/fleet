@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum, Text
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum, Text, Index, text
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 import enum
@@ -15,6 +15,18 @@ class TripStatus(str, enum.Enum):
 
 class Trip(Base):
     __tablename__ = "trips"
+    __table_args__ = (
+        Index(
+            "uq_trips_active_truck", "truck_id", unique=True,
+            sqlite_where=text("status IN ('scheduled', 'in_progress')"),
+            postgresql_where=text("status IN ('scheduled', 'in_progress')"),
+        ).ddl_if(dialect=("sqlite", "postgresql")),
+        Index(
+            "uq_trips_active_driver", "driver_id", unique=True,
+            sqlite_where=text("status IN ('scheduled', 'in_progress')"),
+            postgresql_where=text("status IN ('scheduled', 'in_progress')"),
+        ).ddl_if(dialect=("sqlite", "postgresql")),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     owner_user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)

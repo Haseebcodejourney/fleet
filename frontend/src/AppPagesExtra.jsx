@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowRightOnRectangleIcon, UserPlusIcon } from '@heroicons/react/24/outline'
 import { AtondaWordmark } from './atondaBrand'
 import { getSiteCopy, DEMO_ROUTES, apiRequest, getRailItems } from './appShared'
-import { LogoIcon, RailItemIcon } from './AppIcons'
+import { RailItemIcon } from './AppIcons'
 import { useLocale, useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
+import { ProfileDetails, RecordCard } from './RecordProfiles'
 
 export function RoutesPage({ handleLogout, language, setLanguage }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const { routeId } = useParams()
   const [railCollapsed, setRailCollapsed] = useState(false)
   const [statusFilter, setStatusFilter] = useState('all')
   const [query, setQuery] = useState('')
   const t = useT()
 
   const railItems = getRailItems(language)
+  const selectedRoute = DEMO_ROUTES.find((route) => String(route.id) === routeId)
 
   const filteredRoutes = DEMO_ROUTES.filter((route) => {
     const statusMatch = statusFilter === 'all' || route.status === statusFilter
@@ -23,7 +27,7 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
   })
 
   return (
-    <div className={`min-h-svh overflow-hidden bg-portal-deep text-ink grid md:grid-cols-[auto_minmax(0,1fr)]`}>
+    <div className="grid h-svh overflow-hidden bg-portal-deep text-ink md:grid-cols-[auto_minmax(0,1fr)]">
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
@@ -33,7 +37,18 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
         handleLogout={handleLogout}
       />
 
-      <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
+      <section className="flex min-h-0 min-w-0 flex-col overflow-auto p-5 md:p-6" tabIndex={0} aria-label={t('Routes')}>
+        {routeId ? <>
+          <button type="button" onClick={() => navigate('/routes')} className="mb-5 self-start text-sm font-semibold text-accent">&larr; {t('Routes')}</button>
+          {selectedRoute ? <>
+            <header className="mb-5 pr-24"><p className="text-xs font-semibold uppercase tracking-wide text-muted">{t('Demo data')}</p><h1 className="mt-1 font-head text-2xl font-semibold">{selectedRoute.reference}</h1></header>
+            <ProfileDetails fields={[
+              [t('Status'), t(selectedRoute.status)], [t('Origin'), selectedRoute.origin], [t('Destination'), selectedRoute.destination],
+              [t('Departure'), selectedRoute.departure], [t('ETA'), selectedRoute.eta], [t('Distance'), selectedRoute.distance],
+              [t('Truck'), selectedRoute.truck], [t('Driver'), selectedRoute.driver], [t('Cargo'), selectedRoute.cargo],
+            ]} />
+          </> : <p role="status">{t('Route not found.')}</p>}
+        </> : <>
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
             <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="routes" /></span>{t('Routes')} ({filteredRoutes.length})</h1>
@@ -47,7 +62,7 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
         </header>
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <input className="min-w-[200px] flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-accent" placeholder={t('Search route, location, truck, driver, or cargo')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input className="min-w-0 flex-1 basis-[200px] rounded-md border border-border bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-accent" placeholder={t('Search route, location, truck, driver, or cargo')} value={query} onChange={(e) => setQuery(e.target.value)} />
           <select className="rounded-md border border-border bg-card px-3 py-2 text-sm text-ink outline-none focus:border-accent" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="all">{t('All Route Statuses')}</option>
             <option value="In Transit">{t('In Transit')}</option>
@@ -69,7 +84,11 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
             <h3>{t('Route Schedule')}</h3>
             <span>{t('Demo data')}</span>
           </div>
-          <div className="overflow-auto rounded-xl border border-border bg-card">
+          <div className="grid gap-3 sm:grid-cols-2 2xl:hidden">
+            {filteredRoutes.map((route) => <RecordCard key={route.id} title={route.reference} description={`${route.origin} → ${route.destination}`} meta={`${t(route.status)} · ${route.truck}`} actionLabel={t('View profile')} onClick={() => navigate(`/routes/${route.id}`)} />)}
+            {!filteredRoutes.length && <p className="py-6 text-sm text-muted">{t('No routes match the current filters.')}</p>}
+          </div>
+          <div className="hidden overflow-auto rounded-xl border border-border bg-card 2xl:block">
             <table className="w-full min-w-[900px] border-collapse text-left text-sm [&_th]:border-b [&_th]:border-border [&_th]:bg-band/50 [&_th]:px-3 [&_th]:py-3 [&_th]:font-head [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wider [&_th]:text-muted [&_td]:border-b [&_td]:border-border/50 [&_td]:px-3 [&_td]:py-3 [&_td]:text-body">
               <thead><tr><th>{t('Route')}</th><th>{t('Status')}</th><th>{t('From / To')}</th><th>{t('Schedule')}</th><th>{t('Truck / Driver')}</th><th>{t('Cargo')}</th></tr></thead>
               <tbody>
@@ -88,6 +107,7 @@ export function RoutesPage({ handleLogout, language, setLanguage }) {
             </table>
           </div>
         </div>
+        </>}
       </section>
     </div>
   )
@@ -101,6 +121,10 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
   const [connections, setConnections] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
+  const [mappingConnectionId, setMappingConnectionId] = useState(null)
+  const [providerVehicles, setProviderVehicles] = useState([])
+  const [fleetVehicles, setFleetVehicles] = useState([])
+  const [mappingTruckIds, setMappingTruckIds] = useState({})
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [selectedProvider, setSelectedProvider] = useState('samsara')
@@ -121,7 +145,7 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
   const connectedByProvider = useMemo(() => {
     const map = new Map()
     connections.forEach((connection) => {
-      if (connection.status !== 'disconnected') map.set(connection.provider, connection)
+      if (connection.status !== 'disconnected' && connection.truck_id == null) map.set(connection.provider, connection)
     })
     return map
   }, [connections])
@@ -308,6 +332,60 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
     } catch (err) {
       setError(err.message || t('{action} failed', { action: t(action === 'sync' ? 'Sync' : action === 'test' ? 'Test' : 'Disconnect') }))
       await loadIntegrations()
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function toggleVehicleMapping(connectionId) {
+    if (mappingConnectionId === connectionId) {
+      setMappingConnectionId(null)
+      return
+    }
+    setBusyId(`vehicles-${connectionId}`)
+    setError('')
+    try {
+      const [providerList, fleetList] = await Promise.all([
+        apiRequest(`/integrations/${connectionId}/vehicles`, { token }),
+        apiRequest('/trucks/', { token }),
+      ])
+      setProviderVehicles(providerList ?? [])
+      setFleetVehicles((fleetList ?? []).filter((truck) => truck.is_active !== false))
+      setMappingTruckIds(Object.fromEntries(
+        (providerList ?? []).map((vehicle) => [
+          vehicle.external_vehicle_id,
+          String(vehicle.mapped_truck_id ?? vehicle.suggested_truck_id ?? ''),
+        ]),
+      ))
+      setMappingConnectionId(connectionId)
+    } catch (err) {
+      setError(err.message || t('Unable to load provider vehicles'))
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  async function mapProviderVehicle(connectionId, vehicle) {
+    const truckId = mappingTruckIds[vehicle.external_vehicle_id]
+    if (!truckId) {
+      setError(t('Choose a fleet vehicle before mapping.'))
+      return
+    }
+    setBusyId(`map-${connectionId}-${vehicle.external_vehicle_id}`)
+    setMessage('')
+    setError('')
+    try {
+      await apiRequest(`/integrations/${connectionId}/map`, {
+        method: 'PUT',
+        token,
+        body: { external_vehicle_id: vehicle.external_vehicle_id, truck_id: Number(truckId) },
+      })
+      setMessage(t('Provider vehicle mapped. Sync the connection to import its supported data.'))
+      await loadIntegrations()
+      if (refreshAllResources) await refreshAllResources()
+      await toggleVehicleMapping(connectionId)
+    } catch (err) {
+      setError(err.message || t('Unable to map provider vehicle'))
     } finally {
       setBusyId('')
     }
@@ -567,7 +645,7 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-muted">
-                            {connection.provider} · {t('{v} vehicles · {d} drivers', { v: connection.vehicle_count, d: connection.driver_count ?? 0 })}{connection.auth_method === 'sandbox' ? '' : ` · ${connection.token_hint || '••••'}`}
+                            {connection.provider} · {connection.truck_id != null ? `${t('Vehicle')} #${connection.truck_id} · ${connection.external_vehicle_id}` : t('{v} vehicles · {d} drivers', { v: connection.vehicle_count, d: connection.driver_count ?? 0 })}{connection.auth_method === 'sandbox' ? '' : ` · ${connection.token_hint || '••••'}`}
                           </p>
                           {(connection.carrier_name || connection.usdot_number) && (
                             <p className="mt-1 text-[11px] text-muted">
@@ -581,6 +659,20 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
                             <p className={`mt-1 text-xs ${connection.status === 'error' ? 'text-red-300' : 'text-accent-hot'}`}>
                               {connection.status === 'error' ? connection.last_error : t('Partial data: {msg}', { msg: connection.last_error })}
                             </p>
+                          )}
+                          {connection.truck_id == null && connection.provider !== 'sandbox' && (
+                            <button
+                              type="button"
+                              className="mt-2 rounded-lg border border-border px-3 py-1.5 font-head text-[11px] font-semibold text-ink transition hover:border-[#FF4B2B] disabled:opacity-45"
+                              onClick={() => toggleVehicleMapping(connection.id)}
+                              disabled={!!busyId}
+                            >
+                              {busyId === `vehicles-${connection.id}`
+                                ? t('Loading vehicles…')
+                                : mappingConnectionId === connection.id
+                                  ? t('Hide vehicle mapping')
+                                  : t('Map provider vehicles')}
+                            </button>
                           )}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -609,6 +701,49 @@ export function IntegrationsPage({ token, handleLogout, refreshAllResources, lan
                             {t('Disconnect')}
                           </button>
                         </div>
+                        {mappingConnectionId === connection.id && (
+                          <div className="w-full border-t border-border/60 pt-3">
+                            {providerVehicles.length === 0 ? (
+                              <p className="text-xs text-muted">{t('No provider vehicles are available to map.')}</p>
+                            ) : (
+                              <div className="space-y-2">
+                                {providerVehicles.map((vehicle) => {
+                                  const mappedTruck = fleetVehicles.find((truck) => String(truck.id) === String(vehicle.mapped_truck_id))
+                                  return (
+                                    <div key={vehicle.external_vehicle_id} className="grid gap-2 rounded-xl border border-border/60 bg-dark/15 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center">
+                                      <div className="min-w-0">
+                                        <p className="truncate text-xs font-semibold text-ink">{vehicle.license_plate || vehicle.external_vehicle_id}</p>
+                                        <p className="truncate text-[10px] text-muted">{t('Provider ID')}: {vehicle.external_vehicle_id}{vehicle.vin ? ` · VIN ${vehicle.vin}` : ''}</p>
+                                        {mappedTruck && <p className="mt-0.5 text-[10px] text-green">{t('Mapped to {vehicle}', { vehicle: mappedTruck.license_plate })}</p>}
+                                      </div>
+                                      <select
+                                        className="min-w-0 rounded-lg border border-border bg-dark/25 px-2 py-2 text-xs text-ink"
+                                        value={mappingTruckIds[vehicle.external_vehicle_id] ?? ''}
+                                        onChange={(event) => setMappingTruckIds((current) => ({
+                                          ...current,
+                                          [vehicle.external_vehicle_id]: event.target.value,
+                                        }))}
+                                      >
+                                        <option value="">{t('Choose existing fleet vehicle')}</option>
+                                        {fleetVehicles.map((truck) => (
+                                          <option key={truck.id} value={truck.id}>{truck.license_plate} · {truck.make} {truck.model}</option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        className="rounded-lg bg-[#FF4B2B] px-3 py-2 font-head text-[11px] font-semibold text-white disabled:opacity-45"
+                                        onClick={() => mapProviderVehicle(connection.id, vehicle)}
+                                        disabled={!!busyId || !mappingTruckIds[vehicle.external_vehicle_id]}
+                                      >
+                                        {busyId === `map-${connection.id}-${vehicle.external_vehicle_id}` ? t('Mapping…') : t('Map vehicle')}
+                                      </button>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -666,57 +801,116 @@ export function FeaturePlaceholderPage({ handleLogout, title, subtitle, language
 }
 
 
-export function AuthPage({ title, subtitle, children, message, language = 'en' }) {
-  const [showScrollCue, setShowScrollCue] = useState(false)
+const AUTH_INTELLIGENCE_COPY = {
+  en: {
+    label: 'Fleet intelligence',
+    title: 'A clearer picture for every decision.',
+    intro: 'Bring your fleet information together and focus on what needs attention.',
+    steps: [
+      ['Connect your fleet', 'Bring vehicle, driver and dispatch records together, with supported provider data when connected.'],
+      ['See the signals', 'Review fleet status, compliance, maintenance and alerts in one place.'],
+      ['Ask Atonda', 'Ask questions about available vehicles, drivers, trips and alerts in your workspace.'],
+      ['Decide with context', 'Use AI-assisted insights to help prioritize your next action.'],
+    ],
+    note: 'Insights depend on available data and connected providers.',
+    mobile: 'How fleet intelligence works',
+  },
+  fr: {
+    label: 'Intelligence de flotte',
+    title: 'Une vision plus claire pour chaque decision.',
+    intro: "Rassemblez les informations de votre flotte et concentrez-vous sur l'essentiel.",
+    steps: [
+      ['Connectez votre flotte', 'Rassemblez les dossiers des vehicules, des conducteurs et de la repartition, ainsi que les donnees des fournisseurs connectes.'],
+      ['Consultez les signaux', "Suivez l'etat de la flotte, la conformite, la maintenance et les alertes au meme endroit."],
+      ['Interrogez Atonda', 'Posez des questions sur les vehicules, conducteurs, trajets et alertes disponibles dans votre espace.'],
+      ['Decidez en contexte', "Utilisez les analyses assistees par l'IA pour definir vos priorites."],
+    ],
+    note: 'Les analyses dependent des donnees disponibles et des fournisseurs connectes.',
+    mobile: "Comment fonctionne l'intelligence de flotte",
+  },
+  es: {
+    label: 'Inteligencia de flota',
+    title: 'Una vision mas clara para cada decision.',
+    intro: 'Reuna la informacion de su flota y concentrese en lo que necesita atencion.',
+    steps: [
+      ['Conecte su flota', 'Reuna los registros de vehiculos, conductores y despacho, junto con los datos de proveedores conectados.'],
+      ['Observe las senales', 'Consulte el estado de la flota, el cumplimiento, el mantenimiento y las alertas en un solo lugar.'],
+      ['Pregunte a Atonda', 'Haga preguntas sobre los vehiculos, conductores, viajes y alertas disponibles en su espacio.'],
+      ['Decida con contexto', 'Use informacion asistida por IA para priorizar su siguiente accion.'],
+    ],
+    note: 'La informacion depende de los datos disponibles y los proveedores conectados.',
+    mobile: 'Como funciona la inteligencia de flota',
+  },
+}
+
+function AuthIntelligenceContent({ copy }) {
+  return (
+    <>
+      <span className="auth-intelligence-eyebrow">{copy.label}</span>
+      <h2>{copy.title}</h2>
+      <p className="auth-intelligence-intro">{copy.intro}</p>
+      <ol className="auth-intelligence-steps">
+        {copy.steps.map(([title, description], index) => (
+          <li key={title}>
+            <span className="auth-intelligence-number" aria-hidden="true">0{index + 1}</span>
+            <div><h3>{title}</h3><p>{description}</p></div>
+          </li>
+        ))}
+      </ol>
+      <p className="auth-intelligence-note">{copy.note}</p>
+    </>
+  )
+}
+
+export function AuthPage({ title, subtitle, children, message, language = 'en', variant = 'login', showIntelligence = false, headingAction }) {
   const copy = getSiteCopy(language)
-
-  useEffect(() => {
-    function updateScrollCue() {
-      const { scrollHeight, scrollTop, clientHeight } = document.documentElement
-      setShowScrollCue(scrollHeight > clientHeight + 24 && scrollTop + clientHeight < scrollHeight - 24)
-    }
-    updateScrollCue()
-    window.addEventListener('resize', updateScrollCue)
-    window.addEventListener('scroll', updateScrollCue, { passive: true })
-    return () => {
-      window.removeEventListener('resize', updateScrollCue)
-      window.removeEventListener('scroll', updateScrollCue)
-    }
-  }, [])
-
-  function scrollToNextAuthSection() {
-    window.scrollBy({ top: Math.round(window.innerHeight * 0.72), behavior: 'smooth' })
-  }
+  const intelligenceCopy = AUTH_INTELLIGENCE_COPY[language] ?? AUTH_INTELLIGENCE_COPY.en
+  const headerAction = variant === 'signup' ? copy.signIn : copy.createAnAccount
+  const HeaderIcon = variant === 'signup' ? ArrowRightOnRectangleIcon : UserPlusIcon
 
   return (
-    <div className="relative flex min-h-svh items-start justify-center overflow-y-auto bg-[linear-gradient(120deg,rgba(8,12,18,.96),rgba(16,23,31,.9))] p-4 sm:items-center sm:p-6 md:p-9">
-      <div className="relative z-10 grid w-full max-w-[960px] min-h-0 grid-cols-1 overflow-hidden border border-border shadow-[0_28px_80px_rgba(0,0,0,.4)] md:min-h-[610px] md:grid-cols-[1.03fr_0.97fr]">
-        <section className="flex flex-col justify-center bg-[rgba(12,17,23,.96)] px-5 py-8 sm:px-7 sm:py-10 md:px-12 md:py-11" aria-labelledby="auth-title">
-          <a href="/" className="inline-flex items-center" aria-label="AtondaFleet home"><AtondaWordmark className="text-[24px]" textClass="text-ink" /></a>
-          <div className="mt-8 md:mt-14">
-            <span className="font-head text-[10px] font-bold uppercase tracking-[0.14em] text-accent">{copy.authWorkspace}</span>
-            <h2 id="auth-title" className="my-2.5 font-head text-[clamp(30px,3vw,40px)] font-bold leading-none text-ink">{title}</h2>
-            <p className="mb-8 text-sm leading-relaxed text-body">{subtitle}</p>
-          </div>
-          {children}
-          {message && <p className="mt-4 border-l-2 border-accent bg-accent-soft px-3 py-2.5 text-sm text-[#ffe5d8]">{message}</p>}
-        </section>
-        <aside className="relative hidden flex-col justify-end overflow-hidden bg-[linear-gradient(155deg,rgba(255,90,31,.16),rgba(19,32,42,.88)_43%,rgba(14,19,25,.96))] px-10 py-14 md:flex" aria-label="Platform overview">
-          <div className="absolute right-12 top-12 text-[#FF4B2B]"><LogoIcon className="h-10 w-10 text-[#FF4B2B]" /></div>
-          <p className="font-head text-[10px] font-bold uppercase tracking-[0.14em] text-accent">{copy.control}</p>
-          <h1 className="relative mt-3.5 font-head text-[clamp(38px,4.3vw,58px)] leading-[0.92] text-ink [&_em]:not-italic [&_em]:text-accent">{copy.everyMile}<br /><em>{copy.inView}</em></h1>
-          <p className="relative mt-4 max-w-[28ch] text-sm leading-relaxed text-body">{copy.authContext}</p>
-          <div className="relative mt-9 grid grid-cols-2 gap-5 border-t border-border pt-4">
-            <div className="flex flex-col gap-1"><strong className="font-head text-lg tracking-wide text-ink">24/7</strong><span className="text-[11px] text-body/80">{copy.fleetVisibility}</span></div>
-            <div className="flex flex-col gap-1"><strong className="font-head text-lg tracking-wide text-ink">LIVE</strong><span className="text-[11px] text-body/80">{copy.operationalSignals}</span></div>
-          </div>
-        </aside>
-      </div>
-      {showScrollCue && (
-        <button type="button" className="fixed bottom-[max(18px,env(safe-area-inset-bottom))] right-[18px] z-20 grid h-[42px] w-[42px] place-items-center rounded-full border border-border-strong bg-[rgba(12,17,23,.9)] shadow-float md:hidden" onClick={scrollToNextAuthSection} aria-label="Scroll down to continue">
-          <span aria-hidden="true" />
-        </button>
-      )}
+    <div className="auth-page">
+      <header className="auth-header">
+        <Link to="/" className="inline-flex items-center" aria-label="AtondaFleet home">
+          <AtondaWordmark className="text-[24px]" textClass="text-[#17262b]" />
+        </Link>
+        <div className="auth-header-link">
+          <span className="auth-header-prompt">{variant === 'signup' ? copy.alreadyHaveAccess : copy.newToAtonda}{' '}</span>
+          <Link to={variant === 'signup' ? '/login' : '/signup'} aria-label={headerAction} title={headerAction}>
+            <span className="auth-header-action-text">{headerAction}</span>
+            <HeaderIcon className="auth-header-icon" aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+      <main className="auth-main">
+        <div className={showIntelligence ? 'auth-login-layout' : 'auth-single-layout'}>
+          <section className={`auth-card ${variant === 'signup' ? 'auth-card-signup' : ''}`} aria-labelledby="auth-title">
+            <div className="auth-card-heading">
+              <div>
+                <div className="auth-heading-topline">
+                  <span className="auth-eyebrow">{copy.authWorkspace}</span>
+                  {headingAction}
+                </div>
+                <h1 id="auth-title">{title}</h1>
+                <p>{subtitle}</p>
+              </div>
+            </div>
+            <div className="auth-card-body">
+              {children}
+              {message && <p role="status" className="auth-message">{message}</p>}
+            </div>
+          </section>
+          {showIntelligence && <>
+            <aside className="auth-intelligence" aria-label={intelligenceCopy.label}>
+              <AuthIntelligenceContent copy={intelligenceCopy} />
+            </aside>
+            <details className="auth-intelligence-mobile">
+              <summary>{intelligenceCopy.mobile}</summary>
+              <div className="auth-intelligence-mobile-content"><AuthIntelligenceContent copy={intelligenceCopy} /></div>
+            </details>
+          </>}
+        </div>
+      </main>
     </div>
   )
 }

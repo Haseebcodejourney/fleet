@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -140,9 +141,9 @@ def eld_summary(db: Session = Depends(get_db), current_user: User = Depends(get_
     )
     week_events = _scoped(db, EldSafetyEvent, current_user).filter(EldSafetyEvent.occurred_at >= now - timedelta(days=7)).all()
     quarter_months = _quarter_months(_current_quarter(now))
-    ifta_miles = sum(
-        row.miles for row in _scoped(db, EldIftaMileage, current_user).filter(EldIftaMileage.month.in_(quarter_months)).all()
-    )
+    ifta_miles = scope_filter(db.query(func.sum(EldIftaMileage.miles)), EldIftaMileage, current_user).filter(
+        EldIftaMileage.month.in_(quarter_months)
+    ).scalar() or 0
 
     duty_counts: dict[str, int] = defaultdict(int)
     for clock in clocks:
@@ -257,9 +258,21 @@ def vehicle_health(db: Session = Depends(get_db), current_user: User = Depends(g
     faults_by_truck: dict[int, list[EldFaultCode]] = defaultdict(list)
     for fault in _scoped(db, EldFaultCode, current_user).filter(EldFaultCode.status != "closed").all():
         faults_by_truck[fault.truck_id].append(fault)
-    latest_dvir: dict[int, EldDvir] = {}
-    for dvir in _scoped(db, EldDvir, current_user).order_by(EldDvir.inspected_at).all():
-        latest_dvir[dvir.truck_id] = dvir
+    inspected_order = EldDvir.inspected_at.desc()
+    inspected_order = inspected_order.nulls_first() if db.get_bind().dialect.name == "postgresql" else inspected_order.nulls_last()
+    ranked_dvirs = _scoped(db, EldDvir, current_user).with_entities(
+        EldDvir.id,
+        func.row_number().over(
+            partition_by=EldDvir.truck_id,
+            order_by=(inspected_order, EldDvir.id.desc()),
+        ).label("rank"),
+    ).subquery()
+    latest_dvir = {
+        dvir.truck_id: dvir
+        for dvir in _scoped(db, EldDvir, current_user).join(
+            ranked_dvirs, ranked_dvirs.c.id == EldDvir.id
+        ).filter(ranked_dvirs.c.rank == 1).all()
+    }
     clocks_by_truck = {c.truck_id: c for c in _scoped(db, EldHosClock, current_user).all() if c.truck_id}
 
     rows = []
@@ -440,11 +453,13 @@ def ifta_mileage(
     quarter = quarter or _current_quarter(now)
     months = _quarter_months(quarter)
     trucks = _truck_labels(db, current_user)
-    all_rows = _scoped(db, EldIftaMileage, current_user).all()
-    rows = [r for r in all_rows if r.month in months]
+    rows = _scoped(db, EldIftaMileage, current_user).filter(EldIftaMileage.month.in_(months)).all()
+    available_months = scope_filter(
+        db.query(EldIftaMileage.month), EldIftaMileage, current_user
+    ).distinct().all()
 
     available = sorted(
-        {f"{r.month[:4]}-Q{(int(r.month[5:7]) - 1) // 3 + 1}" for r in all_rows if len(r.month) >= 7},
+        {f"{month[:4]}-Q{(int(month[5:7]) - 1) // 3 + 1}" for (month,) in available_months if len(month) >= 7},
         reverse=True,
     )
 

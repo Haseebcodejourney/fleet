@@ -1,4 +1,5 @@
 from datetime import datetime, date
+from uuid import uuid4
 
 from sqlalchemy import Column, DateTime, Date, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
@@ -19,5 +20,6 @@ class DriverDocument(Base):
     content_type = Column(String, nullable=False)
     uploaded_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     expiry_date = Column(Date, nullable=True, index=True)
+    revision = Column(String(32), nullable=False, default=lambda: uuid4().hex, server_default="initial")
 
     driver = relationship("Driver", back_populates="documents")

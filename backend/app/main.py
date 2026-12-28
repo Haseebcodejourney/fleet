@@ -1,6 +1,5 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from pathlib import Path
 
@@ -9,6 +8,10 @@ from app.core.crypto import validate_credentials_encryption_key
 from app.core.security import hash_password
 from app.models.user import AccountType, User
 from app.routers import receipts
+from app.models.driver_document import DriverDocument
+from app.dependencies import get_current_user
+from app.services.compliance_access import require_record_access
+from app.database import get_db
 from app.routers import (
     auth,
     admin,
@@ -28,6 +31,11 @@ from app.routers import (
     eld,
     legal,
     contact,
+    compliance_access,
+    compliance,
+    compliance_documents,
+    compliance_audit,
+    reports,
 )
 import asyncio
 from app.tasks.expiry_checker import start_expiry_checker
@@ -65,11 +73,11 @@ def ensure_demo_user(db: Session) -> None:
     demo_email = "demo@truckappdemo.com"
     existing = db.query(User).filter(User.email == demo_email).first()
     if existing:
-        # Keep the shared demo account usable in local/dev.
-        existing.is_active = True
-        existing.email_verified = True
-        db.add(existing)
-        db.commit()
+        # Do not reactivate a suspended demo account on startup.
+        if existing.is_active:
+            existing.email_verified = True
+            db.add(existing)
+            db.commit()
         return
 
     demo_user = User(
@@ -113,6 +121,7 @@ app.include_router(drivers.router)
 app.include_router(driver_portal.router)
 app.include_router(receipts.router)
 app.include_router(receipts.review_router)
+app.include_router(receipts.activity_router)
 app.include_router(trips.router)
 app.include_router(routes.router)
 app.include_router(maintenance.router)
@@ -126,7 +135,21 @@ app.include_router(integrations.router)
 app.include_router(eld.router)
 app.include_router(legal.router)
 app.include_router(contact.router)
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+app.include_router(compliance_access.router)
+app.include_router(compliance.router)
+app.include_router(compliance_documents.router)
+app.include_router(compliance_audit.router)
+app.include_router(reports.router)
+
+@app.get("/uploads/{filename}")
+def download_legacy_document(filename: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    document = db.query(DriverDocument).filter(DriverDocument.stored_filename == filename).first()
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+    driver = require_record_access(db, user, "driver", document.driver_id)
+    if document.company_id != driver.company_id:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return drivers.document_file_response(document)
 
 
 @app.get("/", tags=["health"])

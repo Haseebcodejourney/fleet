@@ -24,10 +24,9 @@ function ThemeToggle() {
   )
 }
 
-export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout, mobileDrawer = true }) {
+export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, navigate, handleLogout, mobileDrawer = true, onMobileClose }) {
   const { language } = useContext(LanguageContext)
   const t = useT()
-  const copy = getSiteCopy(language)
   const { primary, more } = getRailSections(language)
   const [moreOpen, setMoreOpen] = useState(() => more.some((item) => isRailRouteActive(currentPath, item.to)))
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -40,8 +39,8 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         key={item.key}
         className={`flex shrink-0 items-center rounded text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
           railCollapsed
-            ? `h-9 w-9 justify-center ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
-            : `h-9 w-full gap-3 px-3 ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+            ? `h-11 w-full gap-3 px-3 md:h-9 md:w-9 md:justify-center md:px-0 ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
+            : `h-11 w-full gap-3 px-3 md:h-9 ${isActive ? 'bg-accent text-white' : 'text-muted hover:bg-white/5 hover:text-ink'}`
         }`}
         title={item.title}
         aria-label={item.title}
@@ -49,7 +48,7 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         onClick={() => { setMobileOpen(false); navigate(item.to) }}
       >
         <span className="grid h-[18px] w-[18px] shrink-0 place-items-center [&_svg]:h-[18px] [&_svg]:w-[18px]"><RailItemIcon itemKey={item.key} /></span>
-        {!railCollapsed && <span className={`truncate text-[13px] ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>}
+        <span className={`truncate text-[13px] ${railCollapsed ? 'md:hidden' : ''} ${isActive ? 'font-semibold' : 'font-medium'}`}>{item.title}</span>
       </button>
     )
   }
@@ -61,27 +60,26 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         <button type="button" className="absolute left-4 top-4 z-[999] grid h-9 w-9 place-items-center rounded border border-border bg-card text-ink md:hidden" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}>
           <Bars3Icon className="h-5 w-5" aria-hidden="true" />
         </button>
-        {mobileOpen && <button type="button" className="fixed inset-0 z-[1000] bg-black/50 md:hidden" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
+        {mobileOpen && <button type="button" className="fixed inset-0 z-[11000] bg-black/50 md:hidden" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
       </>
     )}
     <aside
-      className={`fleet-portal-rail flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[#171717] ${mobileDrawer ? `max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-[1001] max-md:transition-transform ${mobileOpen ? 'max-md:visible max-md:translate-x-0' : 'max-md:invisible max-md:-translate-x-full'}` : ''} ${
-        railCollapsed ? 'w-[64px]' : 'w-[208px]'
+      className={`fleet-portal-rail flex h-full min-h-0 shrink-0 flex-col overflow-hidden border-r border-border bg-[#171717] ${mobileDrawer ? `max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-[11001] max-md:transition-transform ${mobileOpen ? 'max-md:visible max-md:translate-x-0' : 'max-md:invisible max-md:-translate-x-full'}` : ''} w-[min(18rem,calc(100vw-3rem))] ${
+        railCollapsed ? 'md:w-[64px]' : 'md:w-[208px]'
       }`}
     >
-      <div className={`flex shrink-0 items-center border-b border-border ${railCollapsed ? 'flex-col gap-2 px-2 py-3' : 'h-[64px] gap-2 px-4'}`}>
-        {railCollapsed ? (
-          <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded text-[#FF4B2B] transition hover:bg-white/5" aria-label="Home" onClick={() => navigate('/')}>
+      <div className={`flex h-[64px] shrink-0 items-center gap-2 border-b border-border px-4 ${railCollapsed ? 'md:h-auto md:flex-col md:px-2 md:py-3' : ''}`}>
+        {railCollapsed && (
+          <button type="button" className="hidden h-9 w-9 shrink-0 place-items-center rounded text-[#FF4B2B] transition hover:bg-white/5 md:grid" aria-label="Home" onClick={() => navigate('/')}>
             <LogoIcon className="h-6 w-6 text-[#FF4B2B]" />
           </button>
-        ) : (
-          <button type="button" className="flex min-w-0 flex-1 items-center text-left" aria-label="Home" onClick={() => navigate('/')}>
-            <AtondaWordmark className="min-w-0 text-[15px]" textClass="text-ink" />
-          </button>
         )}
+        <button type="button" className={`flex min-w-0 flex-1 items-center text-left ${railCollapsed ? 'md:hidden' : ''}`} aria-label="Home" onClick={() => navigate('/')}>
+          <AtondaWordmark className="min-w-0 text-[15px]" textClass="text-ink" />
+        </button>
         <button
           type="button"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-white/30 bg-white/10 text-white transition hover:border-accent hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-white/30 bg-white/10 text-white transition hover:border-accent hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:grid"
           aria-label={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!railCollapsed}
@@ -89,36 +87,27 @@ export function FleetPortalRail({ railCollapsed, setRailCollapsed, currentPath, 
         >
           <RailChevronIcon collapsed={railCollapsed} />
         </button>
-        {mobileDrawer && <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded text-white md:hidden" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><XMarkIcon className="h-5 w-5" aria-hidden="true" /></button>}
+        {(mobileDrawer || onMobileClose) && <button type="button" className="grid h-10 w-10 shrink-0 place-items-center rounded text-white hover:bg-white/10 md:hidden" aria-label="Close navigation" onClick={mobileDrawer ? () => setMobileOpen(false) : onMobileClose}><XMarkIcon className="h-5 w-5" aria-hidden="true" /></button>}
       </div>
 
-      <nav className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${railCollapsed ? 'items-center gap-0.5 px-2 py-2' : 'gap-0.5 px-2 py-2'}`} aria-label="Fleet navigation">
+      <nav className={`flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2 ${railCollapsed ? 'md:items-center' : ''}`} aria-label="Fleet navigation">
         {primary.map(renderRailItem)}
         <button
           type="button"
-          className={`flex h-9 shrink-0 items-center rounded text-muted transition hover:bg-white/5 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${railCollapsed ? 'w-9 justify-center' : 'w-full gap-3 px-3'}`}
+          className={`flex h-11 w-full shrink-0 items-center gap-3 rounded px-3 text-muted transition hover:bg-white/5 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent md:h-9 ${railCollapsed ? 'md:w-9 md:justify-center md:px-0' : ''}`}
           title={t('More')}
           aria-label={t('More')}
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen((open) => !open)}
         >
           <span className="grid h-[18px] w-[18px] shrink-0 place-items-center"><RailItemIcon itemKey="more" /></span>
-          {!railCollapsed && <span className="text-[13px] font-medium">{t('More')}</span>}
+          <span className={`text-[13px] font-medium ${railCollapsed ? 'md:hidden' : ''}`}>{t('More')}</span>
         </button>
         {moreOpen && more.map(renderRailItem)}
       </nav>
 
-      <div className={`mt-auto flex shrink-0 items-center gap-0.5 border-t border-border px-2 py-2 ${railCollapsed ? 'flex-col' : 'justify-around'}`}>
+      <div className={`mt-auto flex shrink-0 items-center justify-around gap-0.5 border-t border-border px-2 py-2 ${railCollapsed ? 'md:flex-col' : ''}`}>
         <ThemeToggle />
-        <button
-          type="button"
-          className="flex h-9 w-9 items-center justify-center rounded text-muted transition hover:bg-white/5 hover:text-ink"
-          title={copy.compliance}
-          aria-label={copy.compliance}
-          onClick={() => navigate('/compliance')}
-        >
-          <span className="grid h-4 w-4 shrink-0 place-items-center [&_svg]:h-4 [&_svg]:w-4"><RailItemIcon itemKey="support" /></span>
-        </button>
         <button
           type="button"
           className="flex h-9 w-9 items-center justify-center rounded text-muted transition hover:bg-white/5 hover:text-ink"

@@ -76,7 +76,7 @@ def test_contact_inquiry_is_saved_and_available_to_admin(contact_client):
         db.add(admin)
         db.commit()
         db.refresh(admin)
-        token = create_access_token(admin.id)
+        token = create_access_token(admin.id, session_version=admin.session_version)
 
     listed = client.get(
         "/admin/contact-inquiries",

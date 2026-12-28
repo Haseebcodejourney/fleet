@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { RecordCard } from './RecordProfiles'
 import { RESOURCE_CONFIG, apiRequest, formatDaysUntilExpiry, humanizeLicenseStatus } from './appShared'
 import { useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
 import { RailItemIcon } from './AppIcons'
 import DriverAccess from './DriverAccess'
 import ReceiptHistory from './ReceiptHistory'
+import DriverRecords from './DriverRecords'
+import DriverActivity from './DriverActivity'
+import { AssignmentNotifications } from './AssignmentNotifications'
 
 export function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
   const emptyDriverForm = {
@@ -31,11 +35,13 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
   const [queryText, setQueryText] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [message, setMessage] = useState('')
+  const [createdDriverId, setCreatedDriverId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [toolbarBusy, setToolbarBusy] = useState(false)
   const [assignmentSavingId, setAssignmentSavingId] = useState(null)
   const [assignmentMessage, setAssignmentMessage] = useState('')
   const [driverForm, setDriverForm] = useState(emptyDriverForm)
+  const [showAddForm, setShowAddForm] = useState(false)
 
   const truckResource = RESOURCE_CONFIG.find((r) => r.key === 'trucks')
   const driverResource = RESOURCE_CONFIG.find((r) => r.key === 'drivers')
@@ -55,6 +61,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
     if (!token) return
     setSaving(true)
     setMessage('')
+    setCreatedDriverId(null)
     try {
       const selectedTruckId = driverForm.assigned_truck_id ? Number(driverForm.assigned_truck_id) : null
       if (selectedTruckId !== null && occupiedTruckIds.has(selectedTruckId)) {
@@ -71,18 +78,27 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
         emergency_contact_name: driverForm.emergency_contact_name || null,
         emergency_contact_phone: driverForm.emergency_contact_phone || null,
       }
-      await apiRequest('/drivers/', { method: 'POST', token, body: payload })
+      const createdDriver = await apiRequest('/drivers/', { method: 'POST', token, body: payload })
+      setCreatedDriverId(createdDriver.id)
+      setDriverForm(emptyDriverForm)
+      setShowAddForm(false)
 
       if (selectedTruckId !== null) {
-        await apiRequest(`/trucks/${selectedTruckId}`, {
-          method: 'PATCH',
-          token,
-          body: { status: 'on_trip' },
-        })
+        try {
+          await apiRequest(`/trucks/${selectedTruckId}`, {
+            method: 'PATCH',
+            token,
+            body: { status: 'on_trip' },
+          })
+        } catch (err) {
+          setMessage(`Driver created, but the truck status could not be updated: ${err.message}`)
+          if (driverResource) await fetchResource(driverResource)
+          if (truckResource) await fetchResource(truckResource)
+          return
+        }
       }
 
       setMessage(t('Driver saved successfully. Open the driver profile to create dashboard access.'))
-      setDriverForm(emptyDriverForm)
       if (driverResource) await fetchResource(driverResource)
       if (truckResource) await fetchResource(truckResource)
     } catch (err) {
@@ -210,20 +226,32 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
         handleLogout={handleLogout}
       />
 
-      <section className="flex min-h-0 flex-col overflow-hidden">
-        <header className="shrink-0 border-b border-border/80 bg-[#121826]/95 px-5 py-4 pr-[7.5rem] backdrop-blur-md md:px-6 md:pr-[7.5rem]">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-[#FF4B2B]">{t('Driver Center')}</p>
-              <h1 className="mt-1 flex items-center gap-2 font-head text-[26px] font-semibold tracking-[-0.03em] text-ink"><span className="text-accent"><RailItemIcon itemKey="drivers" /></span>{t('Drivers')}</h1>
-              <p className="mt-1 max-w-xl text-sm text-muted">
-                {t('Manage profiles, license compliance, and truck assignments across the fleet.')}
-              </p>
+      <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto md:overflow-hidden">
+        <header className="drivers-page-header shrink-0 border-b border-border bg-card/70 px-5 py-4 pr-[7.5rem] backdrop-blur-md md:px-8 md:pr-[7.5rem]">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/12 text-accent"><RailItemIcon itemKey="drivers" /></span>
+              <div>
+                <h1 className="flex items-center gap-2 font-head text-[22px] font-semibold tracking-[-0.02em] text-ink">
+                  {t('Drivers')}
+                  <span className="rounded-full bg-dark/40 px-2.5 py-0.5 font-head text-xs font-semibold text-muted">{drivers.length}</span>
+                </h1>
+                <p className="text-[13px] text-muted">{t('Manage profiles, license compliance, and truck assignments across the fleet.')}</p>
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <AssignmentNotifications
+                token={token}
+                trucks={trucks}
+                drivers={drivers}
+                fetchResources={async () => {
+                  if (truckResource) await fetchResource(truckResource)
+                  if (driverResource) await fetchResource(driverResource)
+                }}
+              />
               <button
                 type="button"
-                className="rounded-xl border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-[#FF4B2B] disabled:opacity-45"
+                className="rounded-lg border border-border bg-card px-3.5 py-2 font-head text-xs font-semibold text-ink transition hover:border-border-strong disabled:opacity-45"
                 onClick={() => runToolbarAction(async () => {
                   if (driverResource) await fetchResource(driverResource)
                 })}
@@ -233,31 +261,47 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </button>
               <button
                 type="button"
-                className="rounded-xl border border-transparent bg-[#FF4B2B] px-3 py-2 font-head text-xs font-semibold text-white transition hover:bg-[#ff6a4d] disabled:opacity-45"
+                className="rounded-lg border border-border bg-card px-3.5 py-2 font-head text-xs font-semibold text-ink transition hover:border-border-strong disabled:opacity-45"
                 onClick={() => runToolbarAction(refreshAllResources)}
                 disabled={!token || toolbarBusy}
               >
                 {t(toolbarBusy ? 'Syncing…' : 'Sync all')}
               </button>
+              <button
+                type="button"
+                className="rounded-lg bg-accent px-4 py-2 font-head text-xs font-bold text-white shadow-sm transition hover:bg-accent-hot"
+                onClick={() => { setMessage(''); setShowAddForm(true) }}
+              >
+                + {t('Add driver')}
+              </button>
             </div>
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 md:p-6">
+        <div className="min-h-0 flex-none p-5 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-8" tabIndex={0} aria-label={t('Drivers')}>
           <div className="mx-auto flex max-w-[1400px] flex-col gap-5 pb-8">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                { label: 'Total drivers', value: drivers.length, tone: 'text-ink' },
-                { label: 'Valid licenses', value: validCount, tone: 'text-green' },
-                { label: 'Expiring soon', value: expiringSoonCount, tone: 'text-accent-hot' },
-                { label: 'Expired / unassigned', value: `${expiredCount} / ${unassignedCount}`, tone: 'text-red-400' },
+                { label: 'Total drivers', value: drivers.length, dot: 'bg-sky-400' },
+                { label: 'Valid licenses', value: validCount, dot: 'bg-green' },
+                { label: 'Expiring soon', value: expiringSoonCount, dot: 'bg-accent-hot' },
+                { label: 'Expired / unassigned', value: `${expiredCount} / ${unassignedCount}`, dot: 'bg-red-400' },
               ].map((stat) => (
-                <article key={stat.label} className="rounded-2xl border border-border bg-card px-4 py-4 shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
-                  <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t(stat.label)}</p>
-                  <p className={`mt-2 font-head text-[28px] font-semibold tracking-[-0.03em] ${stat.tone}`}>{stat.value}</p>
+                <article key={stat.label} className="rounded-xl border border-border bg-card px-5 py-4">
+                  <p className="flex items-center gap-2 text-[13px] font-medium text-muted"><span className={`h-2 w-2 rounded-full ${stat.dot}`} />{t(stat.label)}</p>
+                  <p className="mt-2 font-head text-[30px] font-semibold leading-none tracking-[-0.03em] text-ink">{stat.value}</p>
                 </article>
               ))}
             </div>
+
+            {message && !showAddForm && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green/30 bg-green/10 px-4 py-3 text-sm text-green">
+                <span>{message}</span>
+                {createdDriverId && <button type="button" className="font-semibold underline" onClick={() => navigate(`/drivers/${createdDriverId}`)}>{t('Set up driver login')}</button>}
+              </div>
+            )}
+
+            <DriverActivity token={token} />
 
             {criticalLicenseAlerts.length > 0 && (
               <section className="overflow-hidden rounded-2xl border border-accent-hot/30 bg-accent-hot/[0.06]" aria-live="polite">
@@ -327,15 +371,21 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </div>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
-              <form className="h-fit overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_rgba(0,0,0,0.14)]" onSubmit={handleCreateDriver}>
-                <div className="border-b border-border/70 px-4 py-3">
-                  <h2 className="font-head text-sm font-semibold text-ink">{t('Add driver')}</h2>
-                  <p className="mt-0.5 text-xs text-muted">{t('Create a profile and optionally assign an open truck.')}</p>
+            <div className="grid gap-5">
+              {showAddForm && (
+              <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setShowAddForm(false) }}>
+              <form className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-card shadow-2xl" onSubmit={handleCreateDriver}>
+                <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-card px-5 py-4">
+                  <div>
+                    <h2 className="font-head text-base font-semibold text-ink">{t('Add driver')}</h2>
+                    <p className="mt-0.5 text-xs text-muted">{t('Create a profile and optionally assign an open truck.')}</p>
+                  </div>
+                  <button type="button" className="rounded-md px-2 py-1 text-sm text-muted hover:text-ink" onClick={() => setShowAddForm(false)} aria-label={t('Close')}>✕</button>
                 </div>
                 <div className="space-y-4 p-4">
-                  <div className="space-y-2">
+                  <div className="space-y-2 rounded-xl border border-border p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('Profile')}</p>
+                    <p className="text-xs text-muted">{t('Contact and personal information.')}</p>
                     <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink">
                       <input required placeholder={t('Full name')} value={driverForm.full_name} onChange={(e) => setDriverForm((f) => ({ ...f, full_name: e.target.value }))} />
                       <input required type="email" placeholder={t('Email')} value={driverForm.email} onChange={(e) => setDriverForm((f) => ({ ...f, email: e.target.value }))} />
@@ -344,8 +394,9 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 rounded-xl border border-border p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('License')}</p>
+                    <p className="text-xs text-muted">{t('License details and important dates.')}</p>
                     <div className="grid gap-2 sm:grid-cols-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_label]:space-y-1 [&_label]:text-[11px] [&_label]:text-muted [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink">
                       <input required className="sm:col-span-2" placeholder={t('License number')} value={driverForm.license_number} onChange={(e) => setDriverForm((f) => ({ ...f, license_number: e.target.value }))} />
                       <select value={driverForm.license_class} onChange={(e) => setDriverForm((f) => ({ ...f, license_class: e.target.value }))}>
@@ -369,8 +420,9 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 rounded-xl border border-border p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('Assignment & emergency')}</p>
+                    <p className="text-xs text-muted">{t('Truck assignment and emergency contact.')}</p>
                     <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-dark/25 [&_textarea]:px-3 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:text-ink [&_textarea]:outline-none focus:[&_textarea]:border-[#FF4B2B]">
                       <select value={driverForm.assigned_truck_id} onChange={(e) => setDriverForm((f) => ({ ...f, assigned_truck_id: e.target.value }))}>
                         <option value="">{t('Unassigned truck')}</option>
@@ -387,17 +439,20 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                   <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-4">
                     <button
                       type="submit"
-                      className="rounded-xl border border-transparent bg-[#FF4B2B] px-4 py-2.5 font-head text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#ff6a4d] disabled:opacity-45"
+                      className="rounded-lg bg-accent px-5 py-2.5 font-head text-xs font-bold text-white transition hover:bg-accent-hot disabled:opacity-45"
                       disabled={saving}
                     >
                       {t(saving ? 'Saving…' : 'Save driver')}
                     </button>
-                    {message && <p className="text-sm text-green">{message}</p>}
+                    <button type="button" className="rounded-lg border border-border px-4 py-2.5 font-head text-xs font-semibold text-ink" onClick={() => setShowAddForm(false)}>{t('Cancel')}</button>
+                    {message && <p className="text-sm text-red-400">{message}</p>}
                   </div>
                 </div>
               </form>
+              </div>
+              )}
 
-              <article className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_10px_30px_rgba(0,0,0,0.14)]">
+              <article className="overflow-hidden rounded-xl border border-border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
                   <div>
                     <h2 className="font-head text-sm font-semibold text-ink">{t('Driver roster')}</h2>
@@ -422,7 +477,11 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                   </div>
                 )}
 
-                <div className="overflow-auto">
+                <div className="grid gap-3 p-4 sm:grid-cols-2 2xl:hidden">
+                  {filteredDrivers.map((driver) => <RecordCard key={driver.id} title={driver.full_name} description={driver.email} meta={`${humanizeLicenseStatus(driver.license_status, t)} · ${driver.assigned_truck_label ?? t('Unassigned')}`} actionLabel={t('View profile')} onClick={() => navigate(`/drivers/${driver.id}`)} />)}
+                  {!filteredDrivers.length && <p className="py-6 text-sm text-muted">{t('No drivers match the current filters.')}</p>}
+                </div>
+                <div className="hidden overflow-auto 2xl:block">
                   <table className="w-full min-w-[860px] border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-border bg-band/40">
@@ -670,7 +729,7 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
   }
 
   return (
-    <div className="min-h-svh overflow-hidden bg-portal-deep text-ink grid md:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="grid h-svh overflow-hidden bg-portal-deep text-ink md:grid-cols-[auto_minmax(0,1fr)]">
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
@@ -679,7 +738,7 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
         handleLogout={handleLogout}
       />
 
-      <section className="flex min-h-0 flex-col overflow-auto p-5 md:p-6 flex min-h-0 flex-col overflow-auto p-5 md:p-6">
+      <section className="flex min-h-0 min-w-0 flex-col overflow-auto p-5 md:p-6" tabIndex={0} aria-label={t('Driver Details')}>
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4 pr-24">
           <div className="[&_h1]:font-head [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:text-ink">
             <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="drivers" /></span>{t('Driver Details')}</h1>
@@ -742,8 +801,8 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
         )}
 
         {selectedDriver && (
-          <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
-            <div>
+          <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="min-w-0">
             <aside className="rounded-xl border border-border bg-card p-5 space-y-3 mb-5 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink">
               <h3>{selectedDriver.full_name}</h3>
               <p className="flex justify-between gap-3 border-b border-border/40 py-2 text-sm last:border-0 [&_span]:text-muted [&_strong]:text-ink">{t('Email')}: {selectedDriver.email}</p>
@@ -757,11 +816,12 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
             <div className="rounded-xl border border-border bg-card px-5 pb-5">
               <ReceiptHistory key={selectedDriver.id} token={token} driverId={selectedDriver.id} />
             </div>
+            <DriverRecords key={selectedDriver.id} token={token} driver={selectedDriver} fetchResource={fetchResource} truckResource={truckResource} />
             </div>
 
-            <form className="mb-5 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink" onSubmit={handleUpdateDriver}>
+            <form className="mb-5 min-w-0 rounded-xl border border-border bg-card p-5 [&_h3]:mb-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink" onSubmit={handleUpdateDriver}>
               <h3>{t('Edit Driver')}</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:rounded-md [&_input]:border [&_input]:border-border [&_input]:bg-dark/40 [&_input]:px-3 [&_input]:py-2 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent [&_select]:rounded-md [&_select]:border [&_select]:border-border [&_select]:bg-dark/40 [&_select]:px-3 [&_select]:py-2 [&_select]:text-sm [&_select]:text-ink">
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border [&_input]:border-border [&_input]:bg-dark/40 [&_input]:px-3 [&_input]:py-2 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none [&_input[type=date]]:w-full [&_label]:min-w-0 focus:[&_input]:border-accent [&_select]:min-w-0 [&_select]:rounded-md [&_select]:border [&_select]:border-border [&_select]:bg-dark/40 [&_select]:px-3 [&_select]:py-2 [&_select]:text-sm [&_select]:text-ink">
                 <input required placeholder={t('Full name')} value={driverEditForm.full_name} onChange={(e) => setDriverEditForm((f) => ({ ...f, full_name: e.target.value }))} />
                 <input required type="email" placeholder={t('Email')} value={driverEditForm.email} onChange={(e) => setDriverEditForm((f) => ({ ...f, email: e.target.value }))} />
                 <input required placeholder={t('Phone')} value={driverEditForm.phone} onChange={(e) => setDriverEditForm((f) => ({ ...f, phone: e.target.value }))} />
@@ -798,7 +858,7 @@ export function DriverDetailsPage({ token, resources, refreshAllResources, handl
                   <input type="checkbox" checked={driverEditForm.is_active} onChange={(e) => setDriverEditForm((f) => ({ ...f, is_active: e.target.checked }))} />
                 </label>
               </div>
-              <textarea placeholder={t('Notes')} rows={3} value={driverEditForm.notes} onChange={(e) => setDriverEditForm((f) => ({ ...f, notes: e.target.value }))} />
+              <textarea className="w-full min-w-0" placeholder={t('Notes')} rows={3} value={driverEditForm.notes} onChange={(e) => setDriverEditForm((f) => ({ ...f, notes: e.target.value }))} />
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <button type="submit" className="rounded-md border border-border bg-card px-3 py-2 font-head text-xs font-semibold text-ink transition hover:border-accent disabled:opacity-45 border-transparent bg-accent text-ink hover:bg-accent-hot" disabled={saving}>{t(saving ? 'Saving…' : 'Save Driver Changes')}</button>
                 {message && <p className="text-sm text-green">{message}</p>}

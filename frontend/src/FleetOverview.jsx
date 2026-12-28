@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowPathIcon, Bars3Icon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline'
 import { FleetPortalRail } from './AppShellComponents'
+import { useT } from './appContexts'
 
 export default function FleetOverview({
   token, navigate, handleLogout, currentPath, railCollapsed, setRailCollapsed,
@@ -8,6 +9,7 @@ export default function FleetOverview({
   statusFilter, setStatusFilter, mapElRef, mapError, resourceError, sampleFleet, refreshVehicles,
 }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const t = useT()
   const selectedTruck = trucks.find((truck) => truck.id === selectedTruckId)
 
   function navigateFromRail(path) {
@@ -22,6 +24,7 @@ export default function FleetOverview({
   const rail = (
     <FleetPortalRail
       mobileDrawer={false}
+      onMobileClose={() => setMobileNavOpen(false)}
       railCollapsed={railCollapsed}
       setRailCollapsed={setRailCollapsed}
       currentPath={currentPath}
@@ -34,7 +37,7 @@ export default function FleetOverview({
     <div className="fleet-overview-shell flex h-svh min-h-0 overflow-hidden bg-card font-body text-ink">
       <div className="hidden h-full md:block">{rail}</div>
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-[1000] flex md:hidden">
+        <div className="fixed inset-0 z-[11000] flex md:hidden">
           <div className="h-full">{rail}</div>
           <button type="button" className="flex-1 bg-black/50" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />
         </div>
@@ -44,11 +47,12 @@ export default function FleetOverview({
         <header className="z-10 shrink-0 border-b border-border bg-card">
           <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3 px-4 py-3 pr-[7.5rem] sm:px-5 sm:pr-[8rem]">
             <div className="flex items-center gap-3">
-              <button type="button" className="grid h-9 w-9 place-items-center rounded border border-border md:hidden" aria-label="Open navigation" onClick={() => setMobileNavOpen(true)}><Bars3Icon className="h-5 w-5" aria-hidden="true" /></button>
+              <button type="button" className="grid h-9 w-9 place-items-center rounded border border-border md:hidden" aria-label="Open navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(true)}><Bars3Icon className="h-5 w-5" aria-hidden="true" /></button>
               <h1 className="font-head text-base font-semibold">Fleet View</h1>
               <span className="hidden text-xs text-muted sm:inline">{sampleFleet ? 'Sample fleet' : 'All vehicles'}</span>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => openPage('/compliance')} className="rounded border border-[#FF4B2B] bg-[#FF4B2B] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#d83c21]">{t('Fleet Compliance')}</button>
               <button type="button" onClick={() => navigate('/route-planner')} className="rounded border border-border px-3 py-2 text-xs font-semibold transition hover:border-[#FF4B2B]">Route planner</button>
               <button type="button" onClick={() => openPage('/vehicles')} className="rounded border border-border px-3 py-2 text-xs font-semibold transition hover:border-[#FF4B2B]">+ Add vehicle</button>
             </div>

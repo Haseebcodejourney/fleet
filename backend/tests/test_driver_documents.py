@@ -34,12 +34,15 @@ def create_user_and_driver(db, email="testuser@example.com"):
     return user, driver
 
 
-def test_upload_accepts_expiry(tmp_path):
+def test_upload_accepts_expiry(tmp_path, monkeypatch):
+    import app.routers.drivers as drivers_router
+
+    monkeypatch.setattr(drivers_router, "UPLOADS_DIR", tmp_path)
     client = TestClient(app)
     db = SessionLocal()
     try:
         user, driver = create_user_and_driver(db, email="testuser+upload@example.com")
-        token = create_access_token(user.id)
+        token = create_access_token(user.id, session_version=user.session_version)
 
         pdf_bytes = b"%PDF-1.4 test\n"
         files = {

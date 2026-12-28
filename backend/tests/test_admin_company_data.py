@@ -1,3 +1,5 @@
+from datetime import date
+from decimal import Decimal
 import uuid
 
 from fastapi.testclient import TestClient
@@ -6,8 +8,10 @@ from app.core.security import create_access_token
 from app.database import SessionLocal
 from app.main import app
 from app.models.company import Company
+from app.models.driver import Driver, LicenseClass
+from app.models.receipt import Receipt
 from app.models.truck import Truck
-from app.models.user import AccountType, User
+from app.models.user import AccountType, User, UserRole
 
 client = TestClient(app)
 
@@ -30,6 +34,7 @@ def test_admin_can_view_and_edit_company_records_without_exposing_them_to_users(
         hashed_password="not-used",
         account_type=AccountType.company,
         company_name=f"Company {suffix}",
+        role=UserRole.owner,
         is_active=True,
     )
     other_owner = User(
@@ -67,14 +72,43 @@ def test_admin_can_view_and_edit_company_records_without_exposing_them_to_users(
         capacity_tons=20,
     )
     db.add_all([truck, other_truck])
+    driver = Driver(
+        owner_user_id=owner.id,
+        company_id=company.id,
+        full_name="Company Driver",
+        email=f"driver-{suffix}@example.com",
+        phone="555-0100",
+        license_number=f"LICENSE-{suffix}",
+        license_class=LicenseClass.A,
+        license_expiry=date(2030, 1, 1),
+        assigned_truck_id=truck.id,
+    )
+    db.add(driver)
+    db.flush()
+    receipt_photo = b"\xff\xd8\xffadmin-test"
+    receipt = Receipt(
+        driver_id=driver.id,
+        truck_id=truck.id,
+        vendor="Test Fuel",
+        amount=Decimal("123.45"),
+        receipt_date=date(2025, 1, 15),
+        expense_type="Fuel",
+        truck_number=truck.license_plate,
+        photo=receipt_photo,
+        photo_type="image/jpeg",
+        status="pending",
+    )
+    db.add(receipt)
     db.commit()
 
     company_id = company.id
     other_company_id = other_company.id
     truck_id = truck.id
     other_truck_id = other_truck.id
-    admin_token = create_access_token(admin.id)
-    owner_token = create_access_token(owner.id)
+    driver_id = driver.id
+    receipt_id = receipt.id
+    admin_token = create_access_token(admin.id, session_version=admin.session_version)
+    owner_token = create_access_token(owner.id, session_version=owner.session_version)
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     owner_headers = {"Authorization": f"Bearer {owner_token}"}
 
@@ -82,6 +116,49 @@ def test_admin_can_view_and_edit_company_records_without_exposing_them_to_users(
         companies = client.get("/admin/companies", headers=admin_headers)
         assert companies.status_code == 200, companies.text
         assert {entry["id"] for entry in companies.json()} >= {company_id, other_company_id}
+        company_summary = next(entry for entry in companies.json() if entry["id"] == company_id)
+        assert company_summary["owner_email"] == owner.email
+        assert company_summary["owner_name"] == owner.full_name
+        assert company_summary["user_count"] == 1
+        assert company_summary["receipt_count"] == 1
+
+        accounts = client.get(
+            f"/admin/companies/{company_id}/accounts",
+            headers=admin_headers,
+        )
+        assert accounts.status_code == 200, accounts.text
+        assert [account["email"] for account in accounts.json()] == [owner.email]
+        assert accounts.json()[0]["role"] == "owner"
+        assert not {"hashed_password", "password", "login_code", "email_verification_token"} & accounts.json()[0].keys()
+
+        receipts = client.get(
+            f"/admin/companies/{company_id}/receipts",
+            headers=admin_headers,
+        )
+        assert receipts.status_code == 200, receipts.text
+        assert len(receipts.json()) == 1
+        receipt_data = receipts.json()[0]
+        assert receipt_data["id"] == receipt_id
+        assert receipt_data["driver_name"] == driver.full_name
+        assert receipt_data["truck_license_plate"] == truck.license_plate
+        assert receipt_data["amount"] == "123.45"
+        assert "photo" not in receipt_data
+
+        photo = client.get(
+            f"/admin/companies/{company_id}/receipts/{receipt_id}/photo",
+            headers=admin_headers,
+        )
+        assert photo.status_code == 200
+        assert photo.content == receipt_photo
+        assert photo.headers["cache-control"] == "no-store"
+        assert client.get(
+            f"/admin/companies/{other_company_id}/receipts/{receipt_id}/photo",
+            headers=admin_headers,
+        ).status_code == 404
+        assert client.get(
+            f"/admin/companies/{other_company_id}/receipts",
+            headers=admin_headers,
+        ).json() == []
 
         records = client.get(
             f"/admin/companies/{company_id}/records/trucks",
@@ -110,6 +187,14 @@ def test_admin_can_view_and_edit_company_records_without_exposing_them_to_users(
 
         denied = client.get("/admin/companies", headers=owner_headers)
         assert denied.status_code == 403
+        assert client.get(
+            f"/admin/companies/{company_id}/accounts",
+            headers=owner_headers,
+        ).status_code == 403
+        assert client.get(
+            f"/admin/companies/{company_id}/receipts",
+            headers=owner_headers,
+        ).status_code == 403
 
         tenant_records = client.get("/trucks/", headers=owner_headers)
         assert tenant_records.status_code == 200, tenant_records.text
@@ -121,6 +206,8 @@ def test_admin_can_view_and_edit_company_records_without_exposing_them_to_users(
         company.owner_user_id = None
         other_company.owner_user_id = None
         db.commit()
+        db.delete(receipt)
+        db.delete(driver)
         db.delete(truck)
         db.delete(other_truck)
         db.delete(company)

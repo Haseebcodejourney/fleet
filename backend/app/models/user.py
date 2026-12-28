@@ -1,6 +1,6 @@
 import enum
 
-from sqlalchemy import Boolean, Column, Enum, Integer, String, ForeignKey
+from sqlalchemy import Boolean, Column, DateTime, Enum, Integer, String, ForeignKey, false
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -30,6 +30,9 @@ class User(Base):
     role = Column(Enum(UserRole), default=UserRole.user, nullable=False)
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
+    is_suspended = Column(Boolean, nullable=False, default=False, server_default=false())
+    session_version = Column(Integer, nullable=False, default=0, server_default="0")
+    account_expires_at = Column(DateTime(timezone=True), nullable=True)
     email_verified = Column(Boolean, default=False)
     email_verification_token = Column(String, nullable=True, index=True)
     # Google OAuth subject id if user signs in with Google

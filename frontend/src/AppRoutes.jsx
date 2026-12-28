@@ -9,11 +9,13 @@ import { Landing, FleetCompliance } from './AppPagesPrimary'
 import { VehiclesPage, HistoryPage } from './AppPagesOperations'
 import { DriversPage, DriverDetailsPage } from './AppPagesDrivers'
 import { RoutesPage, IntegrationsPage, FeaturePlaceholderPage, AuthPage } from './AppPagesExtra'
-import { SafetyPage, EldAlertsPage, HoursOfServicePage, VehicleHealthPage, IftaMileagePage } from './AppPagesEld'
+import { SafetyPage, EldAlertsPage, HoursOfServicePage, VehicleHealthPage, IftaMileagePage, EldRecordProfile } from './AppPagesEld'
 import { Portal } from './AppFleetViews'
 import { AdminConsole } from './AppAdminConsole'
 import SignupOnboarding from './SignupOnboarding'
+import SignupIndustry from './SignupIndustry'
 import DriverPortal from './DriverPortal'
+import OrganisationOverview, { OrganisationReportPage } from './OrganisationOverview'
 
 function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
   const buttonRef = useRef(null)
@@ -67,7 +69,7 @@ function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
     return (
       <button
         type="button"
-        className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-xl border border-border-strong bg-white/[0.045] font-head text-lg font-bold text-ink transition hover:bg-white/[0.08] disabled:opacity-50"
+        className="auth-secondary"
         disabled={disabled}
         onClick={onUnavailable}
       >
@@ -82,7 +84,7 @@ function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
     )
   }
 
-  return <div ref={buttonRef} className={`flex min-h-[64px] w-full justify-center ${disabled ? 'pointer-events-none opacity-50' : ''}`} />
+  return <div ref={buttonRef} className={`flex min-h-[44px] w-full justify-center ${disabled ? 'pointer-events-none opacity-50' : ''}`} />
 }
 
 function PasswordVisibilityIcon({ visible }) {
@@ -106,9 +108,9 @@ function PasswordVisibilityIcon({ visible }) {
 
 function PasswordField({ id, label, placeholder, value, onChange, autoComplete, visible, onVisibilityChange }) {
   return (
-    <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:w-full [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:pr-12 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft">
+    <div className="auth-field">
       <label htmlFor={id}>{label}</label>
-      <div className="relative">
+      <div className="auth-password">
         <input
           id={id}
           required
@@ -121,7 +123,6 @@ function PasswordField({ id, label, placeholder, value, onChange, autoComplete, 
         <button
           type="button"
           onClick={onVisibilityChange}
-          className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded text-body transition hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
         >
@@ -133,7 +134,7 @@ function PasswordField({ id, label, placeholder, value, onChange, autoComplete, 
 }
 
 export default function AppRoutes({
-  token, accountProfile, accountProfileStatus, isDemoSession, startDemo, demoLoading, language, setLanguage, authMessage, setAuthMessage,
+  token, accountProfile, accountProfileStatus, accountProfileError, retryAccountProfile, isDemoSession, startDemo, demoLoading, language, setLanguage, authMessage, setAuthMessage,
   handleLogin, loginForm, setLoginForm, rememberMe, setRememberMe, authLoading,
   googleLoginEmail, setGoogleLoginEmail, googleLoginCode, setGoogleLoginCode,
   handleGoogleLogin, handleVerifyGoogleLogin, handleRegister, registerForm,
@@ -147,8 +148,8 @@ export default function AppRoutes({
   const [loginPasswordVisible, setLoginPasswordVisible] = useState(false)
   const [signupPasswordVisible, setSignupPasswordVisible] = useState(false)
   const copy = getSiteCopy(language)
-  const isFleetWorkspace = ['/demo', '/portal', '/route-planner', '/fleet-manager', '/routes', '/safety', '/alerts', '/hos', '/diagnostics', '/ifta', '/cameras', '/vehicles', '/integrations', '/drivers', '/history', '/compliance'].some(
-    (path) => location.pathname === path || (path === '/drivers' && location.pathname.startsWith('/drivers/')),
+  const isFleetWorkspace = ['/demo', '/portal', '/route-planner', '/fleet-manager', '/routes', '/safety', '/alerts', '/hos', '/diagnostics', '/ifta', '/cameras', '/vehicles', '/integrations', '/drivers', '/history', '/compliance', '/eld-records', '/organisation'].some(
+    (path) => location.pathname === path || (['/drivers', '/vehicles', '/organisation'].includes(path) && location.pathname.startsWith(`${path}/`)),
   )
   const authLabels = {
     en: { remember: 'Remember me', forgot: 'Forgot password?', divider: 'OR CONTINUE WITH', google: 'Continue with Google' },
@@ -168,7 +169,7 @@ export default function AppRoutes({
       <Route
         path="/login"
         element={
-          <AuthPage title={getSiteCopy(language).signIn} subtitle={getSiteCopy(language).signInSub} message={authMessage} language={language}>
+          <AuthPage title={getSiteCopy(language).signIn} subtitle={getSiteCopy(language).signInSub} message={authMessage} language={language} showIntelligence>
             {googleLoginEmail ? (
               <form className="flex flex-col gap-4" onSubmit={handleVerifyGoogleLogin}>
                 <label className="font-head text-[11px] font-bold uppercase tracking-wider text-muted" htmlFor="google-login-code">Verification code sent to {googleLoginEmail}</label>
@@ -177,8 +178,8 @@ export default function AppRoutes({
                 <button type="button" onClick={() => { setGoogleLoginEmail(''); setGoogleLoginCode('') }} className="self-center border-0 bg-transparent p-0.5 font-head text-xs font-semibold text-muted hover:text-accent">Use another sign-in method</button>
               </form>
             ) : (
-              <form className="flex flex-col gap-4" onSubmit={handleLogin}>
-                <div className="flex flex-col gap-1.5 [&_label]:font-head [&_label]:text-[11px] [&_label]:font-bold [&_label]:uppercase [&_label]:tracking-wider [&_label]:text-muted [&_input]:min-h-[50px] [&_input]:rounded [&_input]:border [&_input]:border-border-strong [&_input]:bg-white/[0.045] [&_input]:px-3.5 [&_input]:py-3 [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-accent focus:[&_input]:bg-accent-soft">
+              <form className="auth-login-form" onSubmit={handleLogin}>
+                <div className="auth-field">
                   <label htmlFor="login-email">{copy.workEmail}</label>
                   <input id="login-email" required type="email" autoComplete="email" placeholder={copy.emailPlaceholder} value={loginForm.email}
                     onChange={(e) => setLoginForm((f) => ({ ...f, email: e.target.value }))} />
@@ -200,13 +201,13 @@ export default function AppRoutes({
                   </label>
                   <Link to="/forgot-password" className="text-accent transition hover:text-accent-hot">{authLabels.forgot}</Link>
                 </div>
-                <button type="submit" className="inline-flex min-h-[64px] w-full items-center justify-center rounded-xl bg-accent px-6 py-3 font-head text-lg font-bold uppercase text-ink transition hover:bg-accent-hot disabled:cursor-default disabled:opacity-45" disabled={authLoading}>{authLoading ? 'Signing in...' : copy.enterPortal}</button>
+                <button type="submit" className="auth-primary" disabled={authLoading}>{authLoading ? 'Signing in...' : copy.enterPortal}</button>
                 <div className="flex items-center gap-4 text-xs text-muted"><span className="h-px flex-1 bg-border-strong" />{authLabels.divider}<span className="h-px flex-1 bg-border-strong" /></div>
                 <GoogleSignInButton label={authLabels.google} onCredential={handleGoogleLogin} onUnavailable={() => setAuthMessage('Google sign-in is not configured. Set VITE_GOOGLE_CLIENT_ID in the frontend environment.')} disabled={authLoading} />
                 <button type="button" className="self-center border-0 bg-transparent p-0.5 font-head text-sm text-muted transition hover:text-accent" onClick={() => setLoginForm(DUMMY_LOGIN)}>{copy.testAccount}</button>
               </form>
             )}
-            <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-center text-xs text-muted [&_a]:font-semibold [&_a]:text-ink hover:[&_a]:text-accent [&_span]:text-accent">{copy.newToAtonda} <Link to="/signup">{copy.createAnAccount}</Link><span>•</span><Link to="/driver-login">Driver sign in</Link><span>•</span><Link to="/">{copy.home}</Link></p>
+            <p className="auth-footer"><Link to="/driver-login">Driver sign in</Link><span aria-hidden="true">·</span><Link to="/">{copy.home}</Link></p>
           </AuthPage>
         }
       />
@@ -249,12 +250,19 @@ export default function AppRoutes({
 
       <Route
         path="/signup"
+        element={registrationEmail ? <Navigate to="/signup/create" replace /> : <SignupIndustry language={language} />}
+      />
+
+      <Route
+        path="/signup/create"
         element={
           <AuthPage
             title={registrationEmail ? 'Verify your email' : getSiteCopy(language).createAccount}
             subtitle={registrationEmail ? `Enter the verification code sent to ${registrationEmail}.` : getSiteCopy(language).createAccountSub}
             message={authMessage}
             language={language}
+            variant="signup"
+            headingAction={!registrationEmail && <Link className="signup-change-industry" to="/signup">{language === 'fr' ? 'Changer de secteur' : language === 'es' ? 'Cambiar de sector' : 'Change industry'}</Link>}
           >
             {registrationEmail ? (
               <form className="flex flex-col gap-4" onSubmit={handleVerifyRegistration}>
@@ -291,7 +299,7 @@ export default function AppRoutes({
                 </button>
               </form>
             ) : (
-            <SignupOnboarding language={language} copy={copy} registerForm={registerForm} setRegisterForm={setRegisterForm} handleRegister={handleRegister} authLoading={authLoading} setAuthMessage={setAuthMessage} />
+            <SignupOnboarding language={language} copy={copy} registerForm={registerForm} setRegisterForm={setRegisterForm} handleRegister={handleRegister} authLoading={authLoading} />
             )}
           </AuthPage>
         }
@@ -304,24 +312,43 @@ export default function AppRoutes({
       <Route path="/route-planner" element={token || isDemoSession ? <Portal {...portalProps} plannerMode /> : <Navigate to="/login" replace />} />
       <Route path="/admin" element={
         !token ? <Navigate to="/login" replace /> :
+          accountProfileStatus === 'error' ? (
+            <div className="grid min-h-screen place-items-center bg-[#0b1017] p-6 text-slate-300">
+              <div className="text-center">
+                <p role="alert">Unable to load your administrator profile: {accountProfileError}</p>
+                <div className="mt-4 flex justify-center gap-4">
+                  <button type="button" onClick={retryAccountProfile} className="rounded-md border border-white/15 px-4 py-2">Try again</button>
+                  <button type="button" onClick={handleLogout} className="rounded-md border border-white/15 px-4 py-2">Sign out</button>
+                </div>
+              </div>
+            </div>
+          ) :
           accountProfileStatus !== 'ready' ? <div className="grid min-h-screen place-items-center bg-[#0b1017] text-sm text-slate-300">Loading administrator profile...</div> :
             accountProfile?.is_admin ? <AdminConsole token={token} profile={accountProfile} handleLogout={handleLogout} /> :
               <Navigate to="/portal" replace />
       } />
       <Route path="/fleet-manager" element={token ? <Portal {...portalProps} managerMode /> : <Navigate to="/login" replace />} />
       <Route path="/routes" element={token ? <RoutesPage handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/routes/:routeId" element={token ? <RoutesPage handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/safety" element={token ? <SafetyPage token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
       <Route path="/alerts" element={token ? <EldAlertsPage token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
       <Route path="/hos" element={token ? <HoursOfServicePage token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
       <Route path="/diagnostics" element={token ? <VehicleHealthPage token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
       <Route path="/ifta" element={token ? <IftaMileagePage token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
+      <Route path="/eld-records/:recordType" element={token ? <EldRecordProfile token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
       <Route path="/cameras" element={token ? <FeaturePlaceholderPage handleLogout={handleLogout} title="Cameras" subtitle="Camera status and video feed management." language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/vehicles" element={token ? <VehiclesPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/vehicles/:vehicleId" element={token ? <VehiclesPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/integrations" element={token ? <IntegrationsPage token={token} handleLogout={handleLogout} refreshAllResources={refreshAllResources} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/organisation" element={token ? <OrganisationOverview token={token} handleLogout={handleLogout} /> : <Navigate to="/login" replace />} />
+      <Route path="/organisation/reports/:reportType" element={token ? <OrganisationReportPage token={token} /> : <Navigate to="/login" replace />} />
       <Route path="/drivers" element={token ? <DriversPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/drivers/:driverId" element={token ? <DriverDetailsPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/history" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/history/:historyId" element={token ? <HistoryPage token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} fetchResource={fetchResource} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/compliance/documents/:kind/:recordId/:docType" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="/compliance/reports/:reportType" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
     </Routes>
     </div>
       {(token || isDemoSession) && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy'].includes(location.pathname) && (

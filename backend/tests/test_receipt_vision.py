@@ -61,7 +61,7 @@ def test_extract_uses_gpt4o_vision_and_normalizes_fields(api, monkeypatch):
     )
 
     assert response.status_code == 200
-    assert response.json() == {
+    assert {k: v for k, v in response.json().items() if k != "extraction_token"} == {
         "vendor": "Fuel Depot",
         "amount": "120000.00",
         "receipt_date": "2026-12-02",
@@ -94,7 +94,7 @@ def test_missing_or_uncertain_values_are_returned_for_manual_review(api, monkeyp
     )
 
     assert response.status_code == 200
-    assert response.json() == {
+    assert {k: v for k, v in response.json().items() if k != "extraction_token"} == {
         "vendor": None,
         "amount": None,
         "receipt_date": None,

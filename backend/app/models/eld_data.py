@@ -6,7 +6,7 @@ so repeated syncs upsert instead of duplicating.
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Column, DateTime, Float, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, Float, Index, Integer, String, Text
 
 from app.database import Base
 
@@ -106,6 +106,10 @@ class EldFaultCode(EldScopedMixin, Base):
 
 class EldDvir(EldScopedMixin, Base):
     __tablename__ = "eld_dvirs"
+    __table_args__ = (
+        Index("ix_eld_dvirs_company_truck_inspected", "company_id", "truck_id", "inspected_at"),
+        Index("ix_eld_dvirs_owner_truck_inspected", "owner_user_id", "truck_id", "inspected_at"),
+    )
 
     driver_name = Column(String, nullable=True)
     inspection_type = Column(String, nullable=True)  # pre_trip | post_trip
@@ -138,6 +142,10 @@ class EldIftaMileage(EldScopedMixin, Base):
     """Miles per vehicle per jurisdiction per month. external_id = vehicle:jurisdiction:month."""
 
     __tablename__ = "eld_ifta_mileage"
+    __table_args__ = (
+        Index("ix_eld_ifta_company_month", "company_id", "month"),
+        Index("ix_eld_ifta_owner_month", "owner_user_id", "month"),
+    )
 
     jurisdiction = Column(String, nullable=False, index=True)
     month = Column(String, nullable=False, index=True)  # YYYY-MM

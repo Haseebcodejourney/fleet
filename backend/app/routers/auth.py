@@ -18,7 +18,7 @@ from app.schemas.user import (
 )
 from app.core.security import hash_password, verify_password, create_access_token
 from app.core.config import settings
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, is_user_account_available
 from app.notifications import notify_webhook
 from app.notifications import send_login_code_email
 from app.notifications import send_registration_code_email
@@ -217,16 +217,17 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
         )
-    if not user.is_active:
+    if not is_user_account_available(user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive. Verify your email first, then try again.",
+            detail="Account is inactive, suspended, or expired.",
         )
+    session_version = user.session_version
     user.login_failed_attempts = 0
     user.login_locked_until = None
     db.add(user)
     db.commit()
-    token = create_access_token(subject=user.id)
+    token = create_access_token(subject=user.id, session_version=session_version)
     return {"access_token": token, "token_type": "bearer"}
 
 
@@ -249,6 +250,8 @@ def verify_email(
     user = db.query(User).filter(User.email_verification_token == verification_token).first()
     if not user:
         raise HTTPException(status_code=404, detail="Invalid verification token")
+    if user.is_suspended:
+        raise HTTPException(status_code=403, detail="Account is inactive")
     user.email_verified = True
     user.is_active = True
     user.email_verification_token = None
@@ -281,7 +284,7 @@ def resend_verification(
         # do not reveal if email exists
         return {"status": "ok"}
 
-    if user.email_verified and user.is_active:
+    if user.is_suspended or user.email_verified:
         return {"status": "already_verified"}
 
     # ensure verification code exists
@@ -320,6 +323,8 @@ def verify_registration_code(payload: VerifyRegistrationCodeRequest, db: Session
         raise HTTPException(status_code=400, detail="Invalid verification code")
     if not secrets.compare_digest(user.email_verification_token, code):
         raise HTTPException(status_code=400, detail="Invalid verification code")
+    if user.is_suspended:
+        raise HTTPException(status_code=403, detail="Account is inactive")
 
     user.email_verified = True
     user.is_active = True
@@ -432,8 +437,9 @@ def google_login(payload: GoogleLoginRequest, request: Request, db: Session = De
         db.refresh(user)
         created = True
     else:
+        if not is_user_account_available(user):
+            raise HTTPException(status_code=403, detail="Account is inactive, suspended, or expired")
         user.google_id = sub
-        user.is_active = True
         user.email_verified = True
         db.add(user)
         db.commit()
@@ -478,8 +484,10 @@ def verify_login_code(payload: VerifyLoginCodeRequest, db: Session = Depends(get
         raise HTTPException(status_code=400, detail="Invalid code")
     if not user.login_code_expires or int(time.time()) > int(user.login_code_expires):
         raise HTTPException(status_code=400, detail="Code expired")
+    if not is_user_account_available(user):
+        raise HTTPException(status_code=403, detail="Account is inactive, suspended, or expired")
 
-    token = create_access_token(subject=user.id)
+    token = create_access_token(subject=user.id, session_version=user.session_version)
     # clear code
     user.login_code = None
     user.login_code_expires = None

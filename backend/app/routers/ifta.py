@@ -7,6 +7,7 @@ from app.models.ifta import IFTARecord
 from app.models.truck import Truck
 from app.models.user import User
 from app.schemas.ifta import IFTACalculation, IFTARecordCreate, IFTARecordRead, IFTARecordUpdate
+from app.services.compliance_access import require_compliance_write
 
 router = APIRouter(prefix="/ifta", tags=["ifta"])
 
@@ -70,6 +71,7 @@ def create_ifta_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     if payload.period_end < payload.period_start:
         raise HTTPException(status_code=400, detail="period_end must be on or after period_start")
 
@@ -109,6 +111,7 @@ def update_ifta_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     record = (
         db.query(IFTARecord)
         .filter(IFTARecord.id == record_id, IFTARecord.owner_user_id == current_user.id)
@@ -137,6 +140,7 @@ def delete_ifta_record(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     record = (
         db.query(IFTARecord)
         .filter(IFTARecord.id == record_id, IFTARecord.owner_user_id == current_user.id)

@@ -14,8 +14,9 @@ import {
   UserCircleIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/react/24/outline'
-import { apiRequest } from './appShared'
+import { apiRequest, downloadDocument } from './appShared'
 import DriverReceiptForm from './DriverReceiptForm'
+import DriverDocumentUpload from './DriverDocumentUpload'
 import { AuthPage } from './AppPagesExtra'
 import { AtondaWordmark } from './atondaBrand'
 
@@ -66,6 +67,11 @@ export default function DriverPortal() {
     return () => window.clearInterval(timer)
   }, [token, refresh])
 
+  useEffect(() => {
+    if (activeSection === 'receipts' || activeSection === 'overview') window.scrollTo({ top: 0 })
+    else document.getElementById(activeSection)?.scrollIntoView()
+  }, [activeSection])
+
   async function login(event) {
     event.preventDefault()
     setBusy(true)
@@ -103,14 +109,18 @@ export default function DriverPortal() {
   const hos = data?.hos
   const navigation = [
     { id: 'overview', label: 'Overview', icon: Squares2X2Icon },
+    { id: 'receipts', label: 'Receipts', icon: ReceiptPercentIcon },
+    { id: 'profile', label: 'My profile', icon: UserCircleIcon },
+    { id: 'trips', label: 'My trips', icon: MapPinIcon },
+    { id: 'documents', label: 'My documents', icon: UserCircleIcon },
     { id: 'hours-of-service', label: 'Hours of service', icon: ClockIcon },
     { id: 'alerts', label: 'Alerts', icon: BellAlertIcon },
     { id: 'vehicle', label: 'My vehicle', icon: TruckIcon },
     { id: 'fuel', label: 'Fuel consumption', icon: ChartBarIcon },
     { id: 'service', label: 'Service & maintenance', icon: WrenchScrewdriverIcon },
-    { id: 'receipts', label: 'Receipts', icon: ReceiptPercentIcon },
   ]
   const fuelLevel = vehicle?.fuel_level_pct
+  const onReceipts = activeSection === 'receipts'
   const hasFuelLevel = typeof fuelLevel === 'number' && Number.isFinite(fuelLevel) && fuelLevel >= 0 && fuelLevel <= 100
   return (
     <div className="min-h-screen bg-[#f2f5f7] font-body text-[#293744] md:flex">
@@ -120,7 +130,7 @@ export default function DriverPortal() {
           <p className="mt-1 pl-8 text-[10px] font-medium uppercase tracking-[0.17em] text-[#8fa6b8]">Driver portal</p>
         </div>
         <div className="hidden px-5 pt-7 md:block"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#7890a3]">Your workspace</p><p className="mt-2 truncate text-sm font-medium text-[#dbe5ed]">{data?.driver.full_name || 'Driver dashboard'}</p></div>
-        <nav aria-label="Driver dashboard sections" className="flex gap-1 overflow-x-auto px-3 py-3 md:mt-5 md:flex-col md:overflow-visible md:px-3">
+        <nav aria-label="Driver dashboard sections" className="flex gap-1 overflow-x-auto px-3 py-3 md:mt-5 md:min-h-0 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-visible         md:px-3">
           {navigation.map(({ id, label, icon: Icon }) => (
             <a key={id} href={`#${id}`} onClick={() => setActiveSection(id)} aria-current={activeSection === id ? 'location' : undefined} className={`flex shrink-0 items-center gap-3 rounded px-3 py-2.5 text-[13px] font-medium transition-colors ${activeSection === id ? 'bg-[#d83c21] text-white' : 'text-[#aebfcd] hover:bg-[#2b4053] hover:text-white'}`}>
               <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />{label}
@@ -132,7 +142,7 @@ export default function DriverPortal() {
 
       <main id="overview" className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex min-h-[72px] flex-wrap items-center justify-between gap-3 border-b border-[#e1e6eb] bg-white px-5 py-3 sm:px-8">
-          <div><p className="text-sm font-semibold text-[#253544]">Overview</p><p className="mt-0.5 text-xs text-[#83919e]">Driver dashboard</p></div>
+          <div><p className="text-sm font-semibold text-[#253544]">{onReceipts ? 'Receipts' : 'Overview'}</p><p className="mt-0.5 text-xs text-[#83919e]">Driver dashboard</p></div>
           <div className="flex items-center gap-3 sm:gap-5">
             <button type="button" onClick={refresh} className="flex items-center gap-1.5 text-xs font-medium text-[#a93620] hover:text-[#772817]"><ArrowPathIcon className="h-4 w-4" /> Refresh</button>
             <span className="hidden h-6 w-px bg-[#e1e6eb] sm:block" />
@@ -143,13 +153,54 @@ export default function DriverPortal() {
 
         <div className="mx-auto max-w-[1300px] px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
-            <div><p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#7990a3]">Your day at a glance</p><h1 className="mt-1 font-head text-[26px] font-semibold text-[#243747]">Driver overview</h1><p className="mt-1 text-sm text-[#7b8b98]">{data ? `Welcome back, ${data.driver.full_name}. Here is your latest fleet information.` : 'Loading your dashboard...'}</p></div>
-            <span className="rounded border border-[#dce5eb] bg-white px-3 py-1.5 text-[11px] font-medium text-[#82919c]">Updates every 60 seconds</span>
+            <div><p className="text-[10px] font-semibold uppercase tracking-[0.17em] text-[#7990a3]">Your day at a glance</p>            <h1 className="mt-1 font-head text-[26px] font-semibold text-[#243747]">{onReceipts ? 'Receipts' : 'Driver overview'}</h1><p className="mt-1 text-sm text-[#7b8b98]">{onReceipts ? 'Scan a receipt or enter the details, then track its review status.' : data ? `Welcome back, ${data.driver.full_name}. Here is your latest fleet information.` : 'Loading your dashboard...'}</p></div>
+                        {!onReceipts && <span className="rounded border border-[#dce5eb] bg-white px-3 py-1.5 text-[11px] font-medium text-[#82919c]">Updates every 60 seconds</span>}
           </div>
           {error && <p role="alert" className="mb-5 rounded border border-[#eec9c7] bg-[#fff4f3] px-4 py-3 text-sm text-[#a94442]">{error}</p>}
-          {data && <>
+          {data && !onReceipts && <>
             {!vehicle && <p className="mb-6 rounded border border-[#f5d2c9] bg-[#fff3ef] px-4 py-3 text-sm text-[#8c3928]">No vehicle is assigned. Contact your fleet administrator to see vehicle information.</p>}
             <div className="grid gap-x-6 gap-y-7 lg:grid-cols-2">
+              <Card id="profile" title="My profile" subtitle="Your details" icon={UserCircleIcon} stamp="DRIVER PROFILE">
+                <Row label="Name" text={value(data.driver.full_name)} />
+                <Row label="Email" text={value(data.driver.email)} />
+                <Row label="Phone" text={value(data.driver.phone)} />
+                <Row label="License" text={value(data.driver.license_number)} />
+                <Row label="License class" text={value(data.driver.license_class)} />
+                <Row label="License expiry" text={value(data.driver.license_expiry)} />
+              </Card>
+              <Card id="trips" title="My trips" subtitle="Assigned trips and history" icon={MapPinIcon} stamp="FLEET ASSIGNMENTS">
+                {data.trips.length ? <div className="max-h-80 overflow-y-auto">{data.trips.map((trip) => (
+                  <div key={trip.id} className="border-b border-[#edf1f3] py-3 text-xs text-[#526675]">
+                    <p className="font-semibold">{trip.origin} → {trip.destination}</p>
+                    <Row label="Status" text={trip.status.replaceAll('_', ' ')} />
+                    <Row label="Scheduled departure" text={date(trip.scheduled_departure)} />
+                    <Row label="Cargo" text={value(trip.cargo_description)} />
+                    {trip.cargo_weight_tons != null && <Row label="Cargo weight" text={value(trip.cargo_weight_tons, ' tons')} />}
+                    {trip.actual_departure && <Row label="Actual departure" text={date(trip.actual_departure)} />}
+                    {trip.actual_arrival && <Row label="Actual arrival" text={date(trip.actual_arrival)} />}
+                    {trip.notes && <Row label="Instructions" text={trip.notes} />}
+                  </div>
+                ))}</div> : <Empty text="No trips have been assigned." />}
+              </Card>
+              <Card id="documents" title="My documents" subtitle="Your compliance documents" icon={UserCircleIcon} stamp="PRIVATE DOCUMENTS">
+                {data.documents.length ? <div className="max-h-80 overflow-y-auto">{data.documents.map((item) => (
+                  <div key={item.id} className="border-b border-[#edf1f3] py-3 text-xs text-[#526675]">
+                    <p className="font-semibold capitalize">{item.doc_type.replaceAll('_', ' ')}</p>
+                    <p className="mt-1 break-all">{item.original_filename}</p>
+                    <p className="mt-1">Expires: {item.expiry_date || 'Not specified'}</p>
+                    <p className="mt-1">Verification: {item.verification_status === 'pending' ? 'Awaiting verification' : item.verification_status}</p>
+                    {item.review_note && <p className="mt-1">Review note: {item.review_note}</p>}
+                    <button type="button" className="mt-2 font-semibold text-[#a93620] hover:underline" onClick={async () => {
+                      try { await downloadDocument(`/driver-portal/documents/${item.id}/file`, token, item.original_filename) }
+                      catch (err) {
+                        if (err.status === 401) { signOut(); setError('Your driver session has expired. Please sign in again.') }
+                        else setError(err.message)
+                      }
+                    }}>Download</button>
+                  </div>
+                ))}</div> : <Empty text="No documents have been uploaded." />}
+                <DriverDocumentUpload token={token} onUploaded={refresh} />
+              </Card>
               <Card id="hours-of-service" title="Hours of service" subtitle="Driver status" icon={ClockIcon} stamp={`Last synced: ${date(hos?.updated_at)}`}>
                 <div className="grid gap-5 sm:grid-cols-[145px_minmax(0,1fr)] sm:items-center">
                   <SummaryCircle icon={ClockIcon} main={hos ? hours(hos.drive_remaining_ms) : '—'} label="Drive remaining" />
@@ -191,16 +242,21 @@ export default function DriverPortal() {
               <Card id="service" title="Upcoming service" subtitle="Maintenance schedule" icon={WrenchScrewdriverIcon} stamp="ACTIVE SCHEDULES">
                 {data.schedules.length ? <div className="max-h-56 overflow-y-auto">{data.schedules.map((item) => <Notice key={item.id} title={item.service_type} detail={`Due: ${date(item.next_due_date)} · ${value(item.next_due_km, ' km')}`} />)}</div> : <Empty text="No scheduled services available." />}
               </Card>
-              <Card id="receipts" title="Receipts" subtitle="Scan or enter details" icon={ReceiptPercentIcon}>
-                <DriverReceiptForm token={token} />
-              </Card>
 
               <Card id="service-history" title="Recent service" subtitle="Maintenance history" icon={Cog6ToothIcon} stamp="LATEST RECORDS">
                 {data.services.length ? <div className="max-h-56 overflow-y-auto">{data.services.map((item) => <Notice key={item.id} title={item.service_type} detail={`${date(item.service_date)} · ${item.vendor || 'Vendor unavailable'}${item.notes ? ` · ${item.notes}` : ''}`} />)}</div> : <Empty text="No service history available." />}
               </Card>
             </div>
           </>}
+          {onReceipts && (
+            <div className="max-w-3xl">
+              <Card id="receipts" title="Receipts" subtitle="Scan or enter details" icon={ReceiptPercentIcon}>
+                <DriverReceiptForm token={token} />
+              </Card>
+            </div>
+          )}
         </div>
+
       </main>
     </div>
   )

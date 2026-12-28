@@ -1,5 +1,9 @@
 from app.models.user import User
 from app.models.company import Company
+from app.models.compliance_access import Depot, ComplianceRoleAssignment, UserDepot, DriverDepot, VehicleDepot
+from app.models.compliance_document import (
+    ComplianceRequirement, ComplianceTemplate, ComplianceTemplateItem, VehicleDocument, DriverDocumentReview,
+)
 from app.models.truck import Truck
 from app.models.driver import Driver
 from app.models.driver_access import DriverAccess

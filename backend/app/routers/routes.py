@@ -9,6 +9,7 @@ from app.models.truck import Truck
 from app.models.user import User
 from app.schemas.route import RouteCreate, RouteRead, RouteUpdate
 from app.services.route_hazards import assess_route_hazards
+from app.services.compliance_access import require_compliance_write
 
 router = APIRouter(prefix="/routes", tags=["routes"])
 
@@ -58,6 +59,7 @@ def create_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     validate_assignments(payload.truck_id, payload.driver_id, db, current_user)
     hazard = assess_route_hazards(payload.origin, payload.destination)
     route = FleetRoute(
@@ -91,6 +93,7 @@ def update_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     route = get_owned_route(route_id, db, current_user)
     update_data = payload.model_dump(exclude_unset=True)
     truck_id = update_data.get("truck_id", route.truck_id)
@@ -134,6 +137,7 @@ def delete_route(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    require_compliance_write(db, current_user)
     route = get_owned_route(route_id, db, current_user)
     db.delete(route)
     db.commit()

@@ -126,9 +126,9 @@ const SITE_COPY = {
 }
 
 const RAIL_COPY = {
-  en: ['Fleet View', 'Fleet Manager', 'Drivers', 'Vehicles', 'Hours of Service', 'Vehicle Health', 'Safety', 'IFTA Mileage', 'Alerts', 'History', 'ELD Integrations', 'Cameras', 'Routes'],
-  fr: ['Vue flotte', 'Gestion de flotte', 'Conducteurs', 'Vehicules', 'Heures de service', 'Etat des vehicules', 'Securite', 'Kilometrage IFTA', 'Alertes', 'Historique', 'Integrations ELD', 'Cameras', 'Itineraires'],
-  es: ['Vista de flota', 'Gestion de flota', 'Conductores', 'Vehiculos', 'Horas de servicio', 'Estado de vehiculos', 'Seguridad', 'Millaje IFTA', 'Alertas', 'Historial', 'Integraciones ELD', 'Camaras', 'Rutas'],
+  en: ['Fleet View', 'Fleet Manager', 'Drivers', 'Vehicles', 'Fleet Compliance', 'Hours of Service', 'Vehicle Health', 'Safety', 'IFTA Mileage', 'Alerts', 'History', 'ELD Integrations', 'Cameras', 'Routes', 'Organisation Overview'],
+  fr: ['Vue flotte', 'Gestion de flotte', 'Conducteurs', 'Vehicules', 'Conformite flotte', 'Heures de service', 'Etat des vehicules', 'Securite', 'Kilometrage IFTA', 'Alertes', 'Historique', 'Integrations ELD', 'Cameras', 'Itineraires', 'Vue organisation'],
+  es: ['Vista de flota', 'Gestion de flota', 'Conductores', 'Vehiculos', 'Cumplimiento de flota', 'Horas de servicio', 'Estado de vehiculos', 'Seguridad', 'Millaje IFTA', 'Alertas', 'Historial', 'Integraciones ELD', 'Camaras', 'Rutas', 'Resumen de organizacion'],
 }
 
 const STANDARD_RAIL_ITEMS = [
@@ -136,6 +136,7 @@ const STANDARD_RAIL_ITEMS = [
   { key: 'fleet-manager', title: 'Fleet Manager', to: '/fleet-manager' },
   { key: 'drivers', title: 'Drivers', to: '/drivers' },
   { key: 'vehicles', title: 'Vehicles', to: '/vehicles' },
+  { key: 'compliance', title: 'Fleet Compliance', to: '/compliance' },
   { key: 'hos', title: 'Hours of Service', to: '/hos' },
   { key: 'diagnostics', title: 'Vehicle Health', to: '/diagnostics' },
   { key: 'safety', title: 'Safety', to: '/safety' },
@@ -145,6 +146,7 @@ const STANDARD_RAIL_ITEMS = [
   { key: 'integrations', title: 'ELD Integrations', to: '/integrations' },
   { key: 'cameras', title: 'Cameras', to: '/cameras' },
   { key: 'routes', title: 'Routes', to: '/routes' },
+  { key: 'organisation', title: 'Organisation Overview', to: '/organisation' },
 ]
 
 export function getSiteCopy(language) {
@@ -157,7 +159,7 @@ export function getRailItems(language) {
 }
 
 export function getRailSections(language) {
-  const primaryKeys = new Set(['fleet-view', 'fleet-manager', 'drivers', 'vehicles', 'routes'])
+  const primaryKeys = new Set(['fleet-view', 'fleet-manager', 'drivers', 'vehicles', 'compliance', 'routes', 'organisation'])
   const items = getRailItems(language).filter((item) => item.key !== 'cameras')
   return {
     primary: items.filter((item) => primaryKeys.has(item.key)),
@@ -165,7 +167,7 @@ export function getRailSections(language) {
   }
 }
 
-export const PUBLIC_PATHS = ['/', '/fleet', '/contact', '/login', '/signup', '/driver-login', '/driver-dashboard']
+export const PUBLIC_PATHS = ['/', '/fleet', '/contact', '/login', '/signup', '/signup/create', '/driver-login', '/driver-dashboard']
 
 export const PLANNER_DEMO_VEHICLES = [
   { id: 'ATD-101', make: 'Volvo', model: 'VNL 860', driver: 'Jordan Lee', route: 'Newark to Boston', status: 'On route', speed: 61, fuel: 78, lat: 40.71, lng: -74.01, phase: 0.4 },
@@ -225,7 +227,7 @@ export async function apiRequest(path, { method = 'GET', token, body } = {}) {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: buildHeaders(token, body !== undefined && !isFormData),
-    body: isFormData ? body : JSON.stringify(body),
+    body: body !== undefined ? (isFormData ? body : JSON.stringify(body)) : undefined,
   })
   if (res.status === 204) return null
   const payload = await res.json().catch(() => null)
@@ -235,6 +237,22 @@ export async function apiRequest(path, { method = 'GET', token, body } = {}) {
     throw error
   }
   return payload
+}
+
+export async function downloadDocument(path, token, filename) {
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers: buildHeaders(token, false) })
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null)
+    const error = new Error(typeof payload?.detail === 'string' ? payload.detail : `Download failed ${res.status}`)
+    error.status = res.status
+    throw error
+  }
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function buildTruckLocation(truck, index, tick) {

@@ -43,25 +43,25 @@ class Truck(Base):
     ifta_records = relationship("IFTARecord", back_populates="truck")
 
     @property
-    def height_m(self) -> float | None:
+    def height_m(self):
         return None if self.height_inches is None else self.height_inches * 0.0254
 
     @height_m.setter
-    def height_m(self, value: float | None) -> None:
+    def height_m(self, value):
         self.height_inches = None if value is None else value / 0.0254
 
     @property
-    def length_m(self) -> float | None:
+    def length_m(self):
         return None if self.length_inches is None else self.length_inches * 0.0254
 
     @length_m.setter
-    def length_m(self, value: float | None) -> None:
+    def length_m(self, value):
         self.length_inches = None if value is None else value / 0.0254
 
     @property
-    def mileage_km(self) -> float:
-        return self.mileage_miles or 0.0
+    def mileage_km(self):
+        return None if self.mileage_miles is None else self.mileage_miles * 1.609344
 
     @mileage_km.setter
-    def mileage_km(self, value: float | None) -> None:
-        self.mileage_miles = value
+    def mileage_km(self, value):
+        self.mileage_miles = None if value is None else value / 1.609344

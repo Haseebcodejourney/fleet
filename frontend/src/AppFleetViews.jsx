@@ -12,6 +12,7 @@ import { AtondaWordmark } from './atondaBrand'
 import { GOOGLE_MAPS_EMBED_API_KEY, NEW_JERSEY_CENTER, NEW_JERSEY_DEFAULT_ZOOM, USA_CENTER, USA_DEFAULT_ZOOM, createUsStatesLayer, RESOURCE_CONFIG, PLANNER_DEMO_VEHICLES, FLEET_VIEW_DEMO_SEEDS, ROUTE_SUGGESTIONS, FLEET_VIEW_DEMO_DRIVERS, isRailRouteActive, apiRequest, buildTruckLocation, distanceInKm, metersToFeet, getRailItems, getRailSections } from './appShared'
 import { LogoIcon, PlannerPanelIcon, PlannerThemeIcon, RailItemIcon } from './AppIcons'
 import { FleetPortalRail, WeatherConditionIcon } from './AppShellComponents'
+import DriverActivity from './DriverActivity'
 import { useAppTheme } from './useAppTheme'
 import { dutyMeta, buildEldInsights, useEldData } from './appEldShared'
 import FleetOverview from './FleetOverview'
@@ -906,6 +907,8 @@ export function Portal({
           <p className="mt-1 text-sm text-muted">Monitor a vehicle, its location, and its operational details.</p>
           {useDemoFleetView && <p className="mt-4 rounded border border-accent/25 bg-accent/5 px-4 py-3 text-sm text-body">Sample fleet shown because no tracked vehicles are available.</p>}
         </div>
+
+      <section className="order-1 min-w-0" aria-label="Driver activity feed"><DriverActivity token={token} /></section>
 
       <section className="order-1 min-w-0" aria-label="Fleet map">
         <div className="mb-3 flex items-center gap-2"><h2 className="font-head text-sm font-semibold text-ink">Fleet map</h2><span className="text-muted">·</span><span className="text-xs text-accent">{useDemoFleetView ? 'Sample location' : 'Selected vehicle'}</span></div>
