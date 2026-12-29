@@ -1,6 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap');
+/* Fonts loaded via <link> in index.html (parallel, preconnected) */
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
+/* Leaflet CSS moved to AppFleetViews (portal chunk) */
 
 .auth-page {
   --font-head: Arial, Helvetica, sans-serif;
@@ -303,6 +303,16 @@
   color: #263d39;
   text-align: center;
   cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+.industry-option:not(.is-unavailable):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(38, 61, 57, 0.1);
+}
+
+.industry-option:not(.is-unavailable):active {
+  transform: translateY(0) scale(0.99);
 }
 
 .industry-option input {
@@ -382,6 +392,11 @@
   color: #89928e;
 }
 
+.auth-card-body input:not([type="checkbox"]):not([type="radio"]):hover,
+.auth-card-body select:hover {
+  border-color: #aeb8b4;
+}
+
 .auth-card-body input:focus,
 .auth-card-body select:focus {
   border-color: #e24a2d;
@@ -397,6 +412,8 @@
 }
 
 .auth-password button {
+  border-radius: 5px;
+  transition: color 0.18s ease, background-color 0.18s ease;
   position: absolute;
   top: 0;
   right: 0;
@@ -405,6 +422,15 @@
   display: grid;
   place-items: center;
   color: #5c686b;
+}
+
+.auth-password button:hover {
+  color: #b8321b;
+  background: rgba(184, 50, 27, 0.07);
+}
+
+.auth-password button:active {
+  transform: scale(0.92);
 }
 
 .auth-password button:focus-visible {
@@ -430,6 +456,7 @@
   font-family: var(--font-head);
   font-size: 16px;
   font-weight: 600;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
 }
 
 .auth-primary {
@@ -439,6 +466,8 @@
 
 .auth-primary:hover:not(:disabled) {
   background: #c93c23;
+  box-shadow: 0 8px 20px rgba(201, 60, 35, 0.28);
+  transform: translateY(-1px);
 }
 
 .auth-secondary {
@@ -449,6 +478,19 @@
 
 .auth-secondary:hover:not(:disabled) {
   background: #f8f8f5;
+  border-color: #aeb8b4;
+  transform: translateY(-1px);
+}
+
+.auth-primary:active:not(:disabled),
+.auth-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.auth-primary:focus-visible,
+.auth-secondary:focus-visible {
+  outline: 2px solid #e24a2d;
+  outline-offset: 2px;
 }
 
 .auth-primary:disabled,
@@ -501,6 +543,8 @@
     background: #fff;
   }
   .auth-intelligence-mobile summary {
+    border-radius: 8px;
+    transition: background-color 0.18s ease, color 0.18s ease;
     padding: 12px 16px;
     color: #17262b;
     font-size: 14px;
@@ -832,6 +876,9 @@ html.theme-light .fleet-manager-summary-card {
 
   html {
     scroll-behavior: smooth;
+    /* Anchor jumps land below the fixed glass header. Mobile bar is
+       shorter (64px + 16px offset, 56px scrolled) than desktop (68px). */
+    scroll-padding-top: calc(92px + env(safe-area-inset-top, 0px));
     font-size: 16px;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -841,6 +888,12 @@ html.theme-light .fleet-manager-summary-card {
     display: none;
     width: 0;
     height: 0;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: calc(104px + env(safe-area-inset-top, 0px));
+    }
   }
 
   body {
@@ -874,29 +927,7 @@ html.theme-light .fleet-manager-summary-card {
 
   .fleet-manager-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
-  }
-
-  .fleet-manager-scroll::-webkit-scrollbar {
-    display: block;
-    width: 8px;
-    height: 8px;
-  }
-
-  .fleet-manager-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .fleet-manager-scroll::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background: rgba(100, 116, 139, 0.45);
-    background-clip: padding-box;
-  }
-
-  .fleet-manager-scroll::-webkit-scrollbar-thumb:hover {
-    background: rgba(100, 116, 139, 0.7);
-    background-clip: padding-box;
+    scrollbar-color: var(--fleet-scroll-thumb, rgba(100, 116, 139, 0.45)) transparent;
   }
 
   a {
@@ -914,6 +945,94 @@ html.theme-light .fleet-manager-summary-card {
   select,
   textarea {
     font: inherit;
+  }
+
+  /* ---- Interactive affordances (round 29) ----
+     Tailwind v4 dropped the default cursor:pointer on buttons, so every
+     clickable element gets it back here, plus a gentle colour transition
+     and a keyboard focus ring. Utilities layer still wins, so elements
+     with their own hover:/focus-visible:/transition classes are untouched. */
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary,
+  label[for],
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]),
+  label:has(> input[type="file"]),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="color"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]),
+  [role="option"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="number"],
+  textarea {
+    cursor: text;
+  }
+
+  input[type="range"]:active:not(:disabled) {
+    cursor: grabbing;
+  }
+
+  /* Smooth colour/shadow feedback on anything interactive that does not
+     already declare its own transition utility. */
+  :is(button, a[href], select, summary, [role="button"], [role="tab"]) {
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease,
+      box-shadow 0.18s ease,
+      filter 0.18s ease;
+  }
+
+  /* Fallback hover for clickables with no hover: utility of their own:
+     subtle wash (only paints where no bg utility wins) + slight brighten.
+     Backdrops and CSS-class hovers (rail/header/platform/chat) opt out. */
+  :is(button, a[href], summary, [role="button"]):not(:disabled):not([aria-disabled="true"]):not([class*="hover:"]):not([class*="cursor-default"]):not([class*="backdrop"]):not(.rail-item):not(.rail-footer-btn):not(.rail-logo-mark):not(.auth-primary):not(.auth-secondary):not([class*="hdr-"]):not([class*="plat-"]):not([class*="chat-"]):hover {
+    background-color: rgba(128, 140, 140, 0.1);
+    filter: brightness(1.07);
+  }
+
+  a[href]:not([class*="hover:"]):not([class*="hdr-"]):not([class*="group"]):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  select:not(:disabled):hover {
+    filter: brightness(1.06);
+  }
+
+  /* Keyboard focus ring wherever a component did not define its own
+     (focus-visible:outline-none / ring utilities override this). */
+  :is(button, a[href], select, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-accent, #ff4b2b);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -968,13 +1087,13 @@ html:not(.theme-light) img.osm-dark-tiles {
 }
 
 html .fleet-workspace .fleet-portal-rail {
-  background-color: #090a0b;
+  background-color: #052424;
 }
 
 .fleet-workspace .fleet-portal-rail nav button[aria-current="page"] {
-  background: #241511;
-  color: #ff4b2b;
-  box-shadow: inset 2px 0 #ff4b2b;
+  background: rgba(255, 75, 43, 0.16);
+  color: #ff8a6b;
+  box-shadow: inset 3px 0 #ff4b2b, inset 0 0 0 1px rgba(255, 75, 43, 0.25);
 }
 
 .fleet-workspace :is(button, a)[class~="bg-accent"] {
@@ -994,9 +1113,9 @@ html .fleet-workspace .fleet-portal-rail {
 @media (max-width: 767px) {
   .fleet-portal-rail nav button[aria-current="page"],
   .fleet-workspace .fleet-portal-rail nav button[aria-current="page"] {
-    background: #303234;
-    color: #fff;
-    box-shadow: inset 3px 0 #ff4b2b;
+    background: rgba(255, 75, 43, 0.18);
+    color: #ffb59f;
+    box-shadow: inset 3px 0 #ff4b2b, inset 0 0 0 1px rgba(255, 75, 43, 0.3);
   }
 
   .fleet-workspace .grid:has(> .fleet-portal-rail) {
@@ -1018,10 +1137,314 @@ html .fleet-workspace .fleet-portal-rail {
   }
 }
 
+.fleet-overview-map .leaflet-control-zoom {
+  margin: 12px !important;
+  overflow: hidden;
+  border: 1px solid rgba(5, 36, 36, 0.14) !important;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(5, 36, 36, 0.16);
+}
+
 .fleet-overview-map .leaflet-control-zoom a {
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #052424 !important;
+  border-color: rgba(5, 36, 36, 0.1) !important;
+  font-size: 17px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+.fleet-overview-map .leaflet-control-zoom a:hover {
   background: #fff !important;
-  color: #4b5563 !important;
-  border-color: #d1d5db !important;
+  color: #ff4b2b !important;
+}
+
+.fleet-overview-map .leaflet-control-attribution {
+  margin: 0 8px 8px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82) !important;
+  color: #64748b !important;
+  font-size: 10px;
+  backdrop-filter: blur(6px);
+}
+
+.fleet-overview-map .leaflet-control-attribution a {
+  color: #0e7c6b !important;
+}
+
+/* Leaflet: grab the map, pointer on everything clickable inside it. */
+.leaflet-container {
+  cursor: grab;
+}
+.leaflet-container.leaflet-dragging,
+.leaflet-dragging .leaflet-container {
+  cursor: grabbing;
+}
+.leaflet-interactive,
+.leaflet-marker-icon,
+.leaflet-control-zoom a,
+.leaflet-control-layers-toggle,
+.leaflet-popup-close-button {
+  cursor: pointer;
+}
+.leaflet-control-zoom a {
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.leaflet-control-zoom a:hover {
+  background-color: #1c2a30 !important;
+  color: #ff8a6b !important;
+}
+.leaflet-control-zoom a:active {
+  filter: brightness(1.25);
+}
+.leaflet-control-attribution a {
+  transition: color 0.18s ease;
+}
+.leaflet-control-attribution a:hover {
+  color: #ff8a6b !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fleet-overview-map .leaflet-control-attribution a:hover {
+  color: #ff4b2b !important;
+}
+.leaflet-popup-close-button {
+  border-radius: 6px;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+.leaflet-popup-close-button:hover {
+  background: rgba(255, 75, 43, 0.14);
+  color: #ff4b2b !important;
+  transform: scale(1.12);
+}
+.leaflet-popup-content a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Range sliders anywhere: thumb grows on hover, grabs while dragging.
+   (.roi-slider keeps its own sized thumb; this only adds feedback.) */
+input[type="range"]::-webkit-slider-thumb {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+input[type="range"]:active:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+input[type="range"]::-moz-range-thumb {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="range"]:hover:not(:disabled)::-moz-range-thumb {
+  transform: scale(1.15);
+}
+input[type="range"]:active:not(:disabled)::-moz-range-thumb {
+  transform: scale(1.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type="range"]::-webkit-slider-thumb,
+  input[type="range"]::-moz-range-thumb,
+  .leaflet-popup-close-button {
+    transition: none;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb,
+  input[type="range"]:hover::-moz-range-thumb,
+  .leaflet-popup-close-button:hover {
+    transform: none;
+  }
+}
+
+/* ---- Portal scrollbars (vehicle list, rail nav, app scroll areas) ----
+   Thin gradient thumb, transparent track, subtle until hover/focus.
+   Unlayered on purpose: wins over the base-layer `* { scrollbar: none }`. */
+html {
+  --fleet-scroll-thumb: rgba(88, 189, 120, 0.38);
+  --fleet-scroll-thumb-strong: rgba(88, 189, 120, 0.72);
+  --fleet-scroll-grad-a: rgba(14, 124, 107, 0.55);
+  --fleet-scroll-grad-b: rgba(16, 185, 129, 0.55);
+  --fleet-scroll-grad-a-strong: rgba(14, 124, 107, 0.9);
+  --fleet-scroll-grad-b-strong: rgba(16, 185, 129, 0.9);
+}
+html.theme-light {
+  --fleet-scroll-thumb: rgba(5, 36, 36, 0.3);
+  --fleet-scroll-thumb-strong: rgba(14, 124, 107, 0.62);
+  --fleet-scroll-grad-a: rgba(5, 36, 36, 0.34);
+  --fleet-scroll-grad-b: rgba(14, 124, 107, 0.42);
+  --fleet-scroll-grad-a-strong: rgba(5, 36, 36, 0.62);
+  --fleet-scroll-grad-b-strong: rgba(14, 124, 107, 0.78);
+}
+/* Rail stays dark green in both themes: brighter thumb there. */
+.fleet-portal-rail {
+  --fleet-scroll-thumb: rgba(255, 255, 255, 0.28);
+  --fleet-scroll-thumb-strong: rgba(255, 255, 255, 0.55);
+  --fleet-scroll-grad-a: rgba(255, 255, 255, 0.3);
+  --fleet-scroll-grad-b: rgba(88, 189, 120, 0.45);
+  --fleet-scroll-grad-a-strong: rgba(255, 255, 255, 0.55);
+  --fleet-scroll-grad-b-strong: rgba(88, 189, 120, 0.8);
+}
+
+.fleet-manager-scroll,
+.fleet-overview-shell .overflow-y-auto,
+.fleet-overview-shell .overflow-auto {
+  scrollbar-width: thin;
+  scrollbar-color: var(--fleet-scroll-thumb) transparent;
+  scrollbar-gutter: stable;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+.fleet-manager-scroll:hover,
+.fleet-manager-scroll:focus-within,
+.fleet-overview-shell .overflow-y-auto:hover,
+.fleet-overview-shell .overflow-auto:hover {
+  scrollbar-color: var(--fleet-scroll-thumb-strong) transparent;
+}
+.fleet-manager-scroll::-webkit-scrollbar,
+.fleet-overview-shell .overflow-y-auto::-webkit-scrollbar,
+.fleet-overview-shell .overflow-auto::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.fleet-manager-scroll::-webkit-scrollbar-track,
+.fleet-overview-shell .overflow-y-auto::-webkit-scrollbar-track,
+.fleet-overview-shell .overflow-auto::-webkit-scrollbar-track {
+  margin-block: 10px;
+  background: transparent;
+}
+.fleet-manager-scroll::-webkit-scrollbar-thumb,
+.fleet-overview-shell .overflow-y-auto::-webkit-scrollbar-thumb,
+.fleet-overview-shell .overflow-auto::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--fleet-scroll-grad-a), var(--fleet-scroll-grad-b)) padding-box;
+  transition: border-width 0.2s ease;
+}
+.fleet-manager-scroll:hover::-webkit-scrollbar-thumb,
+.fleet-manager-scroll:focus-within::-webkit-scrollbar-thumb,
+.fleet-overview-shell .overflow-y-auto:hover::-webkit-scrollbar-thumb,
+.fleet-overview-shell .overflow-auto:hover::-webkit-scrollbar-thumb {
+  border-width: 2px;
+  background: linear-gradient(180deg, var(--fleet-scroll-grad-a-strong), var(--fleet-scroll-grad-b-strong)) padding-box;
+}
+.fleet-manager-scroll::-webkit-scrollbar-thumb:active,
+.fleet-overview-shell .overflow-y-auto::-webkit-scrollbar-thumb:active,
+.fleet-overview-shell .overflow-auto::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background: linear-gradient(180deg, #ff4b2b, #0e7c6b) padding-box;
+}
+.fleet-manager-scroll::-webkit-scrollbar-corner,
+.fleet-overview-shell .overflow-y-auto::-webkit-scrollbar-corner {
+  background: transparent;
+}
+@media (pointer: coarse) {
+  .fleet-manager-scroll::-webkit-scrollbar,
+  .fleet-overview-shell .overflow-y-auto::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .fleet-manager-scroll::-webkit-scrollbar-thumb,
+  .fleet-overview-shell .overflow-y-auto::-webkit-scrollbar-thumb {
+    border-width: 1px;
+  }
+}
+
+/* ---- Vehicle cards: premium surface, status accent, smooth motion ---- */
+@keyframes fleet-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fleet-status-ping {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  80%, 100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes fleet-list-progress {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(320%); }
+}
+
+.fleet-vehicle-card {
+  --card-accent: #0e7c6b;
+  padding: 0.875rem 1rem;
+  background: linear-gradient(135deg, var(--color-card), color-mix(in srgb, var(--color-card) 93%, var(--card-accent) 7%));
+  /* backwards (not both): hover/press transforms must win after entrance */
+  animation: fleet-card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.fleet-vehicle-card[data-status="stopped"] { --card-accent: #d97706; }
+.fleet-vehicle-card[data-status="unknown"] { --card-accent: #64748b; }
+.fleet-vehicle-card[data-selected="true"] {
+  --card-accent: #ff4b2b;
+  background: linear-gradient(135deg, var(--color-card), color-mix(in srgb, var(--color-card) 90%, #ff4b2b 10%));
+}
+/* Left status accent bar: grows on hover, full when selected. */
+.fleet-vehicle-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--card-accent), color-mix(in srgb, var(--card-accent) 35%, transparent));
+  transform: scaleY(0.55);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s ease;
+}
+.fleet-vehicle-card:hover::before { transform: scaleY(0.88); }
+.fleet-vehicle-card[data-selected="true"]::before {
+  width: 4px;
+  transform: scaleY(1);
+  box-shadow: 0 0 10px rgba(255, 75, 43, 0.55);
+}
+/* Sheen sweep on hover. */
+.fleet-vehicle-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, color-mix(in srgb, #ffffff 16%, transparent) 50%, transparent 58%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.fleet-vehicle-card:hover::after { transform: translateX(120%); }
+
+.fleet-vehicle-avatar {
+  width: 3rem;
+  height: 3rem;
+}
+.fleet-status-ping {
+  animation: fleet-status-ping 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.fleet-speed-bar {
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fleet-speed-flash {
+  color: #ff4b2b;
+  transform: scale(1.07);
+}
+.fleet-list-progress {
+  animation: fleet-list-progress 0.9s ease-in-out infinite;
+}
+
+/* Compact density on short viewports. */
+@media (max-height: 700px) {
+  .fleet-vehicle-card { padding: 0.65rem 0.85rem; }
+  .fleet-vehicle-avatar { width: 2.625rem; height: 2.625rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet-vehicle-card,
+  .fleet-status-ping,
+  .fleet-list-progress { animation: none; }
+  .fleet-vehicle-card::before,
+  .fleet-vehicle-card::after,
+  .fleet-speed-bar { transition: none; }
+  .fleet-vehicle-card:hover::after { transform: translateX(-120%); }
+  .fleet-manager-scroll,
+  .fleet-overview-shell .overflow-y-auto { scroll-behavior: auto; }
 }
 
 .fleet-vehicle-marker,
@@ -1031,6 +1454,7 @@ html .fleet-workspace .fleet-portal-rail {
 }
 
 .fleet-vehicle-pin {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.18s ease;
   position: relative;
   display: grid;
   width: 28px;
@@ -1040,7 +1464,7 @@ html .fleet-workspace .fleet-portal-rail {
   border-radius: 50%;
   background: #ff4b2b;
   color: #fff;
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 4px 12px rgba(255, 75, 43, 0.45), 0 1px 3px rgba(0,0,0,0.3);
 }
 
 .fleet-vehicle-pin::after {
@@ -1060,22 +1484,41 @@ html .fleet-workspace .fleet-portal-rail {
   height: 17px;
 }
 
+.fleet-vehicle-marker:hover .fleet-vehicle-pin {
+  transform: scale(1.14);
+  background: #ff6a4d;
+  box-shadow: 0 0 0 4px rgba(255, 75, 43, 0.25), 0 8px 18px rgba(255, 75, 43, 0.5);
+  z-index: 1;
+}
+.fleet-vehicle-marker:active .fleet-vehicle-pin {
+  transform: scale(1.05);
+}
+
 .fleet-vehicle-marker-selected .fleet-vehicle-pin {
   box-shadow: 0 0 0 3px #ff4b2b55, 0 1px 4px #0005;
 }
 
 .fleet-marker-cluster span {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
   display: grid;
   width: 36px;
   height: 36px;
   place-items: center;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #282b2e;
+  background: linear-gradient(145deg, #06302c, #021212);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
-  box-shadow: 0 1px 4px #0005;
+  box-shadow: 0 6px 16px rgba(3, 26, 26, 0.4);
+}
+
+.fleet-marker-cluster:hover span {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(14, 124, 107, 0.3), 0 10px 22px rgba(3, 26, 26, 0.45);
+}
+.fleet-marker-cluster:active span {
+  transform: scale(1.04);
 }
 
 .leaflet-tooltip.us-state-label {
@@ -1132,6 +1575,15 @@ html .fleet-workspace .fleet-portal-rail {
   transform-origin: 3px 50%;
 }
 
+.planner-vehicle-marker-wrap:hover .planner-vehicle-marker {
+  transform: scale(1.15);
+  background: #0a8a64;
+  box-shadow: 0 0 0 5px rgba(11, 151, 105, 0.28), 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+.planner-vehicle-marker-wrap:active .planner-vehicle-marker {
+  transform: scale(1.06);
+}
+
 .planner-vehicle-marker.selected {
   border-color: #fff6a6;
   background: #c79012;
@@ -1153,6 +1605,19 @@ html .fleet-workspace .fleet-portal-rail {
   height: 7px;
   border-radius: 2px;
   background: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet-vehicle-pin,
+  .fleet-marker-cluster span,
+  .planner-vehicle-marker {
+    transition: none;
+  }
+  .fleet-vehicle-marker:hover .fleet-vehicle-pin,
+  .fleet-marker-cluster:hover span,
+  .planner-vehicle-marker-wrap:hover .planner-vehicle-marker {
+    transform: none;
+  }
 }
 
 .truck3d-mount {
@@ -1269,3 +1734,1419 @@ html .fleet-workspace .fleet-portal-rail {
   bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
   right: max(1.5rem, env(safe-area-inset-right, 0px));
 }
+
+/* ------------------------------------------------------------------ */
+/* Portal sidebar (FleetPortalRail) — motion, active + hover states    */
+/* Collapse/expand: 340ms spring-like ease; labels fade+shrink first,  */
+/* icons stay put and centre as the rail narrows.                      */
+/* ------------------------------------------------------------------ */
+.fleet-portal-rail {
+  --rail-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rail-duration: 340ms;
+  transition:
+    width var(--rail-duration) var(--rail-ease),
+    transform var(--rail-duration) var(--rail-ease),
+    visibility 0s linear 0s;
+  will-change: width;
+}
+/* Closed mobile drawer: delay visibility flip until slide-out finishes. */
+@media (max-width: 767px) {
+  .fleet-portal-rail.max-md\:-translate-x-full {
+    transition:
+      width var(--rail-duration) var(--rail-ease),
+      transform var(--rail-duration) var(--rail-ease),
+      visibility 0s linear var(--rail-duration);
+  }
+}
+/* No motion until the persisted collapsed state has been restored. */
+.fleet-portal-rail[data-ready="false"],
+.fleet-portal-rail[data-ready="false"] *,
+.fleet-portal-rail[data-ready="false"] *::before,
+.fleet-portal-rail[data-ready="false"] *::after {
+  transition: none !important;
+}
+
+/* Labels that fade/shrink away when the rail collapses (desktop only;
+   the mobile drawer always shows full labels). */
+.rail-collapse-label {
+  max-width: 11rem;
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    max-width var(--rail-duration) var(--rail-ease) 60ms,
+    opacity 200ms ease 90ms,
+    transform 260ms var(--rail-ease) 60ms;
+}
+.rail-user-text {
+  max-width: 11rem;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-width var(--rail-duration) var(--rail-ease) 60ms,
+    opacity 200ms ease 90ms,
+    transform 260ms var(--rail-ease) 60ms;
+}
+.rail-header,
+.rail-footer,
+.rail-user-card {
+  transition:
+    padding var(--rail-duration) var(--rail-ease),
+    background-color 200ms ease;
+}
+.rail-wordmark {
+  max-width: 12rem;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    max-width var(--rail-duration) var(--rail-ease) 40ms,
+    opacity 180ms ease 60ms,
+    transform 260ms var(--rail-ease) 40ms,
+    visibility 0s linear 0s;
+}
+.rail-logo-mark {
+  width: 0;
+  height: 2.25rem;
+  opacity: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition:
+    width var(--rail-duration) var(--rail-ease),
+    opacity 180ms ease,
+    visibility 0s linear var(--rail-duration);
+}
+
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-collapse-label,
+  .fleet-portal-rail[data-collapsed="true"] .rail-user-text {
+    max-width: 0;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition:
+      max-width var(--rail-duration) var(--rail-ease),
+      opacity 130ms ease,
+      transform 200ms var(--rail-ease);
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-wordmark {
+    max-width: 0;
+    opacity: 0;
+    transform: translateX(-6px);
+    visibility: hidden;
+    transition:
+      max-width var(--rail-duration) var(--rail-ease),
+      opacity 130ms ease,
+      transform 200ms var(--rail-ease),
+      visibility 0s linear var(--rail-duration);
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-logo-mark {
+    width: 2.25rem;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      width var(--rail-duration) var(--rail-ease),
+      opacity 200ms ease 120ms,
+      visibility 0s linear 0s;
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-header {
+    padding-left: 1.125rem;
+    padding-right: 1.125rem;
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-footer {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-user-card {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+    gap: 0;
+  }
+}
+
+/* Section labels collapse to a centred divider line. */
+.rail-section-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-height: 1.75rem;
+  padding: 0.25rem 0.5rem 0.375rem;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  transition:
+    max-height var(--rail-duration) var(--rail-ease),
+    padding var(--rail-duration) var(--rail-ease);
+}
+.rail-section-label + .rail-section-label { margin-top: 0.5rem; }
+.rail-section-line {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), transparent);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-section-label {
+    max-height: 0.875rem;
+    padding-top: 0.375rem;
+    padding-bottom: 0.375rem;
+  }
+  .fleet-portal-rail[data-collapsed="true"] .rail-section-line {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+/* Sliding active pill (position measured in JS, animated here). */
+.rail-active-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 0.75rem;
+  background: linear-gradient(100deg, rgba(255, 75, 43, 0.3), rgba(255, 75, 43, 0.13) 70%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 138, 107, 0.4),
+    0 8px 20px rgba(255, 75, 43, 0.22);
+  pointer-events: none;
+  transition:
+    transform var(--rail-duration) var(--rail-ease),
+    width var(--rail-duration) var(--rail-ease),
+    height 260ms var(--rail-ease),
+    opacity 180ms ease;
+  will-change: transform, width;
+}
+.rail-active-bar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 55%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff8a6b, #ff4b2b);
+  box-shadow: 0 0 10px rgba(255, 75, 43, 0.8);
+  transform: translateY(-50%);
+}
+
+/* Nav items: hover is a soft wash + icon/label micro-move; the active
+   item sits on the sliding pill and stays clearly stronger. */
+.rail-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 2.75rem;
+  margin-inline: auto;
+  padding-inline: 0.625rem;
+  border-radius: 0.75rem;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 160ms ease,
+    width var(--rail-duration) var(--rail-ease),
+    padding var(--rail-duration) var(--rail-ease),
+    gap var(--rail-duration) var(--rail-ease);
+}
+@media (min-width: 768px) {
+  .rail-item { height: 2.5rem; }
+  .fleet-portal-rail[data-collapsed="true"] .rail-item {
+    width: 2.5rem;
+    padding-inline: 0;
+    gap: 0;
+    justify-content: center;
+  }
+}
+.rail-item:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+.rail-item:active { transform: scale(0.98); }
+.rail-item:focus-visible {
+  outline: 2px solid #ff4b2b;
+  outline-offset: -2px;
+}
+.rail-item-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.55);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms var(--rail-ease),
+    box-shadow 180ms ease;
+}
+.rail-item-icon svg { width: 18px; height: 18px; }
+.rail-item:hover .rail-item-icon {
+  background-color: rgba(255, 255, 255, 0.13);
+  color: #fff;
+  transform: scale(1.07);
+}
+.rail-item-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.rail-item:hover .rail-item-label { transform: translateX(2px); }
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-item:hover .rail-item-label {
+    transform: translateX(-6px);
+  }
+}
+.rail-item-arrow {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 180ms ease, transform 180ms var(--rail-ease);
+}
+.rail-item:hover .rail-item-arrow {
+  opacity: 0.55;
+  transform: translateX(0);
+}
+.rail-item-dot {
+  width: 0;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #ff4b2b;
+  box-shadow: 0 0 8px rgba(255, 75, 43, 0.9);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    width 200ms var(--rail-ease),
+    opacity 180ms ease,
+    transform 220ms var(--rail-ease);
+}
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-item-arrow,
+  .fleet-portal-rail[data-collapsed="true"] .rail-item-dot {
+    display: none;
+  }
+}
+
+/* Active menu state (pill behind comes from .rail-active-indicator). */
+.rail-item-active { color: #fff; }
+.rail-item-active:hover { background-color: rgba(255, 255, 255, 0.06); }
+.rail-item-active .rail-item-label { font-weight: 600; }
+.rail-item-active .rail-item-icon {
+  background: linear-gradient(135deg, #ff4b2b, #e83a1e);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(255, 75, 43, 0.45);
+}
+.rail-item-active:hover .rail-item-icon { background: linear-gradient(135deg, #ff5a3c, #f04424); }
+.rail-item-active .rail-item-arrow { display: none; }
+.rail-item-active .rail-item-dot {
+  width: 6px;
+  opacity: 1;
+  transform: scale(1);
+}
+/* More group whose child page is active (group open): quiet highlight. */
+.rail-item-child-active { color: rgba(255, 255, 255, 0.92); }
+.rail-item-child-active .rail-item-icon {
+  background-color: rgba(255, 75, 43, 0.2);
+  color: #ff8a6b;
+}
+.rail-item-child-active .rail-more-chevron { color: #ff8a6b; }
+
+/* Override the older pale aria-current rules above: the sliding pill
+   provides the active background now, in both themes and layouts. */
+html .fleet-workspace .fleet-portal-rail nav button[aria-current="page"],
+html .fleet-portal-rail nav button[aria-current="page"] {
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+}
+html .fleet-workspace .fleet-portal-rail nav button[aria-current="page"]:hover,
+html .fleet-portal-rail nav button[aria-current="page"]:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* More accordion: smooth height via grid rows + staggered items. */
+.rail-more-chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  margin-left: auto;
+  max-width: 1rem;
+  opacity: 1;
+  overflow: hidden;
+  transition:
+    transform 300ms var(--rail-ease),
+    color 180ms ease,
+    max-width var(--rail-duration) var(--rail-ease),
+    opacity 160ms ease,
+    margin var(--rail-duration) var(--rail-ease);
+}
+.rail-item:hover .rail-more-chevron { transform: translateY(1px); }
+.rail-item:hover .rail-more-chevron-open { transform: rotate(180deg) translateY(-1px); }
+.rail-more-chevron-open { transform: rotate(180deg); }
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-more-chevron {
+    max-width: 0;
+    opacity: 0;
+    margin-left: 0;
+  }
+}
+.rail-submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 320ms var(--rail-ease),
+    visibility 0s linear 320ms;
+}
+.rail-submenu[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows 320ms var(--rail-ease),
+    visibility 0s linear 0s;
+}
+.rail-submenu-inner {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-left: 1.625rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+  transition:
+    margin var(--rail-duration) var(--rail-ease),
+    padding var(--rail-duration) var(--rail-ease),
+    border-color 200ms ease;
+}
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-submenu-inner {
+    margin-left: 0;
+    padding-left: 0;
+    border-left-color: transparent;
+  }
+}
+.rail-sub-item {
+  opacity: 0;
+  transform: translateY(-5px);
+  transition: opacity 200ms ease, transform 240ms var(--rail-ease);
+}
+.rail-submenu[data-open="true"] .rail-sub-item {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 260ms ease var(--rail-stagger, 0ms),
+    transform 300ms var(--rail-ease) var(--rail-stagger, 0ms);
+}
+
+/* Footer buttons morph to icon-only and stack as the rail narrows. */
+.rail-footer-btn {
+  gap: 0.5rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 160ms ease,
+    gap var(--rail-duration) var(--rail-ease);
+}
+.rail-footer-btn:active { transform: scale(0.98); }
+.rail-footer-btn:focus-visible {
+  outline: 2px solid #ff4b2b;
+  outline-offset: -2px;
+}
+@media (min-width: 768px) {
+  .fleet-portal-rail[data-collapsed="true"] .rail-footer-btn { gap: 0; }
+}
+@keyframes rail-theme-icon-in {
+  from { opacity: 0; transform: rotate(-80deg) scale(0.6); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+.rail-theme-icon { animation: rail-theme-icon-in 320ms var(--rail-ease); }
+.rail-footer-btn:hover .rail-theme-icon { transform: rotate(16deg) scale(1.12); }
+.rail-theme-icon { transition: transform 220ms var(--rail-ease); }
+
+/* Collapsed-rail tooltip (fixed position, delayed fade/slide in). */
+@keyframes rail-tooltip-in {
+  from { opacity: 0; transform: translate(-5px, -50%); }
+  to { opacity: 1; transform: translate(0, -50%); }
+}
+.rail-tooltip {
+  animation: rail-tooltip-in 170ms var(--rail-ease) 340ms both;
+}
+.rail-tooltip::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: #0a2e2a;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+/* Nav scroll shadow hints. */
+.rail-scroll-hint {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  height: 1.5rem;
+  transition: opacity 220ms ease;
+}
+.rail-scroll-hint-top {
+  top: 0;
+  background: linear-gradient(180deg, rgba(3, 26, 26, 0.55), transparent);
+}
+.rail-scroll-hint-bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(3, 26, 26, 0.55), transparent);
+}
+
+/* FleetOverview mobile drawer slide/fade. */
+.fleet-mobile-drawer {
+  transition: transform var(--rail-duration, 340ms) cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.fleet-mobile-backdrop {
+  transition: opacity 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleet-portal-rail,
+  .fleet-portal-rail *,
+  .fleet-portal-rail *::before,
+  .fleet-portal-rail *::after,
+  .fleet-mobile-drawer,
+  .fleet-mobile-backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+  .rail-tooltip { opacity: 1; }
+  .rail-sub-item { opacity: 1; transform: none; }
+}
+.rail-item-label {
+  transition:
+    max-width var(--rail-duration) var(--rail-ease) 60ms,
+    opacity 200ms ease 90ms,
+    transform 180ms ease;
+}
+.rail-item-arrow { margin-left: auto; }
+.rail-item-active .rail-item-dot { margin-left: auto; }
+
+/* Round 30 — Fleet Manager premium cards/gauges (both themes via tokens). */
+.fm-topbar {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-card) 92%, #0e7c6b 8%), var(--color-card));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+.fm-card {
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-card) 94%, #ffffff 6%), var(--color-card) 55%, color-mix(in srgb, var(--color-card) 96%, #0e7c6b 4%));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: fm-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--fm-delay, 0ms);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.fm-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+@keyframes fm-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fm-stat { transition: transform 200ms ease, border-color 200ms ease; }
+.fm-stat:hover { transform: translateY(-2px); border-color: var(--color-border-strong); }
+.fm-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+.fm-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 750ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* DriverActivity (separate component) harmonised with fm-card language. */
+.fm-driver-activity > section {
+  border-radius: 20px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-card) 94%, #ffffff 6%), var(--color-card) 55%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18);
+  animation: fm-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fm-driver-activity > section > p { padding: 1.1rem 1.25rem; }
+.fm-driver-activity ul { scrollbar-width: thin; }
+/* Sidebar labels: fit "Organisation Overview" / "Light mode" without ellipsis. */
+.rail-item { gap: 0.625rem; }
+.rail-item-label { font-size: 12.5px; letter-spacing: -0.01em; }
+.rail-footer-btn { gap: 0.375rem; }
+@media (prefers-reduced-motion: reduce) {
+  .fm-card, .fm-driver-activity > section { animation: none; }
+  .fm-bar > span, .fm-stat { transition: none; }
+  .fm-stat:hover, .fm-route:hover { transform: none; }
+}
+
+/* Round 31 — Fleet Manager command-center redesign (both themes). */
+.fm-shell {
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(14, 124, 107, 0.16), transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, rgba(255, 75, 43, 0.08), transparent 60%),
+    radial-gradient(color-mix(in srgb, var(--color-border) 42%, transparent) 1px, transparent 1.4px),
+    var(--color-portal-deep);
+  background-size: auto, auto, 22px 22px, auto;
+}
+html.theme-light .fm-shell {
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(14, 124, 107, 0.12), transparent 60%),
+    radial-gradient(700px 420px at -10% 110%, rgba(255, 75, 43, 0.07), transparent 60%),
+    radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1.4px),
+    linear-gradient(180deg, #f7f4ec, var(--color-portal-deep));
+  background-size: auto, auto, 22px 22px, auto;
+}
+.fm-logo-tile {
+  background: linear-gradient(140deg, #0e9c8a, #052424 75%);
+  box-shadow: 0 10px 24px rgba(5, 36, 36, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.fm-kpi {
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-card) 82%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+.fm-kpi:hover { transform: translateY(-1px); border-color: var(--color-border-strong); }
+.fm-card { border-radius: 24px; }
+.fm-head-tile {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent); color: var(--color-accent);
+}
+.fm-glass {
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-card) 88%, transparent);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.fm-hero {
+  background:
+    radial-gradient(420px 220px at 110% -20%, rgba(255, 75, 43, 0.35), transparent 60%),
+    radial-gradient(380px 240px at -10% 120%, rgba(14, 156, 138, 0.45), transparent 60%),
+    linear-gradient(150deg, #0a3d36, #052424 65%, #041a1a);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+}
+.fm-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1.4px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(180deg, black, transparent 85%);
+  -webkit-mask-image: linear-gradient(180deg, black, transparent 85%);
+}
+.fm-hero > * { position: relative; z-index: 1; }
+.fm-bar-hero { background: rgba(255, 255, 255, 0.14); }
+.fm-tile {
+  border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-dark) 55%, transparent);
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+.fm-tile:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+.fm-chip { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.fm-unit {
+  position: relative; overflow: hidden;
+  border-color: color-mix(in srgb, var(--color-border) 65%, transparent);
+  background: color-mix(in srgb, var(--color-dark) 38%, transparent);
+  transition: transform 200ms ease, border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+.fm-unit::before {
+  content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 999px;
+  background: linear-gradient(180deg, #ff6a4d, #ff4b2b);
+  transform: scaleY(0); transform-origin: center; transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fm-unit:hover { transform: translateY(-1px); border-color: var(--color-border-strong); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
+.fm-unit:hover::before { transform: scaleY(0.55); }
+.fm-unit-selected {
+  border-color: rgba(255, 75, 43, 0.55);
+  background: linear-gradient(120deg, rgba(255, 75, 43, 0.14), rgba(255, 75, 43, 0.05));
+  box-shadow: 0 10px 26px rgba(255, 75, 43, 0.16);
+}
+.fm-unit-selected::before { transform: scaleY(1); }
+.fm-unit-tile { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+.fm-tab-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 3); border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.28), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fm-tabs:has(button:nth-child(3):hover) .fm-tab-pill { transform: translateX(100%); }
+.fm-tabs:has(button:nth-child(4):hover) .fm-tab-pill { transform: translateX(200%); }
+.fm-rise { animation: fm-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fm-driver-activity > section { border-radius: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .fm-rise { animation: none; }
+  .fm-kpi, .fm-tile, .fm-unit, .fm-unit::before, .fm-tab-pill { transition: none; }
+  .fm-kpi:hover, .fm-tile:hover, .fm-unit:hover { transform: none; }
+}
+
+/* Round 32 — Drivers page command-center redesign (both themes). */
+.drv-bell > div > button {
+  height: 40px; width: 40px; border-radius: 12px;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.drv-bell > div > button:hover { transform: translateY(-1px); border-color: var(--color-border-strong); }
+.drv-bell > div > button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.drv-filter-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 4); border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.3), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drv-th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--color-card) 92%, var(--color-dark));
+  box-shadow: 0 1px 0 var(--color-border);
+}
+.drv-row { animation: fm-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--drv-delay, 0ms); }
+.drv-empty { animation: fm-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.drv-empty-ring {
+  background: radial-gradient(circle at 35% 30%, rgba(255, 106, 77, 0.28), rgba(14, 124, 107, 0.18) 70%);
+  box-shadow: 0 0 0 10px rgba(255, 75, 43, 0.06), 0 0 0 22px rgba(14, 124, 107, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.drv-empty-ring svg { width: 34px; height: 34px; }
+.drv-activity > section > p { padding: 1.4rem 1.25rem; text-align: center; }
+.drv-overlay { animation: drv-fade 240ms ease both; }
+.drv-drawer { animation: drv-slide-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes drv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drv-slide-in { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .drv-row, .drv-empty, .drv-overlay, .drv-drawer { animation: none; }
+  .drv-filter-pill, .drv-bell > div > button { transition: none; }
+  .drv-bell > div > button:hover { transform: none; }
+}
+
+/* Round 33 — Vehicles page command-center redesign (both themes). */
+.veh-tab-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 2); border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.3), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .veh-tab-pill { transition: none; }
+}
+
+/* Round 34 — Fleet Compliance command-center redesign (both themes). */
+.cmp-accordion { overflow: hidden; padding: 0; }
+.cmp-accordion > summary,
+.cmp-accordions > details > summary {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 1rem 1.25rem; cursor: pointer; list-style: none;
+  font-family: var(--font-head, inherit); font-weight: 600; color: var(--color-ink);
+  transition: background-color 180ms ease;
+}
+.cmp-accordion > summary::-webkit-details-marker,
+.cmp-accordions > details > summary::-webkit-details-marker { display: none; }
+.cmp-accordion > summary:hover,
+.cmp-accordions > details > summary:hover { background: color-mix(in srgb, var(--color-ink) 4%, transparent); }
+.cmp-accordion > summary:focus-visible,
+.cmp-accordions > details > summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.cmp-accordion > summary::after,
+.cmp-accordions > details > summary::after {
+  content: ""; flex-shrink: 0; width: 9px; height: 9px; margin-left: 0.25rem;
+  border-right: 2px solid var(--color-muted); border-bottom: 2px solid var(--color-muted);
+  transform: rotate(-45deg); transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cmp-accordion[open] > summary::after,
+.cmp-accordions > details[open] > summary::after { transform: rotate(45deg); }
+.cmp-badge {
+  flex-shrink: 0; border-radius: 999px; padding: 0.2rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  color: var(--color-accent); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.cmp-accordion-body { padding: 0 1.25rem 1.25rem; }
+/* Smooth native-details height where supported (Chrome ::details-content). */
+.cmp-accordion, .cmp-accordions > details { interpolate-size: allow-keywords; }
+.cmp-accordion::details-content, .cmp-accordions > details::details-content {
+  height: 0; overflow: hidden; opacity: 0;
+  transition: height 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease, content-visibility 340ms allow-discrete;
+}
+.cmp-accordion[open]::details-content, .cmp-accordions > details[open]::details-content { height: auto; opacity: 1; }
+/* Audit centre + reports (separate components) harmonised via descendants. */
+.cmp-accordions > details {
+  border: 1px solid var(--color-border); border-radius: 24px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-card) 94%, #ffffff 6%), var(--color-card) 55%, color-mix(in srgb, var(--color-card) 96%, #0e7c6b 4%));
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: fm-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.cmp-accordions > details:hover { border-color: var(--color-border-strong); }
+.cmp-accordions > details > div { padding: 0 1.25rem 1.25rem; margin-top: 0; }
+.cmp-accordions form {
+  border-radius: 20px !important;
+  background: color-mix(in srgb, var(--color-dark) 38%, transparent);
+}
+.cmp-accordions article {
+  border-radius: 16px !important; padding: 0.9rem 1rem !important;
+  background: color-mix(in srgb, var(--color-dark) 38%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.cmp-accordions article:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+.cmp-accordions input, .cmp-accordions select, .cmp-accordions textarea {
+  min-height: 44px; border-radius: 12px !important; padding: 0.6rem 0.875rem !important;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.cmp-accordions input:hover, .cmp-accordions select:hover, .cmp-accordions textarea:hover { border-color: var(--color-border-strong); }
+.cmp-accordions input:focus, .cmp-accordions select:focus, .cmp-accordions textarea:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent); outline: none;
+}
+.cmp-accordions button {
+  min-height: 40px; border-radius: 12px !important; padding: 0.5rem 0.875rem !important;
+  font-family: var(--font-head, inherit); font-size: 12px;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.cmp-accordions button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--color-border-strong); }
+.cmp-accordions table { font-variant-numeric: tabular-nums; }
+.cmp-accordions th {
+  position: sticky; top: 0; z-index: 2;
+  background: color-mix(in srgb, var(--color-card) 92%, var(--color-dark));
+  box-shadow: 0 1px 0 var(--color-border);
+  font-family: var(--font-head, inherit); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted);
+}
+.cmp-accordions tbody tr { transition: background-color 160ms ease; }
+.cmp-accordions tbody tr:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .cmp-accordions > details { animation: none; }
+  .cmp-accordion::details-content, .cmp-accordions > details::details-content { transition: none; }
+  .cmp-accordion > summary::after, .cmp-accordions > details > summary::after,
+  .cmp-accordions article, .cmp-accordions button { transition: none; }
+  .cmp-accordions article:hover, .cmp-accordions button:hover:not(:disabled) { transform: none; }
+}
+
+/* Round 35 — Routes page command-center redesign (both themes). */
+.rte-filter-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 5); border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.3), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rte-attention {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: linear-gradient(165deg, rgba(248, 113, 113, 0.1), var(--color-card) 55%, color-mix(in srgb, var(--color-card) 96%, #0e7c6b 4%));
+}
+.rte-attention:hover { border-color: rgba(248, 113, 113, 0.55); }
+.rte-head { grid-template-columns: 150px minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.9fr) auto; column-gap: 1.25rem; }
+.rte-row { position: relative; transition: background-color 180ms ease; }
+.rte-row:hover { background: color-mix(in srgb, var(--color-ink) 3.5%, transparent); }
+.rte-row-delayed { background: linear-gradient(90deg, rgba(248, 113, 113, 0.09), transparent 55%); box-shadow: inset 3px 0 0 #f87171; }
+.rte-row-delayed:hover { background: linear-gradient(90deg, rgba(248, 113, 113, 0.14), transparent 55%); }
+.rte-row-completed { opacity: 0.78; }
+.rte-row-completed:hover { opacity: 1; }
+.rte-track-line {
+  background-size: 200% 100%;
+  mask-image: repeating-linear-gradient(90deg, black 0 6px, transparent 6px 11px);
+  -webkit-mask-image: repeating-linear-gradient(90deg, black 0 6px, transparent 6px 11px);
+}
+.rte-pulse { animation: rte-pulse 1.8s ease-in-out infinite; }
+@keyframes rte-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(45, 212, 191, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rte-filter-pill, .rte-row { transition: none; }
+  .rte-pulse { animation: none; }
+}
+
+/* Round 36 — Organisation Overview command-center redesign (both themes). */
+.org-depot { transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+.org-depot:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .org-depot { transition: none; }
+  .org-depot:hover { transform: none; }
+}
+
+/* Round 37 — More tools pages (ELD / Integrations / History) */
+
+/* Round 37A — ELD pages (HOS / Vehicle Health / Safety / IFTA / Alerts + record profile)
+   command-center redesign. Both themes via tokens. Coordinator: append to index.css. */
+
+/* Segmented sliding pill for FilterChips (width/transform set inline by option count/index). */
+.eld-filter-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.3), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.eld-filter-scroll { scrollbar-width: none; }
+.eld-filter-scroll::-webkit-scrollbar { display: none; }
+
+/* Selectable / hoverable list rows (driver clocks, alerts, geofence). */
+.eld-row { position: relative; transition: background-color 180ms ease, box-shadow 180ms ease; }
+.eld-row:hover { background: color-mix(in srgb, var(--color-ink) 3.5%, transparent); }
+.eld-row-selected {
+  background: linear-gradient(90deg, rgba(255, 75, 43, 0.13), rgba(255, 75, 43, 0.04) 60%, transparent);
+  box-shadow: inset 3px 0 0 #ff4b2b;
+}
+.eld-row-selected:hover { background: linear-gradient(90deg, rgba(255, 75, 43, 0.17), rgba(255, 75, 43, 0.05) 60%, transparent); }
+.eld-row-attention { background: linear-gradient(90deg, rgba(248, 113, 113, 0.09), transparent 55%); box-shadow: inset 3px 0 0 #f87171; }
+.eld-row-attention:hover { background: linear-gradient(90deg, rgba(248, 113, 113, 0.14), transparent 55%); }
+
+/* Alert severity rails. */
+.eld-alert-critical { box-shadow: inset 3px 0 0 #f87171; background: linear-gradient(90deg, rgba(248, 113, 113, 0.08), transparent 55%); }
+.eld-alert-warning { box-shadow: inset 3px 0 0 #e39a12; background: linear-gradient(90deg, rgba(227, 154, 18, 0.07), transparent 55%); }
+.eld-alert-info { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--color-muted) 55%, transparent); }
+
+/* Vehicle / metric tiles lift. */
+.eld-vehicle { transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+.eld-vehicle:hover { transform: translateY(-2px); border-color: var(--color-border-strong); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2); }
+.eld-vehicle-critical { border-color: rgba(248, 113, 113, 0.4); }
+.eld-metric { transition: border-color 180ms ease, transform 180ms ease; }
+.eld-metric:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+
+/* Duty-status graph: token-driven so it reads in light + dark. */
+.eld-graph-label { fill: var(--color-muted); }
+.eld-graph-total { fill: var(--color-ink); }
+.eld-graph-hour { fill: var(--color-muted); opacity: 0.75; }
+.eld-graph-grid { stroke: color-mix(in srgb, var(--color-border) 80%, transparent); }
+.eld-graph-tick { stroke: color-mix(in srgb, var(--color-muted) 45%, transparent); }
+.eld-graph-band { stroke: color-mix(in srgb, var(--color-border) 70%, transparent); fill: transparent; }
+.eld-graph-band-alt { stroke: color-mix(in srgb, var(--color-border) 70%, transparent); fill: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+.eld-graph-join { stroke: var(--color-ink); opacity: 0.65; }
+.eld-graph-segment { transition: opacity 180ms ease; }
+.eld-graph-segment:hover { opacity: 0.75; }
+
+/* Donut ring animation + provider chips + avatar sheen. */
+.eld-donut-ring { transition: stroke-dashoffset 800ms cubic-bezier(0.22, 1, 0.36, 1), stroke 300ms ease; }
+.eld-provider-chip {
+  border: 1px solid color-mix(in srgb, var(--color-border) 85%, transparent);
+  background: color-mix(in srgb, var(--color-dark) 45%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.eld-provider-chip:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+.eld-avatar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 18px rgba(0, 0, 0, 0.18); }
+
+/* Record-profile field tiles (ProfileDetails children) harmonised. */
+.eld-profile > dl > div {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-dark) 38%, transparent);
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.eld-profile > dl > div:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+/* Mobile record cards (RecordCard) harmonised. */
+.eld-cards > button {
+  border-radius: 18px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-card) 94%, #ffffff 6%), var(--color-card) 55%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.eld-cards > button:hover { transform: translateY(-2px); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .eld-filter-pill, .eld-row, .eld-vehicle, .eld-metric, .eld-provider-chip,
+  .eld-profile > dl > div, .eld-cards > button, .eld-donut-ring, .eld-graph-segment { transition: none; }
+  .eld-vehicle:hover, .eld-metric:hover, .eld-provider-chip:hover,
+  .eld-profile > dl > div:hover, .eld-cards > button:hover { transform: none; }
+}
+
+
+/* Round 37B — ELD Integrations command-center redesign (both themes via tokens).
+   Page-prefixed .int-* only; coordinator merges into index.css. */
+
+/* Provider selector cards (button elements): lift + accent edge, selected ring. */
+.int-provider {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+.int-provider::before {
+  content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 999px;
+  background: linear-gradient(180deg, #ff6a4d, #ff4b2b);
+  transform: scaleY(0); transform-origin: center; transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.int-provider:hover { transform: translateY(-2px); border-color: var(--color-border-strong); }
+.int-provider:hover::before { transform: scaleY(0.55); }
+.int-provider:hover .int-provider-chevron { transform: translateX(2px); color: var(--color-accent); }
+.int-provider-chevron { transition: transform 200ms ease, color 200ms ease; }
+.int-provider-selected {
+  border-color: rgba(255, 75, 43, 0.55);
+  background: linear-gradient(150deg, rgba(255, 75, 43, 0.13), var(--color-card) 55%, color-mix(in srgb, var(--color-card) 96%, #0e7c6b 4%));
+  box-shadow: 0 14px 34px rgba(255, 75, 43, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.int-provider-selected::before { transform: scaleY(1); }
+.int-provider-selected:hover { border-color: rgba(255, 75, 43, 0.7); }
+html.theme-light .int-provider-selected {
+  background: linear-gradient(150deg, rgba(255, 75, 43, 0.1), var(--color-card) 55%);
+  box-shadow: 0 14px 30px rgba(255, 75, 43, 0.14);
+}
+
+/* Connected-provider rows: quiet hover wash; error rows get a red edge. */
+.int-connection { position: relative; transition: background-color 180ms ease; }
+.int-connection:hover { background: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+.int-connection-error {
+  background: linear-gradient(90deg, rgba(248, 113, 113, 0.08), transparent 55%);
+  box-shadow: inset 3px 0 0 #f87171;
+}
+.int-connection-error:hover { background: linear-gradient(90deg, rgba(248, 113, 113, 0.12), transparent 55%); }
+
+/* Message / error banner entrance. */
+.int-banner { animation: fm-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Credential / mapping inputs + selects (h-11 set in markup). */
+.int-input { color-scheme: inherit; }
+.int-input:hover { border-color: var(--color-border-strong); }
+.int-input:focus {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  outline: none;
+}
+select.int-input option { background: var(--color-card); color: var(--color-ink); }
+
+/* Terminal setup steps: numbered tiles instead of plain list markers. */
+.int-steps { counter-reset: int-step; list-style: none; padding-left: 0; }
+.int-steps > li {
+  counter-increment: int-step;
+  position: relative;
+  padding-left: 2rem;
+  line-height: 1.45;
+}
+.int-steps > li::before {
+  content: counter(int-step);
+  position: absolute; left: 0; top: 0;
+  display: grid; place-items: center;
+  width: 22px; height: 22px; border-radius: 8px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font-family: var(--font-head, inherit); font-size: 11px; font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vehicle-mapping expandable panel entrance. */
+.int-expand { animation: int-expand-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes int-expand-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Busy spinner + refresh rotation + pending-status pulse. */
+.int-spinner {
+  display: inline-block; flex-shrink: 0;
+  width: 14px; height: 14px; border-radius: 999px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: int-spin 700ms linear infinite;
+}
+.int-spin { animation: int-spin 900ms linear infinite; }
+@keyframes int-spin { to { transform: rotate(360deg); } }
+.int-pulse { animation: int-pulse 1.8s ease-in-out infinite; }
+@keyframes int-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 106, 77, 0.45); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 106, 77, 0); }
+}
+
+/* Loading skeletons (KPI / provider / connection placeholders). */
+.int-skeleton {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--color-ink) 7%, transparent) 40%,
+    color-mix(in srgb, var(--color-ink) 14%, transparent) 50%,
+    color-mix(in srgb, var(--color-ink) 7%, transparent) 60%);
+  background-size: 200% 100%;
+  animation: int-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes int-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -80% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .int-provider, .int-provider::before, .int-provider-chevron,
+  .int-connection, .int-input { transition: none; }
+  .int-provider:hover, .int-provider:hover .int-provider-chevron { transform: none; }
+  .int-banner, .int-expand, .int-skeleton, .int-pulse, .int-spin { animation: none; }
+  .int-spinner { animation-duration: 1.6s; }
+}
+
+
+/* Round 37 — History page command-center redesign (both themes via tokens). */
+.his-filter-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / 4); border-radius: 12px;
+  background: rgba(255, 75, 43, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 75, 43, 0.3), 0 6px 16px rgba(255, 75, 43, 0.14);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.his-timeline { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-border-strong) 70%, transparent) transparent; }
+.his-timeline::-webkit-scrollbar { width: 8px; }
+.his-timeline::-webkit-scrollbar-track { background: transparent; }
+.his-timeline::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-border-strong) 70%, transparent);
+}
+.his-timeline::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.his-group + .his-group { margin-top: 1.25rem; }
+.his-group-head {
+  position: sticky; top: -12px; z-index: 2;
+  display: flex; align-items: center; gap: 0.625rem;
+  margin: 0 -0.25rem; padding: 0.625rem 0.75rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-card) 92%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 var(--color-border);
+  font-family: var(--font-head, inherit); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-muted);
+}
+.his-group-dot {
+  flex-shrink: 0; width: 8px; height: 8px; border-radius: 999px;
+  background: linear-gradient(140deg, #ff6a4d, #ff4b2b);
+  box-shadow: 0 0 0 4px rgba(255, 75, 43, 0.14);
+}
+.his-rail { position: relative; display: flex; flex-direction: column; gap: 0.625rem; padding: 0.75rem 0 0.25rem 1.375rem; }
+.his-rail::before {
+  content: ""; position: absolute; left: calc(1.375rem + 21px); top: 1.5rem; bottom: 1.5rem; width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 106, 77, 0.55), color-mix(in srgb, var(--color-border-strong) 65%, transparent) 30%, color-mix(in srgb, var(--color-border) 45%, transparent));
+}
+.his-item { position: relative; }
+.his-row {
+  position: relative; cursor: default;
+  transition: transform 200ms ease, border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+button.his-row { cursor: pointer; }
+.his-row:hover { transform: translateY(-1px); border-color: var(--color-border-strong); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2); }
+button.his-row:active { transform: translateY(0); }
+.his-dot {
+  position: relative; z-index: 1;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-card) 88%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 200ms ease;
+}
+.his-row:hover .his-dot { transform: scale(1.06); }
+.his-view { opacity: 0.75; transition: opacity 180ms ease, transform 180ms ease; }
+.his-row:hover .his-view, .his-row:focus-visible .his-view { opacity: 1; transform: translateX(2px); }
+.his-detail-fields dl > div {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-dark) 55%, transparent);
+  transition: border-color 200ms ease, transform 200ms ease;
+}
+.his-detail-fields dl > div:hover { border-color: var(--color-border-strong); transform: translateY(-1px); }
+.his-skeleton {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--color-ink) 5%, transparent) 40%, color-mix(in srgb, var(--color-ink) 11%, transparent) 50%, color-mix(in srgb, var(--color-ink) 5%, transparent) 60%);
+  background-size: 200% 100%;
+  animation: his-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes his-shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.his-pulse { animation: his-pulse 1.8s ease-in-out infinite; }
+@keyframes his-pulse {
+  0%, 100% { box-shadow: 0 0 0 10px rgba(255, 75, 43, 0.06), 0 0 0 22px rgba(14, 124, 107, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+  50% { box-shadow: 0 0 0 14px rgba(255, 75, 43, 0.1), 0 0 0 30px rgba(14, 124, 107, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.15); }
+}
+html.theme-light .his-group-head { background: color-mix(in srgb, var(--color-card) 94%, transparent); }
+html.theme-light .his-row:hover { box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12); }
+html.theme-light .his-dot { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-card) 92%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+@media (max-width: 640px) {
+  .his-rail { padding-left: 0.5rem; }
+  .his-rail::before { left: calc(0.5rem + 21px); }
+  .his-group-head { top: -12px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .his-filter-pill, .his-row, .his-dot, .his-view, .his-detail-fields dl > div { transition: none; }
+  .his-skeleton, .his-pulse { animation: none; }
+  .his-row:hover, .his-row:hover .his-dot, .his-row:hover .his-view,
+  .his-detail-fields dl > div:hover { transform: none; }
+}
+
+/* Round 38 — Login/auth redesign (command-center brand language, both themes).
+   Overrides the legacy light-only auth styles above; handlers/fields unchanged. */
+.auth-page {
+  color-scheme: dark;
+  --color-ink: #ffffff;
+  --color-muted: rgb(150, 160, 166);
+  --color-body: rgba(255, 255, 255, 0.78);
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-border-strong: rgba(255, 255, 255, 0.22);
+  --color-accent-soft: rgba(255, 75, 43, 0.16);
+  background:
+    radial-gradient(900px 480px at 88% -10%, rgba(14, 124, 107, 0.2), transparent 60%),
+    radial-gradient(720px 440px at -10% 112%, rgba(255, 75, 43, 0.1), transparent 60%),
+    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1.4px),
+    linear-gradient(180deg, #0c151a, #081014);
+  background-size: auto, auto, 22px 22px, auto;
+  color: var(--color-ink);
+  font-family: var(--font-body, Outfit, ui-sans-serif, system-ui, sans-serif);
+}
+html.theme-light .auth-page {
+  color-scheme: light;
+  --color-ink: #0f172a;
+  --color-muted: rgba(15, 23, 42, 0.62);
+  --color-body: rgba(15, 23, 42, 0.76);
+  --color-border: rgba(15, 23, 42, 0.12);
+  --color-border-strong: rgba(15, 23, 42, 0.24);
+  --color-accent-soft: rgba(255, 75, 43, 0.1);
+  background:
+    radial-gradient(900px 480px at 88% -10%, rgba(14, 124, 107, 0.13), transparent 60%),
+    radial-gradient(720px 440px at -10% 112%, rgba(255, 75, 43, 0.08), transparent 60%),
+    radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1.4px),
+    linear-gradient(180deg, #f7f4ec, #eef1f5);
+  background-size: auto, auto, 22px 22px, auto;
+}
+.auth-wordmark-text { color: var(--color-ink); }
+.auth-header {
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-card, #121a20) 82%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+}
+html.theme-light .auth-header { background: rgba(255, 255, 255, 0.82); }
+.auth-header-link { color: var(--color-muted); }
+.auth-header-link a {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 40px; padding: 8px 16px; border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-ink); font-weight: 600;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.auth-header-link a:hover {
+  text-decoration: none; transform: translateY(-1px);
+  border-color: rgba(255, 75, 43, 0.55);
+  background: var(--color-accent-soft);
+  box-shadow: 0 10px 24px rgba(255, 75, 43, 0.16);
+}
+.auth-header-link a:focus-visible, .auth-footer a:focus-visible {
+  outline: 2px solid #ff4b2b; outline-offset: 2px;
+}
+.auth-main { padding: clamp(18px, 4vh, 44px) 20px; }
+.auth-login-layout {
+  width: min(100%, 1120px);
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: fm-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-single-layout { animation: fm-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-card {
+  max-width: 520px;
+  border: 1px solid var(--color-border);
+  border-radius: 24px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-card, #121a20) 94%, #ffffff 6%), var(--color-card, #121a20) 55%, color-mix(in srgb, var(--color-card, #121a20) 96%, #0e7c6b 4%));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+html.theme-light .auth-card { --color-card: #ffffff; }
+.auth-login-layout .auth-card { border: 0; border-radius: 0; box-shadow: none; }
+.auth-card-signup { max-width: 720px; }
+.auth-card-heading { padding: 30px 34px 18px; border-bottom: 1px solid var(--color-border); }
+.auth-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid rgba(255, 75, 43, 0.35);
+  background: var(--color-accent-soft);
+  color: #ff7a52;
+}
+html.theme-light .auth-eyebrow { color: #c93c23; }
+.auth-eyebrow::before {
+  content: ""; width: 7px; height: 7px; border-radius: 999px;
+  background: #ff4b2b; box-shadow: 0 0 0 4px rgba(255, 75, 43, 0.18);
+}
+.auth-card-heading h1 {
+  margin: 12px 0 6px; color: var(--color-ink);
+  font-size: clamp(28px, 3.4vw, 36px); font-weight: 650; letter-spacing: -0.02em;
+}
+.auth-card-heading p { color: var(--color-muted); font-size: 15px; line-height: 1.55; }
+.auth-card-body { padding: 22px 34px 30px; }
+.auth-login-form, .signup-form { gap: 16px; }
+.auth-field { gap: 7px; }
+.auth-field label { color: var(--color-body); font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }
+.auth-card-body input:not([type="checkbox"]):not([type="radio"]),
+.auth-card-body select {
+  min-height: 52px; padding: 12px 14px 12px 44px;
+  border: 1px solid var(--color-border-strong); border-radius: 14px;
+  background-color: color-mix(in srgb, var(--color-dark, #0e161b) 62%, transparent);
+  background-repeat: no-repeat; background-position: 14px center; background-size: 19px 19px;
+  color: var(--color-ink); font-size: 16px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+html.theme-light .auth-card-body input:not([type="checkbox"]):not([type="radio"]),
+html.theme-light .auth-card-body select { background-color: rgba(255, 255, 255, 0.9); }
+.auth-card-body input[type="email"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ff7a52' stroke-width='1.8'%3E%3Crect x='3' y='5' width='18' height='14' rx='2.5'/%3E%3Cpath d='m4 7 8 6 8-6'/%3E%3C/svg%3E");
+}
+.auth-card-body input[type="password"],
+.auth-card-body .auth-password input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ff7a52' stroke-width='1.8'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+}
+.auth-card-body input::placeholder { color: var(--color-muted); opacity: 0.75; }
+.auth-card-body input:not([type="checkbox"]):not([type="radio"]):hover,
+.auth-card-body select:hover { border-color: rgba(255, 75, 43, 0.5); }
+.auth-card-body input:focus, .auth-card-body select:focus {
+  border-color: #ff4b2b;
+  box-shadow: 0 0 0 4px rgba(255, 75, 43, 0.16), 0 10px 26px rgba(255, 75, 43, 0.12);
+  transform: translateY(-1px);
+}
+.auth-card-body .auth-password input { padding-right: 52px; }
+.auth-password button {
+  width: 46px; border-radius: 12px; color: var(--color-muted); cursor: pointer;
+}
+.auth-password button:hover { color: #ff7a52; background: var(--color-accent-soft); }
+.auth-primary, .auth-secondary {
+  min-height: 54px; border-radius: 14px; font-size: 15.5px; font-weight: 700;
+  letter-spacing: 0.01em; cursor: pointer; position: relative; overflow: hidden;
+}
+.auth-primary {
+  background: linear-gradient(100deg, #ff4b2b, #e39a12);
+  color: #ffffff;
+  box-shadow: 0 16px 34px rgba(255, 75, 43, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.auth-primary::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform 650ms ease; pointer-events: none;
+}
+.auth-primary:hover:not(:disabled) {
+  background: linear-gradient(100deg, #ff5a3c, #eda51f);
+  box-shadow: 0 20px 42px rgba(255, 75, 43, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+.auth-primary:hover:not(:disabled)::after { transform: translateX(120%); }
+.auth-secondary {
+  border: 1px solid var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-card, #121a20) 88%, transparent);
+  color: var(--color-ink);
+}
+.auth-secondary:hover:not(:disabled) { border-color: rgba(255, 75, 43, 0.5); transform: translateY(-1px); }
+.auth-spinner {
+  width: 18px; height: 18px; flex: 0 0 18px; border-radius: 999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #ffffff;
+  animation: auth-spin 700ms linear infinite;
+}
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+.auth-message {
+  margin-top: 18px; padding: 12px 14px; border-radius: 14px;
+  border: 1px solid rgba(255, 75, 43, 0.4); border-left: 4px solid #ff4b2b;
+  background: rgba(255, 75, 43, 0.12); color: var(--color-ink); line-height: 1.5;
+}
+.auth-footer { color: var(--color-muted); margin-top: 20px; }
+.auth-footer a { color: #ff7a52; font-weight: 600; }
+html.theme-light .auth-footer a, html.theme-light .auth-header-link a:hover { color: #c93c23; }
+.signup-change-industry { color: #ff7a52; }
+html.theme-light .signup-change-industry { color: #c93c23; }
+.industry-option {
+  border: 1px solid var(--color-border); border-radius: 16px;
+  background: color-mix(in srgb, var(--color-dark, #0e161b) 55%, transparent);
+  color: var(--color-ink);
+}
+html.theme-light .industry-option { background: rgba(255, 255, 255, 0.85); }
+.industry-option:not(.is-unavailable):hover, .industry-option.is-selected {
+  border-color: rgba(255, 75, 43, 0.6); background: var(--color-accent-soft);
+  box-shadow: 0 14px 30px rgba(255, 75, 43, 0.16);
+}
+/* Brand panel: dark-green gradient + dot-grid + glow (both themes). */
+.auth-intelligence, .auth-intelligence-mobile-content {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(420px 240px at 112% -18%, rgba(255, 75, 43, 0.38), transparent 60%),
+    radial-gradient(400px 260px at -12% 118%, rgba(14, 156, 138, 0.5), transparent 60%),
+    linear-gradient(155deg, #0a3d36, #052424 62%, #041a1a);
+  color: #ffffff;
+}
+.auth-intelligence { border-radius: 0; padding: clamp(34px, 4vw, 52px); }
+.auth-intelligence::after, .auth-intelligence-mobile-content::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.4px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(180deg, black, transparent 88%);
+  -webkit-mask-image: linear-gradient(180deg, black, transparent 88%);
+}
+.auth-intelligence > *, .auth-intelligence-mobile-content > * { position: relative; z-index: 1; }
+.auth-intelligence-eyebrow {
+  display: inline-flex; align-items: center; gap: 7px; width: fit-content;
+  padding: 5px 11px; border-radius: 999px;
+  border: 1px solid rgba(255, 154, 131, 0.45); background: rgba(255, 75, 43, 0.14);
+  color: #ffb6a5;
+}
+.auth-intelligence h2, .auth-intelligence-mobile-content h2 {
+  font-size: clamp(30px, 3.2vw, 42px); font-weight: 650; margin: 16px 0 12px;
+}
+.auth-intelligence-intro { font-size: 15.5px; line-height: 1.6; color: #d3e4df; }
+.auth-intelligence-steps { gap: 12px; margin: 28px 0; }
+.auth-intelligence-steps li {
+  padding: 14px 16px; border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform 200ms ease, border-color 200ms ease, background-color 200ms ease;
+}
+.auth-intelligence-steps li:hover {
+  transform: translateY(-2px); border-color: rgba(255, 154, 131, 0.45);
+  background: rgba(255, 255, 255, 0.09);
+}
+.auth-intelligence-number {
+  flex-basis: 38px; height: 38px; border: 0; border-radius: 12px;
+  background: linear-gradient(140deg, #ff6a4d, #e39a12); color: #ffffff;
+  box-shadow: 0 10px 22px rgba(255, 75, 43, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.auth-intelligence-steps h3 { font-size: 15px; }
+.auth-intelligence-steps p { color: #c8d8d4; }
+.auth-intelligence-note { border-top-color: rgba(255, 255, 255, 0.16); color: #a9c2bb; }
+@media (max-width: 800px) {
+  .auth-login-layout { grid-template-columns: minmax(0, 520px); border-radius: 24px; }
+  .auth-login-layout .auth-card { border-bottom: 0; border-radius: 0; }
+  .auth-intelligence-mobile {
+    border: 0; border-top: 1px solid var(--color-border); border-radius: 0;
+    background: transparent;
+  }
+  .auth-intelligence-mobile summary {
+    padding: 16px 22px; color: var(--color-ink); cursor: pointer;
+  }
+  .auth-intelligence-mobile summary:hover { color: #ff7a52; }
+  .auth-intelligence-mobile-content { margin: 0 10px 10px; padding: 24px; border-radius: 18px; }
+}
+@media (max-width: 480px) {
+  .auth-main { padding: 14px 12px 22px; }
+  .auth-card-heading { padding: 22px 20px 14px; }
+  .auth-card-body { padding: 18px 20px 24px; }
+  .auth-header-link a { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-login-layout, .auth-single-layout { animation: none; }
+  .auth-primary::after { display: none; }
+  .auth-spinner { animation-duration: 1.6s; }
+  .auth-intelligence-steps li, .auth-header-link a,
+  .auth-card-body input, .auth-card-body select { transition: none; }
+  .auth-intelligence-steps li:hover, .auth-header-link a:hover,
+  .auth-card-body input:focus, .auth-card-body select:focus { transform: none; }
+}
+/* Round 38 final-pass fix: icons only where they belong. */
+.auth-card-body select { padding-left: 14px; }
+.auth-card-body input[type="text"], .auth-card-body input:not([type]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ff7a52' stroke-width='1.8'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E");
+}
+.auth-card-body input[type="tel"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ff7a52' stroke-width='1.8'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z'/%3E%3C/svg%3E");
+}
+.auth-card-body input[type="checkbox"] { accent-color: #ff4b2b; cursor: pointer; }

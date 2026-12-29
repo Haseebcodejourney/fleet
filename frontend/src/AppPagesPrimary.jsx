@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import dashboardImage from './assets/dashboardimage.png'
-import { HERO_VIDEO_URL } from './appShared'
+import heroVideo from './assets/Hailuo_Video_A cinematic realistic fleet of_554063152114913281.mp4'
 import { useT } from './appContexts'
 import { FleetPortalRail, EyebrowRow, ComplianceStatusPill } from './AppShellComponents'
 import { RailItemIcon } from './AppIcons'
-import { AtondaWordmark } from './atondaBrand'
 import { useLandingMotion } from './useLandingMotion'
 import TerminalStyleHeader from './TerminalStyleHeader'
 import TerminalStyleFooter from './TerminalStyleFooter'
@@ -17,21 +16,48 @@ import TerminalStyleCalculator, { IFTACalculator } from './TerminalStyleCalculat
 import TerminalStyleProductGrid from './TerminalStyleProductGrid'
 import TerminalStyleHero from './TerminalStyleHero'
 import TerminalStyleYOSIntro from './TerminalStyleYOSIntro'
-import ComplianceDashboard from './ComplianceDashboard'
-import { FleetReportProfile } from './FleetReports'
+import TerminalStyleLogoGrid from './TerminalStyleLogoGrid'
+
+/* Compliance-only code: split out of the landing bundle. */
+const ComplianceDashboard = lazy(() => import('./ComplianceDashboard'))
+const FleetReportProfile = lazy(() => import('./FleetReports').then((m) => ({ default: m.FleetReportProfile })))
 
 export function Landing({ token, isDemoSession, startDemo, demoLoading, language, setLanguage }) {
   const landingRef = useRef(null)
   const videoRef = useRef(null)
   useLandingMotion(landingRef)
 
+  const location = useLocation()
+
+  /* Hash deep-links (/#platform from /contact etc.): scroll after paint. */
+  useEffect(() => {
+    if (!location.hash) return undefined
+    const id = location.hash.slice(1)
+    const timers = [60, 350, 900].map((ms) =>
+      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), ms),
+    )
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [location.hash])
+
   useEffect(() => {
     const video = videoRef.current
     if (!video) return undefined
     video.muted = true
+    /* Respect reduced-motion / data-saver: poster only, no autoplay. */
+    const saveData = navigator.connection?.saveData
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (saveData || reduced) return undefined
     const play = video.play()
     if (play?.catch) play.catch(() => {})
-    return undefined
+    /* Pause the fixed background video once the hero is scrolled past
+       (it is fully covered by opaque sections) to save CPU/battery. */
+    const onScroll = () => {
+      const past = window.scrollY > window.innerHeight * 1.6
+      if (past && !video.paused) video.pause()
+      else if (!past && video.paused) video.play().catch(() => {})
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   // Only overflow-x-clip — overflow-x-hidden creates a containing block and breaks hero sticky.
@@ -45,10 +71,10 @@ export function Landing({ token, isDemoSession, startDemo, demoLoading, language
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           poster={dashboardImage}
         >
-          <source src={HERO_VIDEO_URL} type="video/mp4" />
+          <source src={heroVideo} type="video/mp4" />
         </video>
       </div>
       <div
@@ -60,6 +86,7 @@ export function Landing({ token, isDemoSession, startDemo, demoLoading, language
       />
 
       <TerminalStyleHeader onRequestDemo={startDemo} />
+      <h1 className="sr-only">AtondaFleet — AI-native cargo and fleet management</h1>
 
       <TerminalStyleHero />
       <TerminalStyleProductGrid />
@@ -73,6 +100,7 @@ export function Landing({ token, isDemoSession, startDemo, demoLoading, language
       <div className="relative z-10">
         <TerminalStyleContact />
         <TerminalStyleFAQ />
+        <TerminalStyleLogoGrid />
         <TerminalStyleFooter />
       </div>
     </div>
@@ -121,7 +149,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
   const t = useT()
 
   return (
-    <div className="relative grid h-svh min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden bg-portal-deep text-ink md:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="fm-shell relative grid h-svh min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden text-ink md:grid-cols-[auto_minmax(0,1fr)]">
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
@@ -129,29 +157,42 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
         navigate={navigate}
         handleLogout={handleLogout}
       />
-      <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
-        <header className="border-b border-border bg-portal max-md:sticky max-md:top-0 max-md:z-[998] max-md:bg-portal/95 max-md:shadow-sm max-md:backdrop-blur-md">
-          <div className="compliance-header flex flex-col items-stretch gap-3 px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:pr-[7.5rem]">
-            <a href="/" className="ml-12 mr-24 inline-flex min-h-9 min-w-0 items-center sm:mr-0 md:ml-0" aria-label="AtondaFleet home"><AtondaWordmark className="text-[15px] sm:text-[22px]" textClass="text-ink" /></a>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-              <button className="min-h-10 rounded-md bg-accent px-2 py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px disabled:cursor-default disabled:opacity-45 sm:px-[18px]" onClick={refreshAllResources} disabled={!token}>{t('Sync Compliance Data')}</button>
-              <button className="min-h-10 rounded-md border border-border-strong bg-white/10 px-2 py-2 font-head text-[13px] font-semibold text-ink transition hover:-translate-y-px sm:px-[18px]" onClick={() => navigate('/portal')}>{t('Back to Portal')}</button>
+      <div className="fleet-manager-scroll flex min-h-0 min-w-0 flex-col overflow-y-auto overscroll-contain">
+        <header className="fm-topbar z-10 shrink-0 border-b border-border px-4 py-3 pl-16 pr-[7.5rem] sm:px-6 sm:pl-16 sm:pr-[8rem] md:pl-6 xl:px-8 xl:pr-[8rem] max-md:sticky max-md:top-0 max-md:z-[998]">
+          <div className="compliance-header mx-auto flex w-full max-w-[1680px] flex-wrap items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <a href="/" className="fm-logo-tile grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white transition hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="AtondaFleet home"><RailItemIcon itemKey="safety" /></a>
+              <div className="min-w-0">
+                <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{t('Operations')} <span className="text-accent">/</span> {t('Compliance')}</p>
+                <h1 className="flex items-center gap-2 font-head text-[20px] font-semibold leading-tight tracking-[-0.01em] text-ink">{t('Fleet Compliance')}</h1>
+                <p className="hidden truncate text-[12px] text-muted lg:block">{t('Document compliance, audits and reports across the fleet.')}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button className="h-10 rounded-xl bg-gradient-to-br from-[#ff6a4d] to-[#ff4b2b] px-4 font-head text-xs font-bold text-white shadow-[0_10px_24px_rgba(255,75,43,0.3)] transition hover:-translate-y-px hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0" onClick={refreshAllResources} disabled={!token}>{t('Sync Compliance Data')}</button>
+              <button className="h-10 rounded-xl border border-border bg-card px-3.5 font-head text-xs font-semibold text-ink transition hover:-translate-y-px hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0" onClick={() => navigate('/portal')}>{t('Back to Portal')}</button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 break-words p-4 pb-28 sm:p-6 md:p-8">
-          {location.pathname.startsWith('/compliance/reports/') ? <FleetReportProfile token={token} /> : <ComplianceDashboard token={token} onPermissions={setCompliancePermissions} />}
+        <main className="mx-auto w-full min-w-0 max-w-[1680px] space-y-5 break-words px-4 py-5 pb-28 sm:px-6 xl:px-8">
+          <Suspense fallback={<div role="status">Loading…</div>}>{location.pathname.startsWith('/compliance/reports/') ? <FleetReportProfile token={token} /> : <ComplianceDashboard token={token} onPermissions={setCompliancePermissions} />}</Suspense>
           {location.pathname === '/compliance' && compliancePermissions?.manage && <>
-          <h2 className="font-head text-xl font-semibold">{t('Existing fleet overview')}</h2>
-          <section className="rounded-2xl border border-border bg-card/60 p-6 md:p-8">
+          <div className="flex items-center gap-3 pt-2">
+            <span className="fm-head-tile !h-10 !w-10 !rounded-xl"><RailItemIcon itemKey="fleet-view" /></span>
+            <div>
+              <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{t('Operations')} <span className="text-accent">/</span> {t('Overview')}</p>
+              <h2 className="font-head text-xl font-semibold tracking-[-0.01em] text-ink">{t('Existing fleet overview')}</h2>
+            </div>
+          </div>
+          <section className="fm-hero relative overflow-hidden rounded-3xl p-6 text-white md:p-8">
             <EyebrowRow label={t('FLEET COMPLIANCE')} />
-            <h1 className="flex items-center gap-2"><span className="text-accent"><RailItemIcon itemKey="safety" /></span>{t('Stay audit-ready with a clear compliance command center')}</h1>
-            <p>{t('Track driver license status, maintenance risk, and IFTA record coverage in one place.')}</p>
+            <h3 className="mt-2 flex max-w-2xl items-start gap-2.5 font-head text-2xl font-semibold leading-tight tracking-[-0.01em] md:text-[28px]"><span className="mt-1 shrink-0 text-accent"><RailItemIcon itemKey="safety" /></span>{t('Stay audit-ready with a clear compliance command center')}</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/70">{t('Track driver license status, maintenance risk, and IFTA record coverage in one place.')}</p>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <article className="rounded-xl border border-border bg-card p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:block [&_strong]:font-head [&_strong]:text-2xl [&_strong]:text-ink">
+            <article className="fm-card fm-stat p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:mb-3 [&_strong]:block [&_strong]:font-head [&_strong]:text-[32px] [&_strong]:leading-none [&_strong]:tracking-[-0.03em] [&_strong]:tabular-nums [&_strong]:text-ink">
               <p>{t('Fleet Units')}</p>
               <strong>{trucks.length}</strong>
               <ComplianceStatusPill
@@ -160,7 +201,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
               />
             </article>
 
-            <article className="rounded-xl border border-border bg-card p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:block [&_strong]:font-head [&_strong]:text-2xl [&_strong]:text-ink">
+            <article className="fm-card fm-stat p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:mb-3 [&_strong]:block [&_strong]:font-head [&_strong]:text-[32px] [&_strong]:leading-none [&_strong]:tracking-[-0.03em] [&_strong]:tabular-nums [&_strong]:text-ink">
               <p>{t('Driver Licensing')}</p>
               <strong>{drivers.length}</strong>
               <ComplianceStatusPill
@@ -169,7 +210,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
               />
             </article>
 
-            <article className="rounded-xl border border-border bg-card p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:block [&_strong]:font-head [&_strong]:text-2xl [&_strong]:text-ink">
+            <article className="fm-card fm-stat p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:mb-3 [&_strong]:block [&_strong]:font-head [&_strong]:text-[32px] [&_strong]:leading-none [&_strong]:tracking-[-0.03em] [&_strong]:tabular-nums [&_strong]:text-ink">
               <p>{t('IFTA Record Coverage')}</p>
               <strong>{iftaCoverage}%</strong>
               <ComplianceStatusPill
@@ -178,7 +219,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
               />
             </article>
 
-            <article className="rounded-xl border border-border bg-card p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:block [&_strong]:font-head [&_strong]:text-2xl [&_strong]:text-ink">
+            <article className="fm-card fm-stat p-5 [&_p]:text-xs [&_p]:uppercase [&_p]:tracking-wider [&_p]:text-muted [&_strong]:mt-2 [&_strong]:mb-3 [&_strong]:block [&_strong]:font-head [&_strong]:text-[32px] [&_strong]:leading-none [&_strong]:tracking-[-0.03em] [&_strong]:tabular-nums [&_strong]:text-ink">
               <p>{t('Open Risks')}</p>
               <strong>{totalRiskItems}</strong>
               <ComplianceStatusPill
@@ -189,16 +230,16 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
           </section>
 
           <section className="grid gap-4 lg:grid-cols-2">
-            <article className="rounded-xl border border-border bg-card p-5">
+            <article className="fm-card p-5">
               <div className="mb-4 flex items-center justify-between gap-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink">
                 <h3>{t('Driver License Watchlist')}</h3>
-                <button className="font-head text-xs font-semibold text-accent transition hover:text-accent-hot" onClick={() => navigate('/portal')}>{t('Open Drivers')}</button>
+                <button className="rounded font-head text-xs font-semibold text-accent transition hover:text-accent-hot hover:underline hover:underline-offset-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => navigate('/portal')}>{t('Open Drivers')}</button>
               </div>
               <div className="space-y-3">
                 {drivers.length === 0 && <p className="text-sm text-muted">{t('No driver records yet.')}</p>}
 
                 {expiredDrivers.map((driver) => (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-dark/40 px-3 py-3 [&_strong]:font-head [&_strong]:text-sm [&_strong]:text-ink [&_p]:text-xs [&_p]:text-muted" key={`expired-${driver.id}`}>
+                  <div className="fm-tile flex items-center justify-between gap-3 rounded-2xl px-4 py-3 [&_strong]:font-head [&_strong]:text-sm [&_strong]:text-ink [&_p]:text-xs [&_p]:text-muted" key={`expired-${driver.id}`}>
                     <div>
                       <strong>{driver.full_name ?? t('Unknown Driver')}</strong>
                       <p>{driver.license_number ?? t('No license number')}</p>
@@ -208,7 +249,7 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
                 ))}
 
                 {expiringDrivers.map((driver) => (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-dark/40 px-3 py-3 [&_strong]:font-head [&_strong]:text-sm [&_strong]:text-ink [&_p]:text-xs [&_p]:text-muted" key={`expiring-${driver.id}`}>
+                  <div className="fm-tile flex items-center justify-between gap-3 rounded-2xl px-4 py-3 [&_strong]:font-head [&_strong]:text-sm [&_strong]:text-ink [&_p]:text-xs [&_p]:text-muted" key={`expiring-${driver.id}`}>
                     <div>
                       <strong>{driver.full_name ?? t('Unknown Driver')}</strong>
                       <p>{t('Expires {date}', { date: driver.license_expiry })}</p>
@@ -223,10 +264,10 @@ export function FleetCompliance({ token, resources, refreshAllResources, handleL
               </div>
             </article>
 
-            <article className="rounded-xl border border-border bg-card p-5">
+            <article className="fm-card p-5">
               <div className="mb-4 flex items-center justify-between gap-3 [&_h3]:font-head [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-ink">
                 <h3>{t('Maintenance + IFTA Health')}</h3>
-                <button className="font-head text-xs font-semibold text-accent transition hover:text-accent-hot" onClick={() => navigate('/portal')}>{t('Open Records')}</button>
+                <button className="rounded font-head text-xs font-semibold text-accent transition hover:text-accent-hot hover:underline hover:underline-offset-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => navigate('/portal')}>{t('Open Records')}</button>
               </div>
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3 border-b border-border/50 py-3 text-sm text-body last:border-0">

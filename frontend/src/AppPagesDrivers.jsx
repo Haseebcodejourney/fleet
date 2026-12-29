@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { RecordCard } from './RecordProfiles'
 import { RESOURCE_CONFIG, apiRequest, formatDaysUntilExpiry, humanizeLicenseStatus } from './appShared'
 import { useT } from './appContexts'
 import { FleetPortalRail } from './AppShellComponents'
@@ -10,6 +9,56 @@ import ReceiptHistory from './ReceiptHistory'
 import DriverRecords from './DriverRecords'
 import DriverActivity from './DriverActivity'
 import { AssignmentNotifications } from './AssignmentNotifications'
+
+function AnimatedNumber({ value }) {
+  const [display, setDisplay] = useState(value)
+  const prev = useRef(value)
+  useEffect(() => {
+    const from = prev.current
+    prev.current = value
+    if (from === value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setDisplay(value); return undefined }
+    let raf
+    const start = performance.now()
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 550)
+      setDisplay(from + (value - from) * (1 - (1 - t) ** 3))
+      if (t < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [value])
+  return <>{Math.round(display)}</>
+}
+
+function driverInitials(name) {
+  return (name ?? '?').trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || '?'
+}
+
+const LICENSE_META = {
+  valid: { color: '#33d17a', pill: 'bg-green/15 text-green ring-1 ring-inset ring-green/25', avatar: 'from-emerald-500/35 to-teal-700/35 text-emerald-300' },
+  expiring_soon: { color: '#e39a12', pill: 'bg-accent-hot/15 text-accent-hot ring-1 ring-inset ring-accent-hot/25', avatar: 'from-amber-500/35 to-orange-700/35 text-amber-300' },
+  expired: { color: '#f87171', pill: 'bg-red-500/15 text-red-400 ring-1 ring-inset ring-red-400/25', avatar: 'from-red-500/35 to-rose-800/35 text-red-300' },
+}
+function licenseMeta(status) { return LICENSE_META[status] ?? LICENSE_META.valid }
+
+function ComplianceDonut({ pct }) {
+  const clamped = Math.max(0, Math.min(100, pct))
+  const circumference = 2 * Math.PI * 30
+  const color = clamped >= 90 ? '#33d17a' : clamped >= 70 ? '#e39a12' : '#f87171'
+  return (
+    <div className="relative h-[84px] w-[84px] shrink-0">
+      <svg viewBox="0 0 76 76" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="38" cy="38" r="30" fill="none" strokeWidth="8" className="stroke-border/60" />
+        <circle cx="38" cy="38" r="30" fill="none" strokeWidth="8" strokeLinecap="round" stroke={color}
+          strokeDasharray={circumference} strokeDashoffset={circumference * (1 - clamped / 100)}
+          style={{ transition: 'stroke-dashoffset 800ms cubic-bezier(0.22,1,0.36,1), stroke 300ms ease' }} />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center">
+        <span className="font-head text-lg font-semibold tabular-nums text-ink"><AnimatedNumber value={Math.round(clamped)} />%</span>
+      </div>
+    </div>
+  )
+}
 
 export function DriversPage({ token, resources, refreshAllResources, handleLogout, fetchResource }) {
   const emptyDriverForm = {
@@ -215,9 +264,26 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
 
   const validCount = drivers.filter((d) => d.license_status === 'valid').length
   const unassignedCount = drivers.filter((d) => d.assigned_truck_id === null || d.assigned_truck_id === undefined).length
+  const assignedCount = drivers.length - unassignedCount
+  const compliancePct = drivers.length ? (validCount / drivers.length) * 100 : 0
+  const shareOfTotal = (n) => (drivers.length ? Math.round((n / drivers.length) * 100) : 0)
+  const filterOptions = [
+    { id: 'all', label: 'All', count: drivers.length },
+    { id: 'valid', label: 'Valid', count: validCount },
+    { id: 'expiring_soon', label: 'Expiring', count: expiringSoonCount },
+    { id: 'expired', label: 'Expired', count: expiredCount },
+  ]
+  const filterIndex = Math.max(0, filterOptions.findIndex((f) => f.id === statusFilter))
+
+  useEffect(() => {
+    if (!showAddForm) return undefined
+    const onKey = (e) => { if (e.key === 'Escape' && !saving) setShowAddForm(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showAddForm, saving])
 
   return (
-    <div className="h-[100vh] h-svh max-h-[100vh] overflow-hidden bg-portal-deep text-ink grid grid-cols-[auto_minmax(0,1fr)]">
+    <div className="fm-shell h-[100vh] h-svh max-h-[100vh] overflow-hidden text-ink grid grid-cols-[auto_minmax(0,1fr)]">
       <FleetPortalRail
         railCollapsed={railCollapsed}
         setRailCollapsed={setRailCollapsed}
@@ -227,19 +293,21 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
       />
 
       <section className="flex min-h-0 min-w-0 flex-col overflow-y-auto md:overflow-hidden">
-        <header className="drivers-page-header shrink-0 border-b border-border bg-card/70 px-5 py-4 pr-[7.5rem] backdrop-blur-md md:px-8 md:pr-[7.5rem]">
+        <header className="drivers-page-header fm-topbar z-10 shrink-0 border-b border-border px-4 py-3 pr-[7.5rem] sm:px-6 sm:pr-[8rem] xl:px-8 xl:pr-[8rem]">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/12 text-accent"><RailItemIcon itemKey="drivers" /></span>
-              <div>
-                <h1 className="flex items-center gap-2 font-head text-[22px] font-semibold tracking-[-0.02em] text-ink">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="fm-logo-tile grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white"><RailItemIcon itemKey="drivers" /></span>
+              <div className="min-w-0">
+                <p className="font-head text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{t('Operations')} <span className="text-accent">/</span> {t('People')}</p>
+                <h1 className="flex items-center gap-2 font-head text-[20px] font-semibold leading-tight tracking-[-0.01em] text-ink">
                   {t('Drivers')}
-                  <span className="rounded-full bg-dark/40 px-2.5 py-0.5 font-head text-xs font-semibold text-muted">{drivers.length}</span>
+                  <span className="rounded-full border border-accent/25 bg-accent/10 px-2.5 py-0.5 font-head text-[11px] font-bold tabular-nums text-accent">{drivers.length}</span>
                 </h1>
-                <p className="text-[13px] text-muted">{t('Manage profiles, license compliance, and truck assignments across the fleet.')}</p>
+                <p className="hidden truncate text-[12px] text-muted lg:block">{t('Manage profiles, license compliance, and truck assignments across the fleet.')}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <span className="drv-bell">
               <AssignmentNotifications
                 token={token}
                 trucks={trucks}
@@ -249,9 +317,10 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                   if (driverResource) await fetchResource(driverResource)
                 }}
               />
+              </span>
               <button
                 type="button"
-                className="rounded-lg border border-border bg-card px-3.5 py-2 font-head text-xs font-semibold text-ink transition hover:border-border-strong disabled:opacity-45"
+                className="h-10 rounded-xl border border-border bg-card px-3.5 font-head text-xs font-semibold text-ink transition hover:-translate-y-px hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                 onClick={() => runToolbarAction(async () => {
                   if (driverResource) await fetchResource(driverResource)
                 })}
@@ -261,7 +330,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </button>
               <button
                 type="button"
-                className="rounded-lg border border-border bg-card px-3.5 py-2 font-head text-xs font-semibold text-ink transition hover:border-border-strong disabled:opacity-45"
+                className="h-10 rounded-xl border border-border bg-card px-3.5 font-head text-xs font-semibold text-ink transition hover:-translate-y-px hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                 onClick={() => runToolbarAction(refreshAllResources)}
                 disabled={!token || toolbarBusy}
               >
@@ -269,7 +338,7 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </button>
               <button
                 type="button"
-                className="rounded-lg bg-accent px-4 py-2 font-head text-xs font-bold text-white shadow-sm transition hover:bg-accent-hot"
+                className="h-10 rounded-xl bg-gradient-to-br from-[#ff6a4d] to-[#ff4b2b] px-4 font-head text-xs font-bold text-white shadow-[0_10px_24px_rgba(255,75,43,0.3)] transition hover:-translate-y-px hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0"
                 onClick={() => { setMessage(''); setShowAddForm(true) }}
               >
                 + {t('Add driver')}
@@ -278,33 +347,56 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
           </div>
         </header>
 
-        <div className="min-h-0 flex-none p-5 md:flex-1 md:overflow-y-auto md:overscroll-contain md:p-8" tabIndex={0} aria-label={t('Drivers')}>
-          <div className="mx-auto flex max-w-[1400px] flex-col gap-5 pb-8">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="fleet-manager-scroll min-h-0 flex-none px-4 py-4 sm:px-6 md:flex-1 md:overflow-y-auto md:overscroll-contain lg:py-5 xl:px-8" tabIndex={0} aria-label={t('Drivers')}>
+          <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 pb-8">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(280px,1.25fr)]">
               {[
-                { label: 'Total drivers', value: drivers.length, dot: 'bg-sky-400' },
-                { label: 'Valid licenses', value: validCount, dot: 'bg-green' },
-                { label: 'Expiring soon', value: expiringSoonCount, dot: 'bg-accent-hot' },
-                { label: 'Expired / unassigned', value: `${expiredCount} / ${unassignedCount}`, dot: 'bg-red-400' },
-              ].map((stat) => (
-                <article key={stat.label} className="rounded-xl border border-border bg-card px-5 py-4">
-                  <p className="flex items-center gap-2 text-[13px] font-medium text-muted"><span className={`h-2 w-2 rounded-full ${stat.dot}`} />{t(stat.label)}</p>
-                  <p className="mt-2 font-head text-[30px] font-semibold leading-none tracking-[-0.03em] text-ink">{stat.value}</p>
+                { label: 'Total drivers', value: drivers.length, color: '#38bdf8', share: drivers.length ? 100 : 0, sub: t('{n} assigned to a truck', { n: assignedCount }), icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
+                { label: 'Valid licenses', value: validCount, color: '#33d17a', share: shareOfTotal(validCount), sub: t('{n}% of all drivers', { n: shareOfTotal(validCount) }), icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4' },
+                { label: 'Expiring soon', value: expiringSoonCount, color: '#e39a12', share: shareOfTotal(expiringSoonCount), sub: t('Renew before they lapse'), icon: 'M12 8v4l3 3M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20z' },
+                { label: 'Expired / unassigned', value: null, color: '#f87171', share: shareOfTotal(expiredCount), sub: t('Needs attention first'), icon: 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01' },
+              ].map((stat, i) => (
+                <article key={stat.label} className="fm-card fm-stat px-5 py-4" style={{ '--fm-delay': `${i * 60}ms` }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-[13px] font-medium text-muted"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: stat.color }} />{t(stat.label)}</p>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${stat.color}1f`, color: stat.color }}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden="true"><path d={stat.icon} /></svg>
+                    </span>
+                  </div>
+                  <p className="mt-2 font-head text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">
+                    {stat.value === null
+                      ? <><AnimatedNumber value={expiredCount} /><span className="mx-1 text-muted">/</span><AnimatedNumber value={unassignedCount} /></>
+                      : <AnimatedNumber value={stat.value} />}
+                  </p>
+                  <div className="fm-bar mt-3" aria-hidden="true"><span style={{ width: `${stat.share}%`, background: `linear-gradient(90deg, ${stat.color}, ${stat.color}99)` }} /></div>
+                  <p className="mt-2 text-xs text-muted">{stat.sub}</p>
                 </article>
               ))}
+              <article className="fm-card fm-stat flex items-center gap-4 px-5 py-4 sm:col-span-2 xl:col-span-1" style={{ '--fm-delay': '240ms' }} aria-label={t('License compliance')}>
+                <ComplianceDonut pct={compliancePct} />
+                <div className="min-w-0">
+                  <p className="font-head text-sm font-semibold text-ink">{t('License compliance')}</p>
+                  <p className="mt-0.5 text-xs text-muted">{drivers.length ? t('{valid} of {total} licenses valid', { valid: validCount, total: drivers.length }) : t('No drivers yet')}</p>
+                  <ul className="mt-2.5 space-y-1 text-xs text-muted">
+                    <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-green" />{t('Valid')} · <span className="tabular-nums text-ink">{validCount}</span></li>
+                    <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-accent-hot" />{t('Expiring')} · <span className="tabular-nums text-ink">{expiringSoonCount}</span></li>
+                    <li className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-red-400" />{t('Expired')} · <span className="tabular-nums text-ink">{expiredCount}</span></li>
+                  </ul>
+                </div>
+              </article>
             </div>
 
             {message && !showAddForm && (
-              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green/30 bg-green/10 px-4 py-3 text-sm text-green">
+              <div role="status" className="fm-rise flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-green/30 bg-green/10 px-4 py-3 text-sm text-green">
                 <span>{message}</span>
                 {createdDriverId && <button type="button" className="font-semibold underline" onClick={() => navigate(`/drivers/${createdDriverId}`)}>{t('Set up driver login')}</button>}
               </div>
             )}
 
-            <DriverActivity token={token} />
+            <div className="fm-driver-activity drv-activity"><DriverActivity token={token} /></div>
 
             {criticalLicenseAlerts.length > 0 && (
-              <section className="overflow-hidden rounded-2xl border border-accent-hot/30 bg-accent-hot/[0.06]" aria-live="polite">
+              <section className="fm-card overflow-hidden !border-accent-hot/30" aria-live="polite">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-accent-hot/20 px-4 py-3">
                   <h2 className="font-head text-sm font-semibold text-ink">{t('License alerts')}</h2>
                   <span className="rounded-full bg-accent-hot/15 px-2.5 py-0.5 font-head text-[10px] font-bold uppercase tracking-wide text-accent-hot">
@@ -341,31 +433,33 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </section>
             )}
 
-            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card/60 p-3 sm:flex-row sm:items-center">
-              <input
-                className="min-w-0 flex-1 rounded-xl border border-border bg-dark/20 px-3 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-[#FF4B2B]"
-                placeholder={t('Search name, email, phone, license, or truck…')}
-                value={queryText}
-                onChange={(e) => setQueryText(e.target.value)}
-              />
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'valid', label: 'Valid' },
-                  { id: 'expiring_soon', label: 'Expiring' },
-                  { id: 'expired', label: 'Expired' },
-                ].map((filter) => (
+            <div className="fm-card flex flex-col gap-3 p-3 lg:flex-row lg:items-center" style={{ '--fm-delay': '80ms' }}>
+              <div className="relative min-w-0 flex-1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+                <input
+                  className="h-11 w-full rounded-xl border border-border bg-dark/20 pl-10 pr-10 text-sm text-ink outline-none transition placeholder:text-muted hover:border-border-strong focus:border-[#FF4B2B] focus:ring-2 focus:ring-[#FF4B2B]/25"
+                  placeholder={t('Search name, email, phone, license, or truck…')}
+                  value={queryText}
+                  onChange={(e) => setQueryText(e.target.value)}
+                  aria-label={t('Search drivers')}
+                />
+                {queryText && (
+                  <button type="button" aria-label={t('Clear search')} onClick={() => setQueryText('')} className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-muted transition hover:bg-white/5 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">✕</button>
+                )}
+              </div>
+              <div className="relative grid shrink-0 grid-cols-4 rounded-2xl border border-border bg-dark/25 p-1" role="tablist" aria-label={t('License status filter')}>
+                <span className="drv-filter-pill" style={{ transform: `translateX(${filterIndex * 100}%)` }} aria-hidden="true" />
+                {filterOptions.map((filter) => (
                   <button
                     type="button"
                     key={filter.id}
-                    className={`rounded-lg px-3 py-2 font-head text-xs font-semibold transition ${
-                      statusFilter === filter.id
-                        ? 'bg-[#FF4B2B]/18 text-[#FF4B2B]'
-                        : 'border border-border bg-card text-muted hover:text-ink'
-                    }`}
+                    role="tab"
+                    aria-selected={statusFilter === filter.id}
+                    className={`relative z-[1] flex h-9 items-center justify-center gap-1.5 rounded-xl px-3 font-head text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${statusFilter === filter.id ? 'text-ink' : 'text-muted hover:text-ink'}`}
                     onClick={() => setStatusFilter(filter.id)}
                   >
                     {t(filter.label)}
+                    <span className={`rounded-full px-1.5 py-px font-head text-[10px] font-bold tabular-nums ${statusFilter === filter.id ? 'bg-accent/20 text-accent' : 'bg-dark/40 text-muted'}`}>{filter.count}</span>
                   </button>
                 ))}
               </div>
@@ -373,20 +467,23 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
 
             <div className="grid gap-5">
               {showAddForm && (
-              <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setShowAddForm(false) }}>
-              <form className="h-full w-full max-w-md overflow-y-auto border-l border-border bg-card shadow-2xl" onSubmit={handleCreateDriver}>
-                <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-card px-5 py-4">
-                  <div>
+              <div className="drv-overlay fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-sm" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setShowAddForm(false) }}>
+              <form className="drv-drawer fleet-manager-scroll h-full w-full max-w-md overflow-y-auto rounded-l-3xl border-l border-border bg-card shadow-2xl" onSubmit={handleCreateDriver} role="dialog" aria-modal="true" aria-label={t('Add driver')}>
+                <div className="fm-topbar sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border px-5 py-4">
+                  <div className="flex items-start gap-3">
+                    <span className="fm-logo-tile grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"><RailItemIcon itemKey="drivers" /></span>
+                    <div>
                     <h2 className="font-head text-base font-semibold text-ink">{t('Add driver')}</h2>
                     <p className="mt-0.5 text-xs text-muted">{t('Create a profile and optionally assign an open truck.')}</p>
+                    </div>
                   </div>
-                  <button type="button" className="rounded-md px-2 py-1 text-sm text-muted hover:text-ink" onClick={() => setShowAddForm(false)} aria-label={t('Close')}>✕</button>
+                  <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-border text-sm text-muted transition hover:border-border-strong hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setShowAddForm(false)} aria-label={t('Close')}>✕</button>
                 </div>
                 <div className="space-y-4 p-4">
-                  <div className="space-y-2 rounded-xl border border-border p-4">
+                  <div className="fm-tile space-y-2 rounded-2xl p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('Profile')}</p>
                     <p className="text-xs text-muted">{t('Contact and personal information.')}</p>
-                    <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink">
+                    <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:h-11 [&_input]:py-2.5 hover:[&_input]:border-border-strong focus:[&_input]:ring-2 focus:[&_input]:ring-[#FF4B2B]/25 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:h-11 [&_select]:py-2.5 hover:[&_select]:border-border-strong focus:[&_select]:border-[#FF4B2B] [&_select]:text-sm [&_select]:text-ink">
                       <input required placeholder={t('Full name')} value={driverForm.full_name} onChange={(e) => setDriverForm((f) => ({ ...f, full_name: e.target.value }))} />
                       <input required type="email" placeholder={t('Email')} value={driverForm.email} onChange={(e) => setDriverForm((f) => ({ ...f, email: e.target.value }))} />
                       <input required placeholder={t('Phone')} value={driverForm.phone} onChange={(e) => setDriverForm((f) => ({ ...f, phone: e.target.value }))} />
@@ -394,10 +491,10 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                     </div>
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-border p-4">
+                  <div className="fm-tile space-y-2 rounded-2xl p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('License')}</p>
                     <p className="text-xs text-muted">{t('License details and important dates.')}</p>
-                    <div className="grid gap-2 sm:grid-cols-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_label]:space-y-1 [&_label]:text-[11px] [&_label]:text-muted [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink">
+                    <div className="grid gap-2 sm:grid-cols-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:h-11 [&_input]:py-2.5 hover:[&_input]:border-border-strong focus:[&_input]:ring-2 focus:[&_input]:ring-[#FF4B2B]/25 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_label]:space-y-1 [&_label]:text-[11px] [&_label]:text-muted [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:h-11 [&_select]:py-2.5 hover:[&_select]:border-border-strong focus:[&_select]:border-[#FF4B2B] [&_select]:text-sm [&_select]:text-ink">
                       <input required className="sm:col-span-2" placeholder={t('License number')} value={driverForm.license_number} onChange={(e) => setDriverForm((f) => ({ ...f, license_number: e.target.value }))} />
                       <select value={driverForm.license_class} onChange={(e) => setDriverForm((f) => ({ ...f, license_class: e.target.value }))}>
                         <option value="C">{t('CDL Class {c}', { c: 'C' })}</option>
@@ -420,10 +517,10 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                     </div>
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-border p-4">
+                  <div className="fm-tile space-y-2 rounded-2xl p-4">
                     <p className="font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t('Assignment & emergency')}</p>
                     <p className="text-xs text-muted">{t('Truck assignment and emergency contact.')}</p>
-                    <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:py-2.5 [&_select]:text-sm [&_select]:text-ink [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-dark/25 [&_textarea]:px-3 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:text-ink [&_textarea]:outline-none focus:[&_textarea]:border-[#FF4B2B]">
+                    <div className="grid gap-2 [&_input]:w-full [&_input]:rounded-xl [&_input]:border [&_input]:border-border [&_input]:bg-dark/25 [&_input]:px-3 [&_input]:h-11 [&_input]:py-2.5 hover:[&_input]:border-border-strong focus:[&_input]:ring-2 focus:[&_input]:ring-[#FF4B2B]/25 [&_input]:text-sm [&_input]:text-ink [&_input]:outline-none focus:[&_input]:border-[#FF4B2B] [&_select]:w-full [&_select]:rounded-xl [&_select]:border [&_select]:border-border [&_select]:bg-dark/25 [&_select]:px-3 [&_select]:h-11 [&_select]:py-2.5 hover:[&_select]:border-border-strong focus:[&_select]:border-[#FF4B2B] [&_select]:text-sm [&_select]:text-ink [&_textarea]:w-full [&_textarea]:rounded-xl [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-dark/25 [&_textarea]:px-3 [&_textarea]:py-2.5 [&_textarea]:text-sm [&_textarea]:text-ink [&_textarea]:outline-none focus:[&_textarea]:border-[#FF4B2B]">
                       <select value={driverForm.assigned_truck_id} onChange={(e) => setDriverForm((f) => ({ ...f, assigned_truck_id: e.target.value }))}>
                         <option value="">{t('Unassigned truck')}</option>
                         {unoccupiedTrucks.map((truck) => (
@@ -436,15 +533,15 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-4">
+                  <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur">
                     <button
                       type="submit"
-                      className="rounded-lg bg-accent px-5 py-2.5 font-head text-xs font-bold text-white transition hover:bg-accent-hot disabled:opacity-45"
+                      className="h-11 rounded-xl bg-gradient-to-br from-[#ff6a4d] to-[#ff4b2b] px-5 font-head text-xs font-bold text-white shadow-[0_10px_24px_rgba(255,75,43,0.3)] transition hover:-translate-y-px hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                       disabled={saving}
                     >
                       {t(saving ? 'Saving…' : 'Save driver')}
                     </button>
-                    <button type="button" className="rounded-lg border border-border px-4 py-2.5 font-head text-xs font-semibold text-ink" onClick={() => setShowAddForm(false)}>{t('Cancel')}</button>
+                    <button type="button" className="h-11 rounded-xl border border-border px-4 font-head text-xs font-semibold text-ink transition hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => setShowAddForm(false)}>{t('Cancel')}</button>
                     {message && <p className="text-sm text-red-400">{message}</p>}
                   </div>
                 </div>
@@ -452,15 +549,18 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
               </div>
               )}
 
-              <article className="overflow-hidden rounded-xl border border-border bg-card">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
-                  <div>
-                    <h2 className="font-head text-sm font-semibold text-ink">{t('Driver roster')}</h2>
-                    <p className="text-xs text-muted">{t('{shown} shown · {trucks} trucks available', { shown: filteredDrivers.length, trucks: unoccupiedTrucks.length })}</p>
+              <article className="fm-card overflow-hidden" style={{ '--fm-delay': '140ms' }}>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+                  <div className="flex items-center gap-3">
+                    <span className="fm-head-tile"><RailItemIcon itemKey="drivers" /></span>
+                    <div>
+                      <h2 className="font-head text-sm font-semibold text-ink">{t('Driver roster')}</h2>
+                      <p className="text-xs text-muted">{t('{shown} shown · {trucks} trucks available', { shown: filteredDrivers.length, trucks: unoccupiedTrucks.length })}</p>
+                    </div>
                   </div>
                   <button
                     type="button"
-                    className="rounded-lg border border-border bg-dark/20 px-2.5 py-1.5 font-head text-[11px] font-semibold text-ink transition hover:border-[#FF4B2B] disabled:opacity-45"
+                    className="h-10 rounded-xl border border-border bg-dark/20 px-3.5 font-head text-[11px] font-semibold text-ink transition hover:-translate-y-px hover:border-[#FF4B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                     onClick={() => runToolbarAction(async () => {
                       if (truckResource) await fetchResource(truckResource)
                     })}
@@ -471,101 +571,172 @@ export function DriversPage({ token, resources, refreshAllResources, handleLogou
                 </div>
 
                 {(trucks.length === 0 || assignmentMessage) && (
-                  <div className="space-y-1 border-b border-border/50 px-4 py-3 text-sm">
-                    {trucks.length === 0 && <p className="text-muted">{t('No trucks yet. Add vehicles first, then assign drivers.')}</p>}
-                    {assignmentMessage && <p className="text-green">{assignmentMessage}</p>}
+                  <div className="space-y-2 border-b border-border/50 px-5 py-3 text-sm">
+                    {trucks.length === 0 && (
+                      <p className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-400/25 bg-sky-400/[0.07] px-4 py-2.5 text-[13px] text-body">
+                        <span>{t('No trucks yet. Add vehicles first, then assign drivers.')}</span>
+                        <button type="button" className="font-head text-xs font-bold text-sky-400 underline-offset-2 transition hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => navigate('/vehicles')}>{t('Add vehicles')}</button>
+                      </p>
+                    )}
+                    {assignmentMessage && <p className="rounded-2xl border border-green/25 bg-green/10 px-4 py-2.5 text-[13px] text-green" role="status">{assignmentMessage}</p>}
                   </div>
                 )}
 
-                <div className="grid gap-3 p-4 sm:grid-cols-2 2xl:hidden">
-                  {filteredDrivers.map((driver) => <RecordCard key={driver.id} title={driver.full_name} description={driver.email} meta={`${humanizeLicenseStatus(driver.license_status, t)} · ${driver.assigned_truck_label ?? t('Unassigned')}`} actionLabel={t('View profile')} onClick={() => navigate(`/drivers/${driver.id}`)} />)}
-                  {!filteredDrivers.length && <p className="py-6 text-sm text-muted">{t('No drivers match the current filters.')}</p>}
-                </div>
-                <div className="hidden overflow-auto 2xl:block">
-                  <table className="w-full min-w-[860px] border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-band/40">
-                        {['Driver', 'License', 'Expiry', 'Status', 'Truck', 'Reassign', ''].map((heading) => (
-                          <th key={heading || 'actions'} className="px-3 py-3 font-head text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{heading && t(heading)}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredDrivers.length === 0 && (
-                        <tr>
-                          <td colSpan={7} className="px-3 py-14 text-center text-muted">{t('No drivers match the current filters.')}</td>
-                        </tr>
-                      )}
-                      {filteredDrivers.map((driver) => (
-                        <tr
-                          key={driver.id}
-                          className={`border-b border-border/40 transition hover:bg-white/[0.02] ${
-                            driver.license_status === 'expired' ? 'bg-red-500/[0.04]' : driver.license_status === 'expiring_soon' ? 'bg-accent-hot/[0.04]' : ''
-                          }`}
-                        >
-                          <td className="px-3 py-3">
-                            <div className="flex items-center gap-3">
-                              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FF4B2B]/15 font-head text-xs font-bold text-[#FF4B2B]">
-                                {(driver.full_name ?? '?').slice(0, 1).toUpperCase()}
-                              </span>
-                              <div className="min-w-0">
+                {filteredDrivers.length === 0 ? (
+                  <div className="drv-empty flex flex-col items-center px-6 py-14 text-center">
+                    <span className="drv-empty-ring grid h-20 w-20 place-items-center rounded-full text-accent">
+                      <RailItemIcon itemKey="drivers" />
+                    </span>
+                    <h3 className="mt-5 font-head text-base font-semibold text-ink">
+                      {drivers.length === 0 ? t('No drivers yet') : t('No drivers match the current filters.')}
+                    </h3>
+                    <p className="mt-1.5 max-w-sm text-sm text-muted">
+                      {drivers.length === 0
+                        ? t('Add your first driver to track license compliance and truck assignments.')
+                        : t('Try a different search, or clear the filters to see every driver.')}
+                    </p>
+                    {drivers.length === 0 ? (
+                      <button type="button" className="mt-5 h-11 rounded-xl bg-gradient-to-br from-[#ff6a4d] to-[#ff4b2b] px-5 font-head text-xs font-bold text-white shadow-[0_10px_24px_rgba(255,75,43,0.3)] transition hover:-translate-y-px hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => { setMessage(''); setShowAddForm(true) }}>
+                        + {t('Add driver')}
+                      </button>
+                    ) : (
+                      <button type="button" className="mt-5 h-11 rounded-xl border border-border px-5 font-head text-xs font-semibold text-ink transition hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => { setQueryText(''); setStatusFilter('all') }}>
+                        {t('Clear search and filters')}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid gap-3 p-4 sm:grid-cols-2 xl:hidden">
+                      {filteredDrivers.map((driver, i) => {
+                        const meta = licenseMeta(driver.license_status)
+                        const days = driver.license_days_until_expiry
+                        return (
+                          <article key={driver.id} className="drv-row fm-tile rounded-2xl p-4" style={{ '--drv-delay': `${Math.min(i, 11) * 35}ms` }}>
+                            <div className="flex items-start gap-3">
+                              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br font-head text-[13px] font-bold ring-1 ring-inset ring-white/10 ${meta.avatar}`}>{driverInitials(driver.full_name)}</span>
+                              <div className="min-w-0 flex-1">
                                 <p className="truncate font-head text-sm font-semibold text-ink">{driver.full_name}</p>
                                 <p className="truncate text-xs text-muted">{driver.email}</p>
                               </div>
+                              <span className={`shrink-0 rounded-full px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide ${meta.pill}`}>{humanizeLicenseStatus(driver.license_status, t)}</span>
                             </div>
-                          </td>
-                          <td className="px-3 py-3 text-body">
-                            <p>{driver.license_number}</p>
-                            <p className="text-xs text-muted">{t('Class {c}', { c: driver.license_class })} · {driver.license_state ?? '—'}</p>
-                          </td>
-                          <td className="px-3 py-3 text-body">
-                            <p>{driver.license_expiry}</p>
-                            <p className="text-xs text-muted">{formatDaysUntilExpiry(driver.license_days_until_expiry, t)}</p>
-                          </td>
-                          <td className="px-3 py-3">
-                            <span className={`inline-flex rounded-full px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide ${
-                              driver.license_status === 'expired'
+                            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                              <div className="rounded-xl bg-dark/25 px-3 py-2">
+                                <dt className="font-head text-[9px] font-bold uppercase tracking-[0.12em] text-muted">{t('License')}</dt>
+                                <dd className="mt-0.5 truncate font-mono text-[12px] text-ink">{driver.license_number}</dd>
+                              </div>
+                              <div className="rounded-xl bg-dark/25 px-3 py-2">
+                                <dt className="font-head text-[9px] font-bold uppercase tracking-[0.12em] text-muted">{t('Expiry')}</dt>
+                                <dd className="mt-0.5 truncate text-ink">{driver.license_expiry} · {formatDaysUntilExpiry(days, t)}</dd>
+                              </div>
+                            </dl>
+                            <div className="mt-3 flex items-center gap-2">
+                              <select
+                                className="h-10 min-w-0 flex-1 cursor-pointer rounded-xl border border-border bg-dark/25 px-2.5 text-xs text-ink outline-none transition hover:border-border-strong focus:border-[#FF4B2B] disabled:opacity-45"
+                                value={driver.assigned_truck_id ?? ''}
+                                onChange={(e) => assignDriverToTruck(driver.id, e.target.value)}
+                                disabled={assignmentSavingId === driver.id || trucks.length === 0}
+                                aria-label={t('Reassign truck for {name}', { name: driver.full_name })}
+                              >
+                                <option value="">{t('Unassigned')}</option>
+                                {trucks
+                                  .filter((truck) => Number(driver.assigned_truck_id) === Number(truck.id) || !occupiedTruckIds.has(Number(truck.id)))
+                                  .map((truck) => <option key={truck.id} value={String(truck.id)}>{truck.license_plate}</option>)}
+                              </select>
+                              <button type="button" className="h-10 shrink-0 rounded-xl border border-border bg-dark/20 px-3.5 font-head text-[11px] font-semibold text-ink transition hover:border-[#FF4B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => navigate(`/drivers/${driver.id}`)}>{t('View')}</button>
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
+                    <div className="fleet-manager-scroll hidden max-h-[640px] overflow-auto xl:block">
+                      <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="border-b border-border">
+                            {['Driver', 'License', 'Expiry', 'Status', 'Truck', 'Reassign', ''].map((heading) => (
+                              <th key={heading || 'actions'} className="drv-th px-4 py-3 font-head text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{heading && t(heading)}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredDrivers.map((driver, i) => {
+                            const meta = licenseMeta(driver.license_status)
+                            const days = driver.license_days_until_expiry
+                            const daysPill = !Number.isFinite(days)
+                              ? 'bg-dark/40 text-muted'
+                              : days < 0
                                 ? 'bg-red-500/15 text-red-400'
-                                : driver.license_status === 'expiring_soon'
+                                : days <= 30
                                   ? 'bg-accent-hot/15 text-accent-hot'
-                                  : 'bg-green/15 text-green'
-                            }`}>
-                              {humanizeLicenseStatus(driver.license_status, t)}
-                            </span>
-                          </td>
-                          <td className="px-3 py-3 text-sm text-body">{driver.assigned_truck_label ?? t('Unassigned')}</td>
-                          <td className="px-3 py-3">
-                            <select
-                              className="w-full min-w-[120px] rounded-lg border border-border bg-dark/25 px-2.5 py-2 text-xs text-ink outline-none focus:border-[#FF4B2B] disabled:opacity-45"
-                              value={driver.assigned_truck_id ?? ''}
-                              onChange={(e) => assignDriverToTruck(driver.id, e.target.value)}
-                              disabled={assignmentSavingId === driver.id || trucks.length === 0}
-                            >
-                              <option value="">{t('Unassigned')}</option>
-                              {trucks
-                                .filter((truck) => {
-                                  if (Number(driver.assigned_truck_id) === Number(truck.id)) return true
-                                  return !occupiedTruckIds.has(Number(truck.id))
-                                })
-                                .map((truck) => (
-                                  <option key={truck.id} value={String(truck.id)}>{truck.license_plate}</option>
-                                ))}
-                            </select>
-                          </td>
-                          <td className="px-3 py-3">
-                            <button
-                              type="button"
-                              className="rounded-lg border border-border bg-dark/20 px-3 py-2 font-head text-[11px] font-semibold text-ink transition hover:border-[#FF4B2B]"
-                              onClick={() => navigate(`/drivers/${driver.id}`)}
-                            >
-                              {t('View')}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                                  : 'bg-green/12 text-green'
+                            return (
+                              <tr
+                                key={driver.id}
+                                className={`drv-row border-b border-border/40 transition hover:bg-white/[0.03] ${i % 2 ? 'bg-white/[0.015]' : ''} ${
+                                  driver.license_status === 'expired' ? 'bg-red-500/[0.04]' : driver.license_status === 'expiring_soon' ? 'bg-accent-hot/[0.04]' : ''
+                                }`}
+                                style={{ '--drv-delay': `${Math.min(i, 11) * 35}ms` }}
+                              >
+                                <td className="px-4 py-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br font-head text-xs font-bold ring-1 ring-inset ring-white/10 ${meta.avatar}`}>{driverInitials(driver.full_name)}</span>
+                                    <div className="min-w-0">
+                                      <p className="truncate font-head text-sm font-semibold text-ink">{driver.full_name}</p>
+                                      <p className="truncate text-xs text-muted">{driver.email}{driver.phone ? ` · ${driver.phone}` : ''}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span className="inline-block rounded-lg bg-dark/35 px-2 py-1 font-mono text-[12px] tracking-wide text-ink ring-1 ring-inset ring-border/60">{driver.license_number}</span>
+                                  <p className="mt-1 text-xs text-muted">{t('Class {c}', { c: driver.license_class })} · {driver.license_state ?? '—'}</p>
+                                </td>
+                                <td className="px-4 py-3.5 text-body">
+                                  <p className="tabular-nums">{driver.license_expiry}</p>
+                                  <span className={`mt-1 inline-block rounded-full px-2 py-0.5 font-head text-[10px] font-bold ${daysPill}`}>{formatDaysUntilExpiry(days, t)}</span>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-head text-[10px] font-bold uppercase tracking-wide ${meta.pill}`}>
+                                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: meta.color }} />
+                                    {humanizeLicenseStatus(driver.license_status, t)}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  {driver.assigned_truck_label
+                                    ? <span className="inline-block rounded-lg bg-accent/10 px-2 py-1 font-head text-[11px] font-semibold text-accent ring-1 ring-inset ring-accent/20">{driver.assigned_truck_label}</span>
+                                    : <span className="inline-block rounded-lg border border-dashed border-border px-2 py-1 text-[11px] text-muted">{t('Unassigned')}</span>}
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <select
+                                    className="h-10 w-full min-w-[130px] cursor-pointer rounded-xl border border-border bg-dark/25 px-2.5 text-xs text-ink outline-none transition hover:border-border-strong focus:border-[#FF4B2B] disabled:opacity-45"
+                                    value={driver.assigned_truck_id ?? ''}
+                                    onChange={(e) => assignDriverToTruck(driver.id, e.target.value)}
+                                    disabled={assignmentSavingId === driver.id || trucks.length === 0}
+                                    aria-label={t('Reassign truck for {name}', { name: driver.full_name })}
+                                  >
+                                    <option value="">{t('Unassigned')}</option>
+                                    {trucks
+                                      .filter((truck) => Number(driver.assigned_truck_id) === Number(truck.id) || !occupiedTruckIds.has(Number(truck.id)))
+                                      .map((truck) => <option key={truck.id} value={String(truck.id)}>{truck.license_plate}</option>)}
+                                  </select>
+                                </td>
+                                <td className="px-4 py-3.5">
+                                  <button
+                                    type="button"
+                                    className="h-10 rounded-xl border border-border bg-dark/20 px-3.5 font-head text-[11px] font-semibold text-ink transition hover:-translate-y-px hover:border-[#FF4B2B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                    onClick={() => navigate(`/drivers/${driver.id}`)}
+                                  >
+                                    {t('View')}
+                                  </button>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
               </article>
             </div>
           </div>

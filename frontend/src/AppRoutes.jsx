@@ -1,21 +1,122 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import ContactUsPage from './ContactUsPage'
-import PrivacyPolicyPage from './PrivacyPolicyPage'
-import ChatbotDemo from './ChatbotDemo'
 import { getSiteCopy, PUBLIC_PATHS, DUMMY_LOGIN, GOOGLE_CLIENT_ID } from './appShared'
 import { AccountProfileControl, LanguageControl } from './AppShellComponents'
 import { Landing, FleetCompliance } from './AppPagesPrimary'
-import { VehiclesPage, HistoryPage } from './AppPagesOperations'
-import { DriversPage, DriverDetailsPage } from './AppPagesDrivers'
-import { RoutesPage, IntegrationsPage, FeaturePlaceholderPage, AuthPage } from './AppPagesExtra'
-import { SafetyPage, EldAlertsPage, HoursOfServicePage, VehicleHealthPage, IftaMileagePage, EldRecordProfile } from './AppPagesEld'
-import { Portal } from './AppFleetViews'
-import { AdminConsole } from './AppAdminConsole'
-import SignupOnboarding from './SignupOnboarding'
-import SignupIndustry from './SignupIndustry'
-import DriverPortal from './DriverPortal'
-import OrganisationOverview, { OrganisationReportPage } from './OrganisationOverview'
+
+/* Code-split everything that is not the landing page: portal, admin, auth,
+   driver and chat code no longer ship in the landing (LCP) bundle. */
+
+/* A stale tab (or a dev server that was not restarted after files changed)
+   can request a lazy chunk that no longer exists. Without recovery that
+   rejection blanks the whole app ("page close ho gaya"). Reload once to
+   pick up fresh chunks; the sessionStorage guard prevents reload loops,
+   and RouteErrorBoundary below is the final safety net. */
+const CHUNK_RELOAD_KEY = 'atonda-chunk-reload'
+function isChunkLoadError(error) {
+  const message = String(error?.message ?? error ?? '')
+  return /dynamically imported module|importing a module script failed|chunkloaderror|loading chunk|failed to fetch/i.test(message)
+}
+function reloadOnceForStaleChunk() {
+  try {
+    if (sessionStorage.getItem(CHUNK_RELOAD_KEY)) return false
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()))
+  } catch {
+    return false
+  }
+  window.location.reload()
+  return true
+}
+const lazyWithRetry = (loader) => lazy(() => loader().catch((error) => {
+  if (isChunkLoadError(error) && reloadOnceForStaleChunk()) {
+    return new Promise(() => {}) // page is reloading; never resolve
+  }
+  throw error
+}))
+const named = (loader, name) => lazyWithRetry(() => loader().then((m) => ({ default: m[name] })))
+const ContactUsPage = lazyWithRetry(() => import('./ContactUsPage'))
+const PrivacyPolicyPage = lazyWithRetry(() => import('./PrivacyPolicyPage'))
+const ChatbotDemo = lazyWithRetry(() => import('./ChatbotDemo'))
+const VehiclesPage = named(() => import('./AppPagesOperations'), 'VehiclesPage')
+const HistoryPage = named(() => import('./AppPagesOperations'), 'HistoryPage')
+const DriversPage = named(() => import('./AppPagesDrivers'), 'DriversPage')
+const DriverDetailsPage = named(() => import('./AppPagesDrivers'), 'DriverDetailsPage')
+const RoutesPage = named(() => import('./AppPagesExtra'), 'RoutesPage')
+const IntegrationsPage = named(() => import('./AppPagesExtra'), 'IntegrationsPage')
+const FeaturePlaceholderPage = named(() => import('./AppPagesExtra'), 'FeaturePlaceholderPage')
+const AuthPage = named(() => import('./AppPagesExtra'), 'AuthPage')
+const SafetyPage = named(() => import('./AppPagesEld'), 'SafetyPage')
+const EldAlertsPage = named(() => import('./AppPagesEld'), 'EldAlertsPage')
+const HoursOfServicePage = named(() => import('./AppPagesEld'), 'HoursOfServicePage')
+const VehicleHealthPage = named(() => import('./AppPagesEld'), 'VehicleHealthPage')
+const IftaMileagePage = named(() => import('./AppPagesEld'), 'IftaMileagePage')
+const EldRecordProfile = named(() => import('./AppPagesEld'), 'EldRecordProfile')
+const Portal = named(() => import('./AppFleetViews'), 'Portal')
+const AdminConsole = named(() => import('./AppAdminConsole'), 'AdminConsole')
+const SignupOnboarding = lazyWithRetry(() => import('./SignupOnboarding'))
+const SignupIndustry = lazyWithRetry(() => import('./SignupIndustry'))
+const DriverPortal = lazyWithRetry(() => import('./DriverPortal'))
+const OrganisationOverview = lazyWithRetry(() => import('./OrganisationOverview'))
+const OrganisationReportPage = named(() => import('./OrganisationOverview'), 'OrganisationReportPage')
+
+/* Never show a blank/closed page: any render or chunk error lands here
+   with a clear recovery action instead of unmounting the whole app. */
+class RouteErrorBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  componentDidCatch(error) {
+    if (isChunkLoadError(error)) reloadOnceForStaleChunk()
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children
+    if (this.props.fallback === null) return null
+    return (
+      <div className="grid min-h-[70svh] place-items-center bg-[#faf7f0] px-5 py-16" role="alert">
+        <div className="w-full max-w-md rounded-3xl border border-[#052424]/10 bg-white p-8 text-center shadow-[0_24px_60px_-24px_rgba(5,36,36,0.35)]">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#FF4B2B] to-[#E39A12] text-2xl font-bold text-white" aria-hidden="true">!</div>
+          <h1 className="mt-5 font-head text-2xl font-semibold text-[#052424]">This page didn’t load</h1>
+          <p className="mt-2 text-sm leading-6 text-[#43534f]">
+            The app may have been updated while this tab was open. Reload to get the latest version — your sign-in is kept.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={() => { try { sessionStorage.removeItem(CHUNK_RELOAD_KEY) } catch { /* ignore */ } window.location.reload() }}
+              className="min-h-[48px] rounded-full bg-gradient-to-r from-[#FF4B2B] to-[#E39A12] px-6 font-head text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5"
+            >
+              Reload page
+            </button>
+            <a
+              href={import.meta.env.BASE_URL || '/'}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-[#052424]/15 px-6 font-head text-sm font-bold text-[#052424] transition hover:bg-[#052424]/5"
+            >
+              Go to homepage
+            </a>
+          </div>
+        </div>
+      </div>
+    )
+  }
+}
+
+const PAGE_TITLES = {
+  '/': 'AtondaFleet — AI-Native Cargo & Fleet Management',
+  '/fleet': 'AtondaFleet — AI-Native Cargo & Fleet Management',
+  '/contact': 'Contact AtondaFleet — Talk to a Fleet Expert',
+  '/privacy-policy': 'Privacy Policy — AtondaFleet',
+  '/login': 'Log in — AtondaFleet',
+  '/signup': 'Get Started — AtondaFleet',
+  '/signup/create': 'Create your account — AtondaFleet',
+  '/forgot-password': 'Reset password — AtondaFleet',
+}
 
 function GoogleSignInButton({ onCredential, onUnavailable, disabled, label }) {
   const buttonRef = useRef(null)
@@ -145,6 +246,16 @@ export default function AppRoutes({
   newPassword, setNewPassword, handleForgotPassword, handleResetPassword,
 }) {
   const location = useLocation()
+  useEffect(() => {
+    document.title = PAGE_TITLES[location.pathname] ?? 'AtondaFleet — AI-Native Cargo & Fleet Management'
+  }, [location.pathname])
+  /* App booted fine: allow one future stale-chunk auto-reload again. */
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try { sessionStorage.removeItem(CHUNK_RELOAD_KEY) } catch { /* ignore */ }
+    }, 10000)
+    return () => window.clearTimeout(id)
+  }, [])
   const [loginPasswordVisible, setLoginPasswordVisible] = useState(false)
   const [signupPasswordVisible, setSignupPasswordVisible] = useState(false)
   const copy = getSiteCopy(language)
@@ -160,6 +271,8 @@ export default function AppRoutes({
   return (
     <>
     <div className={isFleetWorkspace ? 'fleet-workspace' : undefined}>
+    <RouteErrorBoundary key={location.pathname}>
+    <Suspense fallback={<div className="grid min-h-[60svh] place-items-center text-sm text-[#43534f]" role="status">Loading…</div>}>
     <Routes>
       <Route path="/" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
       <Route path="/fleet" element={<Landing token={token} isDemoSession={isDemoSession} startDemo={startDemo} demoLoading={demoLoading} language={language} setLanguage={setLanguage} />} />
@@ -173,8 +286,8 @@ export default function AppRoutes({
             {googleLoginEmail ? (
               <form className="flex flex-col gap-4" onSubmit={handleVerifyGoogleLogin}>
                 <label className="font-head text-[11px] font-bold uppercase tracking-wider text-muted" htmlFor="google-login-code">Verification code sent to {googleLoginEmail}</label>
-                <input id="google-login-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={googleLoginCode} onChange={(e) => setGoogleLoginCode(e.target.value)} className="min-h-[50px] rounded border border-border-strong bg-white/[0.045] px-3.5 py-3 text-ink outline-none focus:border-accent" />
-                <button type="submit" disabled={authLoading} className="min-h-[54px] rounded-md bg-accent px-6 py-3 font-head text-sm font-bold uppercase text-ink transition hover:bg-accent-hot disabled:opacity-45">{authLoading ? 'Verifying...' : 'Verify and continue'}</button>
+                <input id="google-login-code" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={googleLoginCode} onChange={(e) => setGoogleLoginCode(e.target.value)} className="min-h-[54px] rounded-[14px] border border-border-strong bg-white/[0.045] px-3.5 py-3 text-center font-mono text-lg tracking-[0.35em] text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/15" />
+                <button type="submit" disabled={authLoading} className="auth-primary">{authLoading && <span className="auth-spinner" aria-hidden="true" />}{authLoading ? 'Verifying...' : 'Verify and continue'}</button>
                 <button type="button" onClick={() => { setGoogleLoginEmail(''); setGoogleLoginCode('') }} className="self-center border-0 bg-transparent p-0.5 font-head text-xs font-semibold text-muted hover:text-accent">Use another sign-in method</button>
               </form>
             ) : (
@@ -201,13 +314,13 @@ export default function AppRoutes({
                   </label>
                   <Link to="/forgot-password" className="text-accent transition hover:text-accent-hot">{authLabels.forgot}</Link>
                 </div>
-                <button type="submit" className="auth-primary" disabled={authLoading}>{authLoading ? 'Signing in...' : copy.enterPortal}</button>
+                <button type="submit" className="auth-primary" disabled={authLoading}>{authLoading && <span className="auth-spinner" aria-hidden="true" />}{authLoading ? 'Signing in...' : copy.enterPortal}</button>
                 <div className="flex items-center gap-4 text-xs text-muted"><span className="h-px flex-1 bg-border-strong" />{authLabels.divider}<span className="h-px flex-1 bg-border-strong" /></div>
                 <GoogleSignInButton label={authLabels.google} onCredential={handleGoogleLogin} onUnavailable={() => setAuthMessage('Google sign-in is not configured. Set VITE_GOOGLE_CLIENT_ID in the frontend environment.')} disabled={authLoading} />
                 <button type="button" className="self-center border-0 bg-transparent p-0.5 font-head text-sm text-muted transition hover:text-accent" onClick={() => setLoginForm(DUMMY_LOGIN)}>{copy.testAccount}</button>
               </form>
             )}
-            <p className="auth-footer"><Link to="/driver-login">Driver sign in</Link><span aria-hidden="true">·</span><Link to="/">{copy.home}</Link></p>
+            <p className="auth-footer"><Link to="/driver-login" className="transition hover:text-[#8f2712] hover:underline hover:underline-offset-2">Driver sign in</Link><span aria-hidden="true">·</span><Link to="/" className="transition hover:text-[#8f2712] hover:underline hover:underline-offset-2">{copy.home}</Link></p>
           </AuthPage>
         }
       />
@@ -239,8 +352,8 @@ export default function AppRoutes({
                   />
                 </>
               ) : null}
-              <button type="submit" disabled={authLoading} className="min-h-[54px] rounded-md bg-accent px-6 py-3 font-head text-sm font-bold uppercase text-ink transition hover:bg-accent-hot disabled:opacity-45">
-                {authLoading ? 'Please wait...' : authMessage.includes('reset code') || passwordResetCode ? 'Reset password' : 'Send reset code'}
+              <button type="submit" disabled={authLoading} className="auth-primary">
+                {authLoading && <span className="auth-spinner" aria-hidden="true" />}{authLoading ? 'Please wait...' : authMessage.includes('reset code') || passwordResetCode ? 'Reset password' : 'Send reset code'}
               </button>
               <Link to="/login" className="self-center text-xs font-semibold text-muted hover:text-accent">Back to sign in</Link>
             </form>
@@ -280,8 +393,8 @@ export default function AppRoutes({
                     onChange={(e) => setRegistrationCode(e.target.value)}
                   />
                 </div>
-                <button type="submit" className="inline-flex items-center justify-center rounded-md bg-accent px-6 py-3 font-head text-sm font-bold uppercase tracking-wide text-ink transition hover:bg-accent-hot disabled:cursor-default disabled:opacity-45" disabled={authLoading}>
-                  {authLoading ? 'Verifying...' : 'Verify email'}
+                <button type="submit" className="auth-primary" disabled={authLoading}>
+                  {authLoading && <span className="auth-spinner" aria-hidden="true" />}{authLoading ? 'Verifying...' : 'Verify email'}
                 </button>
                 <button type="button" className="self-center border-0 bg-transparent p-0.5 font-head text-xs font-semibold text-muted transition hover:text-accent disabled:opacity-50" disabled={authLoading} onClick={handleResendRegistrationCode}>
                   Resend verification code
@@ -317,8 +430,8 @@ export default function AppRoutes({
               <div className="text-center">
                 <p role="alert">Unable to load your administrator profile: {accountProfileError}</p>
                 <div className="mt-4 flex justify-center gap-4">
-                  <button type="button" onClick={retryAccountProfile} className="rounded-md border border-white/15 px-4 py-2">Try again</button>
-                  <button type="button" onClick={handleLogout} className="rounded-md border border-white/15 px-4 py-2">Sign out</button>
+                  <button type="button" onClick={retryAccountProfile} className="rounded-md border border-white/15 px-4 py-2 transition hover:-translate-y-px hover:border-[#FF4B2B]/70 hover:bg-white/10 hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Try again</button>
+                  <button type="button" onClick={handleLogout} className="rounded-md border border-white/15 px-4 py-2 transition hover:-translate-y-px hover:border-[#FF4B2B]/70 hover:bg-white/10 hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Sign out</button>
                 </div>
               </div>
             </div>
@@ -349,15 +462,22 @@ export default function AppRoutes({
       <Route path="/compliance" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance/documents/:kind/:recordId/:docType" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
       <Route path="/compliance/reports/:reportType" element={token ? <FleetCompliance token={token} resources={resources} refreshAllResources={refreshAllResources} handleLogout={handleLogout} language={language} setLanguage={setLanguage} /> : <Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
+    </RouteErrorBoundary>
     </div>
-      {(token || isDemoSession) && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy'].includes(location.pathname) && (
+      {/* Portal/demo render these inside the FleetOverview header (aligned);
+          every other workspace page keeps the fixed controls. */}
+      {(token || isDemoSession) && !PUBLIC_PATHS.includes(location.pathname) && !['/admin', '/privacy-policy', '/portal', '/demo'].includes(location.pathname) && (
         <div className={`${isFleetWorkspace ? 'fleet-workspace ' : ''}fixed right-4 top-2 z-[10000] flex items-center gap-2 sm:top-4`}>
           <LanguageControl />
           {token && <AccountProfileControl />}
         </div>
       )}
-      {!['/driver-login', '/driver-dashboard'].includes(location.pathname) && <ChatbotDemo token={token} />}
+      {!['/driver-login', '/driver-dashboard'].includes(location.pathname) && (
+        <RouteErrorBoundary fallback={null}><Suspense fallback={null}><ChatbotDemo token={token} /></Suspense></RouteErrorBoundary>
+      )}
     </>
   )
 }

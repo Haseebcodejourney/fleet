@@ -11,6 +11,7 @@ export default function ContactUsPage({ startDemo }) {
     <div className="min-h-screen bg-white text-[#052424]">
       <TerminalStyleHeader onRequestDemo={startDemo} />
       <main className="pt-20 sm:pt-24">
+        <h1 className="sr-only">Contact AtondaFleet</h1>
         <TerminalStyleContact />
       </main>
       <TerminalStyleFooter />

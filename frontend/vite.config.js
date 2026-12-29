@@ -6,6 +6,17 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? '/fleet/',
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router')) return 'react'
+          if (id.includes('node_modules/gsap')) return 'gsap'
+          return undefined
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

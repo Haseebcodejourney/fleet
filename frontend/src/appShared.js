@@ -1,7 +1,3 @@
-import L from 'leaflet'
-import { feature } from 'topojson-client'
-import usStatesTopo from 'us-atlas/states-10m.json'
-import heroVideo from './assets/Hailuo_Video_A cinematic realistic fleet of_554063152114913281.mp4'
 import { translate } from './i18n'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
@@ -11,30 +7,8 @@ export const NEW_JERSEY_CENTER = { lat: 40.0583, lng: -74.4057 }
 export const NEW_JERSEY_DEFAULT_ZOOM = 8
 export const USA_CENTER = { lat: 39.8283, lng: -98.5795 }
 export const USA_DEFAULT_ZOOM = 4
-const US_STATES_GEOJSON = feature(usStatesTopo, usStatesTopo.objects.states)
-export const HERO_VIDEO_URL = heroVideo
-
-export function createUsStatesLayer(isLight = false) {
-  return L.geoJSON(US_STATES_GEOJSON, {
-    style: {
-      color: isLight ? '#475569' : '#94a3b8',
-      weight: 1.25,
-      opacity: isLight ? 0.75 : 0.85,
-      fillColor: isLight ? '#94a3b8' : '#1e293b',
-      fillOpacity: isLight ? 0.06 : 0.12,
-    },
-    onEachFeature: (stateFeature, layer) => {
-      const name = stateFeature.properties?.name
-      if (!name) return
-      layer.bindTooltip(name, {
-        permanent: true,
-        direction: 'center',
-        className: `us-state-label${isLight ? ' light' : ''}`,
-        opacity: 1,
-      })
-    },
-  })
-}
+/* createUsStatesLayer moved to ./usStatesLayer.js so Leaflet + US atlas
+   only load with the portal map chunk, not on the landing page. */
 
 export const RESOURCE_CONFIG = [
   {
