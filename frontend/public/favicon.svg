@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#052424"/><path d="M32 12 52 52h-9.5L32 29 21.5 52H12Z" fill="#FF4B2B"/><rect x="24" y="41" width="16" height="5" rx="2.5" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AtondaFleet">
+  <rect width="64" height="64" rx="14" fill="#052424"/>
+  <rect x="7" y="7" width="50" height="50" rx="12" fill="none" stroke="#FF4B2B" stroke-width="3.2"/>
+  <path d="M18 46.5 32 16.5 46 46.5" fill="none" stroke="#FF4B2B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.5 35.5h17" fill="none" stroke="#FF4B2B" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="48.5" cy="17.5" r="3.6" fill="#FF4B2B"/>
+</svg>
